@@ -29,6 +29,24 @@ namespace NammaYatra.Rendering
             if (!target.GetComponent<WebGlCameraEffects>())
                 target.gameObject.AddComponent<WebGlCameraEffects>();
 
+            // Prefer the licensed 1K rainforest HDRI; retain the project's procedural sky when unavailable.
+            Texture2D hdri = Resources.Load<Texture2D>("Rendering/rainforest_trail_1k");
+            Shader panoramic = Shader.Find("Skybox/Panoramic");
+            if (hdri && panoramic && panoramic.isSupported)
+            {
+                var hdrSky = new Material(panoramic) { name = "NammaYatra CC0 Rainforest HDRI" };
+                hdrSky.SetTexture("_MainTex", hdri);
+                hdrSky.SetFloat("_Exposure", 0.9f);
+                hdrSky.SetFloat("_Rotation", 0f);
+                RenderSettings.skybox = hdrSky;
+                DynamicGI.UpdateEnvironment();
+                Debug.Log("[Namma Yatra Rendering] Loaded Poly Haven Rainforest Trail 1K CC0 HDRI.");
+            }
+            else
+            {
+                Debug.LogWarning("[Namma Yatra Rendering] HDRI asset/shader unavailable; procedural skybox fallback retained.");
+            }
+
             // Generate a compact environment cubemap from the configured skybox.
             // This is a procedural environment capture, not a photographic HDRI asset.
             var previousMask = target.cullingMask;
