@@ -120,7 +120,11 @@ namespace NammaYatra.Environment
                 if(leftHeight>rightHeight)side=-side;
             }
             Vector3 centre=source[0]+side*offset;
-            return new[]{centre-forward*4f,centre+forward*4f};
+            Vector3[] segment={centre-forward*4f,centre+forward*4f};
+            if(Terrain.activeTerrain)
+                for(int i=0;i<segment.Length;i++)
+                    segment[i].y=Terrain.activeTerrain.SampleHeight(segment[i])+.025f;
+            return segment;
         }
 
         private void BuildDrain(Feature f)
