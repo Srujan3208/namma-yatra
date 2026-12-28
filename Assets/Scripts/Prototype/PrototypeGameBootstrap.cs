@@ -5,6 +5,7 @@ using NammaYatra.CameraSystem;
 using NammaYatra.Vehicle;
 using NammaYatra.Platform;
 using NammaYatra.Route;
+using NammaYatra.Rendering;
 
 namespace NammaYatra.Prototype
 {
@@ -289,6 +290,9 @@ namespace NammaYatra.Prototype
             cam.nearClipPlane = .08f;
             cam.farClipPlane = 650f;
             cameraObject.AddComponent<AudioListener>();
+            // Required post-processing stack: depth-based AO, camera-motion blur and cinematic grade.
+            // Keep this on the primary camera so the same effects apply in chase and cockpit modes.
+            cameraObject.AddComponent<WebGlCameraEffects>();
             cameraRig = cameraObject.AddComponent<VehicleCameraRig>();
             cameraRig.SetTarget(vehicle.transform);
             cameraObject.transform.position = vehicle.transform.position + new Vector3(0f, 3f, -7f);
