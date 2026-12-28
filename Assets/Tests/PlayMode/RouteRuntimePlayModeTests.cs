@@ -1,0 +1,97 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace NammaYatra.Tests
+{
+    /// <summary>
+    /// Runs against the actual runtime-bootstrap scene. These tests are deliberately integration-level:
+    /// they validate the generated route, terrain, roadside evidence and rendering components together.
+    /// </summary>
+    public sealed class RouteRuntimePlayModeTests
+    {
+        [UnityTest]
+        public IEnumerator FullRouteTerrainVehicleAndTwelveEffectsBootstrap()
+        {
+            // RuntimeInitializeOnLoadMethod bootstraps create the game systems after the test scene loads.
+            float timeout=35f;
+            GameObject route=null;
+            while(timeout>0f)
+            {
+                route=GameObject.Find("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
+                if(route && Terrain.activeTerrain && Camera.main)break;
+                timeout-=Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Assert.IsNotNull(route,"Real Someshwara–Agumbe–Sringeri route did not bootstrap.");
+            Assert.IsNotNull(Terrain.activeTerrain,"Copernicus terrain did not bootstrap.");
+            Assert.IsNotNull(Camera.main,"Main driving camera did not bootstrap.");
+
+            MeshFilter roadFilter=route.GetComponent<MeshFilter>();
+            MeshCollider roadCollider=route.GetComponent<MeshCollider>();
+            Assert.IsNotNull(roadFilter);
+            Assert.IsNotNull(roadFilter.sharedMesh);
+            Assert.IsNotNull(roadCollider);
+            Assert.AreSame(roadFilter.sharedMesh,roadCollider.sharedMesh);
+            Assert.Greater(roadFilter.sharedMesh.vertexCount,9000,
+                "Road should be densified to a smooth, collision-ready route mesh.");
+
+            TerrainData terrainData=Terrain.activeTerrain.terrainData;
+            Assert.AreEqual(1025,terrainData.heightmapResolution);
+            Assert.GreaterOrEqual(terrainData.terrainLayers.Length,3,
+                "Slope-aware grass/soil/rock terrain layers are missing.");
+
+            GameObject vehicle=GameObject.Find("Indian Auto Rickshaw - physics prototype");
+            Assert.IsNotNull(vehicle,"Rickshaw vehicle did not spawn.");
+            Assert.IsNotNull(vehicle.GetComponent<Rigidbody>());
+            WheelCollider[] wheels=vehicle.GetComponentsInChildren<WheelCollider>();
+            Assert.AreEqual(3,wheels.Length,"The three-wheel physics rig is incomplete.");
+
+            // Allow the wheel suspension and OSM roadside feature runtime to settle.
+            yield return new WaitForSecondsRealtime(8f);
+            Assert.IsTrue(wheels.Count(w=>w && w.isGrounded)>=2,
+                "At least two rickshaw wheels should contact the route surface after settling.");
+
+            Assert.IsTrue(Camera.main.depthTextureMode.HasFlag(DepthTextureMode.Depth),
+                "Depth texture is required for screen-space ambient occlusion.");
+            Assert.IsTrue(Camera.main.GetComponents<MonoBehaviour>()
+                .Any(c=>c && c.GetType().Name=="WebGlCameraEffects"),
+                "Camera grade/SSAO/motion-blur component is missing.");
+
+            Assert.IsNotNull(Resources.Load<Texture2D>("Rendering/rainforest_trail_1k"),
+                "Bundled CC0 HDRI texture is missing.");
+            Assert.IsNotNull(Resources.Load<Shader>("Shaders/HDRIPanoramic"));
+            Assert.IsNotNull(Resources.Load<Shader>("Shaders/WebGLGradeMotion"));
+            Assert.IsNotNull(Resources.Load<Shader>("Shaders/PlanarWater"));
+            Assert.IsNotNull(Resources.Load<Shader>("Shaders/FoliageTransmission"));
+            Assert.IsNotNull(Resources.Load<Shader>("Shaders/LightShaftVolume"));
+
+            Assert.IsNotNull(GameObject.Find("OSM source-tagged roadside features"),
+                "OSM roadside feature runtime did not start.");
+            Assert.IsNotNull(GameObject.Find("Photo-evidenced Someshwara Wildlife Sanctuary welcome sign photo/wikimedia-16043204810"),
+                "Photo-evidenced sanctuary welcome sign is missing.");
+            Assert.IsTrue(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                .Any(r=>r && r.gameObject.name.Contains("guardrail upper rail photo/wikimedia-57090")),
+                "Photo-evidenced ghat guardrail section is missing.");
+            Assert.IsTrue(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                .Any(r=>r && r.gameObject.name.Contains("retaining wall photo/wikimedia-49719")),
+                "Photo-evidenced retaining-wall section is missing.");
+            Assert.IsTrue(GameObject.FindObjectsByType<PlanarReflectionSurface>(FindObjectsSortMode.None).Length>=1,
+                "Mapped water reflection surfaces are missing.");
+            Assert.IsTrue(GameObject.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length>=1,
+                "Atmospheric mist particle system is missing.");
+            Assert.IsTrue(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                .Any(r=>r && r.gameObject.name.Contains("Atmospheric forest light shaft")),
+                "Mapped woodland light-shaft approximation is missing.");
+
+            Assert.IsTrue(QualitySettings.shadows!=ShadowQuality.Disable,
+                "Soft/hard shadow quality was disabled.");
+            Assert.IsTrue(RenderSettings.fog,"Western Ghats atmospheric fog is disabled.");
+
+            Debug.Log("[Namma Yatra PlayMode] Route, terrain, three-wheel vehicle, roadside evidence and rendering stack passed smoke checks.");
+        }
+    }
+}
