@@ -77,8 +77,11 @@ namespace NammaYatra.Environment
 
         private void BuildGuardrail(Feature f)
         {
-            Vector3[] p=Positions(f); if(p.Length<2) return;
-            // OSM identifies the exact guardrail section. Rail dimensions below are visual defaults,
+            Vector3[] p=Positions(f);
+            if(f.osmId.StartsWith("photo/",StringComparison.Ordinal))
+                p=BuildPhotoEvidenceSegment(p,2.8f,false);
+            if(p.Length<2) return;
+            // OSM identifies exact mapped sections; photo-evidence sections are short visual approximations,
             // replaced by source height/width tags if those are published.
             float height=Parse(f.height,.78f);
             for(int i=0;i<p.Length-1;i++)
@@ -96,10 +99,28 @@ namespace NammaYatra.Environment
 
         private void BuildWall(Feature f)
         {
-            Vector3[] p=Positions(f); if(p.Length<2) return;
+            Vector3[] p=Positions(f);
+            if(f.osmId.StartsWith("photo/",StringComparison.Ordinal))
+                p=BuildPhotoEvidenceSegment(p,2.8f,true);
+            if(p.Length<2) return;
             float height=Parse(f.height,.85f);
             for(int i=0;i<p.Length-1;i++)
                 AddBeam("OSM retaining wall "+f.osmId,p[i],p[i+1]+Vector3.up*height,.28f,concrete,height);
+        }
+
+        private Vector3[] BuildPhotoEvidenceSegment(Vector3[] source,float offset,bool chooseUphillSide)
+        {
+            if(source==null||source.Length==0)return new Vector3[0];
+            Vector3 forward=FindNearestRoadDirection(source[0]);
+            Vector3 side=Vector3.Cross(Vector3.up,forward).normalized;
+            if(chooseUphillSide && Terrain.activeTerrain)
+            {
+                float rightHeight=Terrain.activeTerrain.SampleHeight(source[0]+side*4f);
+                float leftHeight=Terrain.activeTerrain.SampleHeight(source[0]-side*4f);
+                if(leftHeight>rightHeight)side=-side;
+            }
+            Vector3 centre=source[0]+side*offset;
+            return new[]{centre-forward*4f,centre+forward*4f};
         }
 
         private void BuildDrain(Feature f)
