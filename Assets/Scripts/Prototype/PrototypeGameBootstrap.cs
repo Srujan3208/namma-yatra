@@ -255,6 +255,8 @@ namespace NammaYatra.Prototype
             wheel.suspensionSpring = spring;
             wheel.wheelDampingRate = 1.2f;
             wheel.forceAppPointDistance = .12f;
+            // Increase solver substeps through low-speed manoeuvres and higher-speed driving.
+            wheel.ConfigureVehicleSubsteps(5f,12,15);
             SetFriction(wheel.forwardFriction, wheel, true);
             SetFriction(wheel.sidewaysFriction, wheel, false);
             return wheel;
