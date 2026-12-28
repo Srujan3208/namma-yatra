@@ -21,6 +21,8 @@ namespace NammaYatra.Prototype
             }
 
             var vertices = new Vector3[points.Count * 2];
+            var leftEdge = new Vector3[points.Count];
+            var rightEdge = new Vector3[points.Count];
             var uv = new Vector2[vertices.Length];
             var triangles = new int[(points.Count - 1) * 6];
             float length = 0f;
@@ -31,6 +33,8 @@ namespace NammaYatra.Prototype
                 Vector3 side = Vector3.Cross(Vector3.up, tangent.normalized) * 3.1f;
                 vertices[i * 2] = points[i] - side + Vector3.up * .04f;
                 vertices[i * 2 + 1] = points[i] + side + Vector3.up * .04f;
+                leftEdge[i] = points[i] - side * .94f + Vector3.up * .085f;
+                rightEdge[i] = points[i] + side * .94f + Vector3.up * .085f;
                 if (i > 0) length += Vector3.Distance(points[i - 1], points[i]);
                 uv[i * 2] = new Vector2(0f, length / 10f);
                 uv[i * 2 + 1] = new Vector2(1f, length / 10f);
@@ -51,6 +55,17 @@ namespace NammaYatra.Prototype
             var renderer = road.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = MakeMaterial(new Color(.16f, .17f, .18f));
             road.AddComponent<MeshCollider>().sharedMesh = mesh;
+            CreateRoadLine(root.transform, "Left road edge marking", leftEdge, Color.white, .055f);
+            CreateRoadLine(root.transform, "Right road edge marking", rightEdge, Color.white, .055f);
+            for (int i = 0; i < points.Count - 1; i += 4)
+            {
+                Vector3[] dash =
+                {
+                    points[i] + Vector3.up * .09f,
+                    points[Mathf.Min(i + 1, points.Count - 1)] + Vector3.up * .09f
+                };
+                CreateRoadLine(root.transform, "Centre broken line", dash, new Color(1f, .78f, .12f), .075f);
+            }
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Temporary test ground";
@@ -59,6 +74,20 @@ namespace NammaYatra.Prototype
             ground.transform.localScale = new Vector3(55f, 1f, 55f);
             ground.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(.20f, .27f, .17f));
             return root;
+        }
+
+        private static void CreateRoadLine(Transform parent, string name, Vector3[] positions, Color color, float width)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var line = go.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.positionCount = positions.Length;
+            line.SetPositions(positions);
+            line.startWidth = width;
+            line.endWidth = width;
+            line.numCapVertices = 2;
+            line.material = MakeMaterial(color);
         }
 
         private static Material MakeMaterial(Color color)
