@@ -17,6 +17,11 @@
 ## Procedural textures
 - Asphalt albedo, normal, roughness-derived smoothness and material AO maps are generated procedurally by project code at runtime. They are not copied from third-party texture packs.
 
+## Geotagged road-level visual references
+- Agumbe Ghat photo, 13.491588 N, 75.076753 E, author Nativeplants garden, 21 May 2026: https://commons.wikimedia.org/wiki/File:Agumbe_ghat_(57090).jpg — CC BY-SA 4.0.
+- Agumbe Ghat photo, 13.494478 N, 75.078445 E, author Nativeplants garden, 21 May 2026: https://commons.wikimedia.org/wiki/File:Agumbe_ghat_(49719).jpg — CC BY-SA 4.0.
+- These are visual research references only and are not bundled in the game. If any image or derivative is included, preserve author attribution, link the CC BY-SA 4.0 licence and comply with share-alike requirements.
+
 ## Visual reference footage
 - Public road videos are used only as visual research references. Do not redistribute video frames, audio or footage as game assets without separate permission.
 
