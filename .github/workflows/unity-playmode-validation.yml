@@ -22,7 +22,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Check Unity license configuration
+        id: license
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          if [[ -n "$UNITY_LICENSE" || ( -n "$UNITY_EMAIL" && -n "$UNITY_PASSWORD" ) ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Unity license configuration detected."
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Unity Play Mode tests not run::Configure UNITY_LICENSE, or UNITY_EMAIL and UNITY_PASSWORD, in repository Actions secrets to enable Play Mode tests."
+          fi
       - name: Run Unity Play Mode tests
+        if: steps.license.outputs.configured == 'true'
         uses: game-ci/unity-test-runner@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -36,8 +53,19 @@ jobs:
           testMode: PlayMode
           artifactsPath: artifacts
           githubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Explain skipped Unity tests
+        if: steps.license.outputs.configured != 'true'
+        shell: bash
+        run: |
+          {
+            echo "## Unity Play Mode tests not executed"
+            echo ""
+            echo "The Unity license secrets are not configured. This is an environment prerequisite, not a passing test result."
+            echo "Add UNITY_LICENSE, or UNITY_EMAIL and UNITY_PASSWORD, under Settings → Secrets and variables → Actions."
+            echo "Then rerun this workflow to execute the actual Play Mode suite."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Unity test results
-        if: always()
+        if: always() && steps.license.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: namma-yatra-unity-playmode-results
