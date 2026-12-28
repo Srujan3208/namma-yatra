@@ -1,48 +1,41 @@
 # Namma Yatra — visual rendering and atmosphere specification
 
-The route scene uses Unity's Built-in Render Pipeline as its compatibility baseline. No URP package or pipeline asset is declared, so no unverified pipeline migration has been made.
+The route scene uses Unity's Built-in Render Pipeline as its WebGL compatibility baseline. No unverified URP migration is included.
 
-## Required effects
+## All twelve requested effects
 
-| # | Effect | Implementation status |
+| # | Effect | Implementation |
 |---:|---|---|
-| 1 | Procedural noise | Implemented for runtime asphalt texture variation. |
-| 2 | Normal maps | Generated tangent-space asphalt normal map implemented. |
-| 3 | Roughness map | Roughness-derived smoothness alpha implemented for Standard metallic workflow. |
-| 4 | Ambient occlusion | Generated material AO map implemented; not screen-space AO. |
-| 5 | HDRI sky | Poly Haven Rainforest Trail 1K CC0 HDRI bundled by the asset workflow and loaded at runtime; procedural sky fallback retained. |
-| 6 | Soft shadows | Directional soft shadows configured; Play Mode/WebGL tuning remains open. |
-| 7 | Planar reflection | Planar water shader/reflection camera attached to OSM-mapped water polygons; low-resolution, throttled updates. |
-| 8 | Subsurface scattering | Foliage transmission shader assigned to procedural tree clusters inside mapped OSM woodland; low-cost approximation, not physical SSS. |
-| 9 | Particles | Low-count atmospheric mist particle system implemented. |
-| 10 | Volumetric light | Transparent light-shaft volumes spawned within mapped woodland; approximation, not full volumetric fog. |
-| 11 | Motion blur | Subtle previous-frame blend implemented in Built-in camera effect; disable/reduce on Low tier and verify cockpit clarity. |
-| 12 | Color grade | Built-in camera grade implemented (exposure, contrast, saturation, warm shift and highlight shoulder). |
+| 1 | Procedural noise | Deterministic multi-scale Perlin asphalt albedo. |
+| 2 | Normal maps | Generated tangent-space asphalt normal texture. |
+| 3 | Roughness map | Roughness-derived smoothness packed into metallic-map alpha. |
+| 4 | Ambient occlusion | Material AO texture plus depth-tap screen-space AO in the camera post shader. |
+| 5 | HDRI sky | Poly Haven Rainforest Trail 1K CC0 panorama with procedural fallback. |
+| 6 | Soft shadows | Soft directional shadows; adaptive shadow distance/resolution. |
+| 7 | Planar reflection | Low-resolution, throttled planar reflection camera on mapped water polygons; receiver water excluded from reflection culling. |
+| 8 | Subsurface scattering | Foliage back-light transmission approximation; not physically based SSS. |
+| 9 | Particles | Low-count atmospheric mist system following the rickshaw. |
+| 10 | Volumetric light | Transparent forest light-shaft geometry; not full volumetric fog. |
+| 11 | Motion blur | Five-tap directional screen-space blur from camera pose delta; no temporal ghosting buffer. |
+| 12 | Color grade | Exposure, contrast, saturation, warm shift and soft highlight shoulder. |
 
-## Quality tiers
+## Adaptive quality tiers
 
-A hardware-aware runtime configurator applies Low/Medium/High settings from reported system RAM, graphics memory and processor count. It sets target frame rate, shadows, shadow distance, antialiasing, motion blur, reflection resolution/update interval and shaft visibility. These thresholds are initial heuristics and need device profiling.
+A hardware-aware runtime controller chooses Low/Medium/High from reported RAM, graphics memory and CPU cores. It configures frame-rate target, shadow mode/distance/resolution, antialiasing, AO strength, motion blur, planar reflection resolution/update rate and shaft visibility. These thresholds are heuristics and require device profiling.
 
-### High
-- 1K HDRI, environment cubemap, soft shadows, selected planar reflections, foliage transmission, light shafts, subtle motion blur and color grading.
-- PBR normal/roughness/AO materials and procedural asphalt variation.
+- High: HDRI, soft shadows, stronger AO, subtle motion blur, throttled planar reflections, foliage transmission, shafts and mist.
+- Medium: reduced shadows, AO, blur and reflection resolution/update frequency.
+- Low: no planar reflections, no shafts or motion blur, reduced shadows/particles, basic AO and restrained grade.
 
-### Medium
-- Lower-resolution reflections, reduced shadow distance, reduced particle counts, throttled planar reflections and light shafts.
-- Motion blur reduced or disabled if frame time/clarity requires.
+## WebGL compatibility choices
 
-### Low / CrazyGames fallback
-- Procedural sky fallback, material AO, basic shadows, no planar reflection, no shafts, no motion blur, reduced particles and restrained color grade.
-- Normal/roughness maps remain where affordable.
-
-## Performance and verification gates
-1. Compile every shader in Unity 6000.6.12f1.
-2. Verify all effects in Play Mode at daylight, shade, rain/wet-road and dusk/headlamp conditions.
-3. Profile CPU/GPU frame time, memory and WebGL download size at desktop and mobile resolutions.
-4. Confirm reflections do not recursively render and do not include UI.
-5. Confirm no pink/magenta materials in WebGL and quality fallbacks work.
-6. Keep motion blur and shafts optional; driving clarity and stable frame rate take priority.
-7. Do not mark the pipeline WebGL-validated until a successful browser build and runtime test.
+- Built-in Render Pipeline remains selected; no URP package or pipeline asset is declared.
+- The WebGL runtime uses the HDRI/procedural skybox for environment reflections and skips runtime cubemap capture.
+- Planar reflections use a dedicated Water layer excluded from reflection-camera rendering.
+- Custom shaders are loaded from Resources to avoid shader stripping.
+- Camera post-processing is a single Built-in OnRenderImage pass combining SSAO, camera-motion blur and color grade.
+- The WebGL static CI validates source/assets; GameCI Play Mode test workflow requires UNITY_LICENSE. A successful browser WebGL build and target-device profile are still required before release certification.
 
 ## Verification boundary
-All twelve effects now have a source implementation; HDRI, camera grade/blur, mapped water reflections, mapped woodland transmission/shafts and mist/shadows are wired into the runtime scene. The project has not yet been imported/compiled or visually verified by Unity Editor. WebGL support, performance and final appearance remain unvalidated.
+
+All twelve effects now have runtime source implementations and are wired into the bootstrap/OSM environment. Approximation boundaries are documented above. Do not claim physical SSS, full volumetric fog, surveyed road dimensions or WebGL performance certification without corresponding evidence.
