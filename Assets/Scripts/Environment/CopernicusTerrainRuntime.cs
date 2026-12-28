@@ -76,7 +76,7 @@ namespace NammaYatra.Environment
 
         private static TerrainLayer CreateLayer(Texture2D texture,float tileMetres)
         {
-            var layer=ScriptableObject.CreateInstance<TerrainLayer>();
+            var layer=new TerrainLayer();
             layer.diffuseTexture=texture;
             layer.tileSize=new Vector2(tileMetres,tileMetres);
             layer.tileOffset=Vector2.zero;
