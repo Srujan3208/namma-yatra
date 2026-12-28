@@ -60,8 +60,16 @@ namespace NammaYatra.Prototype
 
             CreateBox("Lower chassis", root.transform, new Vector3(0f, .45f, -.05f),
                 new Vector3(1.55f, .38f, 2.65f), new Color(.08f, .22f, .30f));
-            CreateBox("Passenger cabin", root.transform, new Vector3(0f, 1.28f, -.35f),
-                new Vector3(1.42f, 1.35f, 1.55f), new Color(.05f, .32f, .40f));
+            CreateBox("Rear cabin wall", root.transform, new Vector3(0f, 1.25f, -1.08f),
+                new Vector3(1.38f, 1.28f, .10f), new Color(.05f, .32f, .40f));
+            CreateBox("Left cabin side", root.transform, new Vector3(-.68f, 1.12f, -.35f),
+                new Vector3(.10f, 1.02f, 1.35f), new Color(.05f, .32f, .40f));
+            CreateBox("Right cabin side", root.transform, new Vector3(.68f, 1.12f, -.35f),
+                new Vector3(.10f, 1.02f, 1.35f), new Color(.05f, .32f, .40f));
+            CreateBox("Left windscreen pillar", root.transform, new Vector3(-.64f, 1.68f, .72f),
+                new Vector3(.09f, .86f, .09f), new Color(.05f, .20f, .24f));
+            CreateBox("Right windscreen pillar", root.transform, new Vector3(.64f, 1.68f, .72f),
+                new Vector3(.09f, .86f, .09f), new Color(.05f, .20f, .24f));
             CreateBox("Front dashboard", root.transform, new Vector3(0f, 1.2f, .85f),
                 new Vector3(1.32f, .38f, .32f), new Color(.08f, .09f, .10f));
             CreateBox("Roof", root.transform, new Vector3(0f, 2.08f, -.25f),
@@ -276,6 +284,7 @@ namespace NammaYatra.Prototype
             var text = go.GetComponent<Text>();
             text.text = value;
             text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            if (!text.font) text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = size;
             text.alignment = alignment;
             text.color = Color.white;
