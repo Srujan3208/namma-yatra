@@ -1,0 +1,178 @@
+using UnityEngine;
+
+namespace NammaYatra.Vehicle
+{
+    /// <summary>Core three-wheel rear-drive auto-rickshaw physics and vehicle systems.</summary>
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class RickshawVehicleController : MonoBehaviour
+    {
+        [Header("Wheel colliders")]
+        [SerializeField] private WheelCollider frontWheel;
+        [SerializeField] private WheelCollider rearLeftWheel;
+        [SerializeField] private WheelCollider rearRightWheel;
+        [Header("Wheel visuals")]
+        [SerializeField] private Transform frontWheelVisual;
+        [SerializeField] private Transform rearLeftWheelVisual;
+        [SerializeField] private Transform rearRightWheelVisual;
+        [Header("Powertrain")]
+        [SerializeField, Min(0f)] private float driveTorque = 430f;
+        [SerializeField, Min(0f)] private float reverseTorque = 250f;
+        [SerializeField, Min(5f)] private float maxForwardSpeedKph = 55f;
+        [SerializeField, Min(3f)] private float maxReverseSpeedKph = 22f;
+        [SerializeField, Min(0f)] private float serviceBrakeTorque = 1700f;
+        [SerializeField, Min(0f)] private float handbrakeTorque = 2400f;
+        [SerializeField, Range(5f, 40f)] private float maxSteerAngle = 30f;
+        [SerializeField, Range(.2f, 1f)] private float highSpeedSteerFactor = .55f;
+        [Header("Stability")]
+        [SerializeField] private Vector3 centreOfMassOffset = new Vector3(0f, -.48f, -.08f);
+        [SerializeField, Range(0f, 12f)] private float uprightStrength = 5.5f;
+        [SerializeField, Range(0f, 8f)] private float angularDamping = 2.2f;
+        [SerializeField, Range(0f, 8f)] private float lateralDamping = 2.8f;
+        [Header("Vehicle effects")]
+        [SerializeField] private Light[] headlamps;
+        [SerializeField] private AudioSource hornAudio;
+
+        private Rigidbody body;
+        private float throttleInput;
+        private float steeringInput;
+        private bool serviceBrakeInput;
+        private bool handbrakeInput;
+        private bool hornHeld;
+        private bool headlightsOn;
+
+        public float SpeedKph => body ? body.linearVelocity.magnitude * 3.6f : 0f;
+        public float SignedSpeedKph => body ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
+        public bool HeadlightsOn => headlightsOn;
+        public Rigidbody Body => body;
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            body.centerOfMass += centreOfMassOffset;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.maxAngularVelocity = 3.5f;
+        }
+
+        public void Configure(WheelCollider front, WheelCollider rearLeft, WheelCollider rearRight,
+            Transform frontVisual, Transform rearLeftVisual, Transform rearRightVisual)
+        {
+            frontWheel = front;
+            rearLeftWheel = rearLeft;
+            rearRightWheel = rearRight;
+            frontWheelVisual = frontVisual;
+            rearLeftWheelVisual = rearLeftVisual;
+            rearRightWheelVisual = rearRightVisual;
+        }
+
+        public void ConfigureEffects(Light[] lamps, AudioSource horn)
+        {
+            headlamps = lamps;
+            hornAudio = horn;
+            SetHeadlights(false);
+        }
+
+        public void SetDriveInput(float throttle, float steering, bool serviceBrake, bool handbrake)
+        {
+            throttleInput = Mathf.Clamp(throttle, -1f, 1f);
+            steeringInput = Mathf.Clamp(steering, -1f, 1f);
+            serviceBrakeInput = serviceBrake;
+            handbrakeInput = handbrake;
+        }
+
+        public void SetHorn(bool pressed)
+        {
+            if (pressed && !hornHeld && hornAudio) hornAudio.Play();
+            if (!pressed && hornHeld && hornAudio) hornAudio.Stop();
+            hornHeld = pressed;
+        }
+
+        public void ToggleHeadlights() => SetHeadlights(!headlightsOn);
+
+        public void SetHeadlights(bool enabled)
+        {
+            headlightsOn = enabled;
+            if (headlamps == null) return;
+            foreach (Light lamp in headlamps)
+                if (lamp) lamp.enabled = enabled;
+        }
+
+        public void ResetVehicle(Transform resetPoint = null)
+        {
+            if (body == null) return;
+            Transform point = resetPoint ? resetPoint : transform;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.position = point.position + Vector3.up * .35f;
+            body.rotation = Quaternion.Euler(0f, point.eulerAngles.y, 0f);
+            SetDriveInput(0f, 0f, false, false);
+            SetHorn(false);
+        }
+
+        private void FixedUpdate()
+        {
+            if (!frontWheel || !rearLeftWheel || !rearRightWheel) return;
+
+            float speed = SignedSpeedKph;
+            float speed01 = Mathf.Clamp01(Mathf.Abs(speed) / maxForwardSpeedKph);
+            frontWheel.steerAngle = steeringInput * maxSteerAngle *
+                Mathf.Lerp(1f, highSpeedSteerFactor, speed01);
+
+            bool wantsOpposite = (throttleInput > .05f && speed < -1f) ||
+                                 (throttleInput < -.05f && speed > 1f);
+            float motor = 0f;
+            if (!wantsOpposite)
+            {
+                if (throttleInput > 0f && speed < maxForwardSpeedKph)
+                    motor = throttleInput * driveTorque;
+                else if (throttleInput < 0f && speed > -maxReverseSpeedKph)
+                    motor = throttleInput * reverseTorque;
+            }
+
+            rearLeftWheel.motorTorque = motor * .5f;
+            rearRightWheel.motorTorque = motor * .5f;
+
+            float brake = serviceBrakeInput || wantsOpposite ? serviceBrakeTorque : 0f;
+            frontWheel.brakeTorque = brake;
+            rearLeftWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
+            rearRightWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
+
+            ApplyStability();
+        }
+
+        private void ApplyStability()
+        {
+            Vector3 localAngular = transform.InverseTransformDirection(body.angularVelocity);
+            body.AddRelativeTorque(new Vector3(
+                -localAngular.x * angularDamping, 0f, -localAngular.z * angularDamping),
+                ForceMode.Acceleration);
+
+            Vector3 uprightAxis = Vector3.Cross(transform.up, Vector3.up);
+            body.AddTorque(uprightAxis * uprightStrength, ForceMode.Acceleration);
+
+            Vector3 localVelocity = transform.InverseTransformDirection(body.linearVelocity);
+            float speedBlend = Mathf.Clamp01(SpeedKph / 8f);
+            body.AddForce(-transform.right * localVelocity.x * lateralDamping * speedBlend,
+                ForceMode.Acceleration);
+        }
+
+        private void LateUpdate()
+        {
+            SyncWheel(frontWheel, frontWheelVisual);
+            SyncWheel(rearLeftWheel, rearLeftWheelVisual);
+            SyncWheel(rearRightWheel, rearRightWheelVisual);
+        }
+
+        private static void SyncWheel(WheelCollider wheel, Transform visual)
+        {
+            if (!wheel || !visual) return;
+            wheel.GetWorldPose(out Vector3 position, out Quaternion rotation);
+            visual.SetPositionAndRotation(position, rotation);
+        }
+
+        private void OnDisable()
+        {
+            if (hornAudio && hornAudio.isPlaying) hornAudio.Stop();
+        }
+    }
+}

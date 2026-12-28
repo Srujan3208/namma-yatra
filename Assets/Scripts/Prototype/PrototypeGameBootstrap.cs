@@ -1,0 +1,318 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using NammaYatra.CameraSystem;
+using NammaYatra.Vehicle;
+using NammaYatra.Platform;
+
+namespace NammaYatra.Prototype
+{
+    /// <summary>Creates a basic playable physics prototype at runtime. Environment is explicitly a test blockout.</summary>
+    public sealed class PrototypeGameBootstrap : MonoBehaviour
+    {
+        [SerializeField] private bool createTestRoad = true;
+        [SerializeField] private bool createTouchHud = true;
+        private RickshawVehicleController vehicle;
+        private RickshawInput input;
+        private VehicleCameraRig cameraRig;
+        private Transform resetPoint;
+        private Text speedText;
+        private GameObject pausePanel;
+        private bool paused;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void AutoCreate()
+        {
+            if (Object.FindFirstObjectByType<PrototypeGameBootstrap>() != null) return;
+            var go = new GameObject("Namma Yatra - Prototype Bootstrap");
+            go.AddComponent<PrototypeGameBootstrap>();
+        }
+
+        private void Start()
+        {
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            if (createTestRoad) PrototypeTrackBuilder.Build(transform);
+            BuildVehicle();
+            BuildCamera();
+            if (createTouchHud) BuildHud();
+            BuildPlatformBridge();
+        }
+
+        private void BuildVehicle()
+        {
+            var root = new GameObject("Indian Auto Rickshaw - physics prototype");
+            root.transform.position = new Vector3(0f, 1.2f, 3f);
+            resetPoint = new GameObject("Vehicle reset point").transform;
+            resetPoint.position = root.transform.position;
+            resetPoint.rotation = root.transform.rotation;
+
+            var rb = root.AddComponent<Rigidbody>();
+            rb.mass = 720f;
+            rb.linearDamping = .04f;
+            rb.angularDamping = .8f;
+            rb.constraints = RigidbodyConstraints.None;
+            var bodyCollider = root.AddComponent<BoxCollider>();
+            bodyCollider.center = new Vector3(0f, .85f, -.05f);
+            bodyCollider.size = new Vector3(1.45f, 1.65f, 2.55f);
+
+            CreateBox("Lower chassis", root.transform, new Vector3(0f, .45f, -.05f),
+                new Vector3(1.55f, .38f, 2.65f), new Color(.08f, .22f, .30f));
+            CreateBox("Passenger cabin", root.transform, new Vector3(0f, 1.28f, -.35f),
+                new Vector3(1.42f, 1.35f, 1.55f), new Color(.05f, .32f, .40f));
+            CreateBox("Front dashboard", root.transform, new Vector3(0f, 1.2f, .85f),
+                new Vector3(1.32f, .38f, .32f), new Color(.08f, .09f, .10f));
+            CreateBox("Roof", root.transform, new Vector3(0f, 2.08f, -.25f),
+                new Vector3(1.62f, .14f, 2.15f), new Color(.08f, .12f, .14f));
+            CreateBox("Front windscreen", root.transform, new Vector3(0f, 1.7f, .73f),
+                new Vector3(1.25f, .78f, .055f), new Color(.20f, .34f, .38f), .35f);
+            CreateBox("Driver seat", root.transform, new Vector3(0f, .95f, .15f),
+                new Vector3(.58f, .68f, .55f), new Color(.08f, .08f, .08f));
+            CreateBox("Rear passenger bench", root.transform, new Vector3(0f, .9f, -.85f),
+                new Vector3(1.1f, .22f, .55f), new Color(.10f, .10f, .10f));
+
+            WheelCollider front = CreateWheelCollider(root.transform, "Front wheel collider",
+                new Vector3(0f, .36f, 1.05f), .31f);
+            WheelCollider left = CreateWheelCollider(root.transform, "Rear left wheel collider",
+                new Vector3(-.69f, .36f, -.78f), .31f);
+            WheelCollider right = CreateWheelCollider(root.transform, "Rear right wheel collider",
+                new Vector3(.69f, .36f, -.78f), .31f);
+            Transform frontVisual = CreateWheelVisual(root.transform, "Front wheel", front.transform.localPosition);
+            Transform leftVisual = CreateWheelVisual(root.transform, "Rear left wheel", left.transform.localPosition);
+            Transform rightVisual = CreateWheelVisual(root.transform, "Rear right wheel", right.transform.localPosition);
+
+            vehicle = root.AddComponent<RickshawVehicleController>();
+            vehicle.Configure(front, left, right, frontVisual, leftVisual, rightVisual);
+
+            var lamps = new Light[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var lamp = new GameObject(i == 0 ? "Left headlamp" : "Right headlamp");
+                lamp.transform.SetParent(root.transform, false);
+                lamp.transform.localPosition = new Vector3(i == 0 ? -.48f : .48f, 1.05f, 1.28f);
+                var light = lamp.AddComponent<Light>();
+                light.type = LightType.Spot;
+                light.range = 24f;
+                light.spotAngle = 58f;
+                light.intensity = 2.2f;
+                light.enabled = false;
+                lamps[i] = light;
+            }
+            var hornObject = new GameObject("Horn audio source");
+            hornObject.transform.SetParent(root.transform, false);
+            var horn = hornObject.AddComponent<AudioSource>();
+            horn.playOnAwake = false;
+            horn.loop = true;
+            vehicle.ConfigureEffects(lamps, horn);
+
+            input = root.AddComponent<RickshawInput>();
+            input.enabled = true;
+        }
+
+        private static WheelCollider CreateWheelCollider(Transform parent, string name, Vector3 position, float radius)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            var wheel = go.AddComponent<WheelCollider>();
+            wheel.radius = radius;
+            wheel.mass = 22f;
+            wheel.suspensionDistance = .14f;
+            JointSpring spring = wheel.suspensionSpring;
+            spring.spring = 26000f;
+            spring.damper = 3600f;
+            spring.targetPosition = .48f;
+            wheel.suspensionSpring = spring;
+            wheel.wheelDampingRate = 1.2f;
+            wheel.forceAppPointDistance = .12f;
+            SetFriction(wheel.forwardFriction, wheel, true);
+            SetFriction(wheel.sidewaysFriction, wheel, false);
+            return wheel;
+        }
+
+        private static void SetFriction(WheelFrictionCurve curve, WheelCollider wheel, bool forward)
+        {
+            curve.extremumSlip = forward ? .35f : .22f;
+            curve.extremumValue = 1f;
+            curve.asymptoteSlip = forward ? .8f : .55f;
+            curve.asymptoteValue = .72f;
+            curve.stiffness = forward ? 1.15f : 1.35f;
+            if (forward) wheel.forwardFriction = curve;
+            else wheel.sidewaysFriction = curve;
+        }
+
+        private static Transform CreateWheelVisual(Transform parent, string name, Vector3 position)
+        {
+            var wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            wheel.name = name + " visual";
+            wheel.transform.SetParent(parent, false);
+            wheel.transform.localPosition = position;
+            wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            wheel.transform.localScale = new Vector3(.62f, .13f, .62f);
+            Object.Destroy(wheel.GetComponent<Collider>());
+            wheel.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(.035f, .035f, .035f));
+            return wheel.transform;
+        }
+
+        private void BuildCamera()
+        {
+            var cameraObject = new GameObject("Main Camera");
+            cameraObject.tag = "MainCamera";
+            var cam = cameraObject.AddComponent<Camera>();
+            cam.fieldOfView = 65f;
+            cam.nearClipPlane = .08f;
+            cam.farClipPlane = 650f;
+            cameraObject.AddComponent<AudioListener>();
+            cameraRig = cameraObject.AddComponent<VehicleCameraRig>();
+            cameraRig.SetTarget(vehicle.transform);
+            cameraObject.transform.position = vehicle.transform.position + new Vector3(0f, 3f, -7f);
+        }
+
+        private void BuildHud()
+        {
+            var eventSystemObject = new GameObject("EventSystem");
+            eventSystemObject.AddComponent<EventSystem>();
+            eventSystemObject.AddComponent<StandaloneInputModule>();
+
+            var canvasObject = new GameObject("Driving HUD");
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvasObject.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            canvasObject.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1280f, 720f);
+            canvasObject.GetComponent<CanvasScaler>().matchWidthOrHeight = .5f;
+            canvasObject.AddComponent<GraphicRaycaster>();
+
+            speedText = CreateText(canvas.transform, "Speed", "0 km/h", 26, TextAnchor.UpperLeft,
+                new Vector2(22f, -18f), new Vector2(230f, 52f), new Vector2(0f, 1f), new Vector2(0f, 1f));
+
+            CreateHeldButton(canvas.transform, "LEFT", new Vector2(28f, 28f), new Vector2(105f, 80f),
+                RickshawInput.TouchControl.SteerLeft, new Vector2(0f, 0f), new Vector2(0f, 0f));
+            CreateHeldButton(canvas.transform, "RIGHT", new Vector2(142f, 28f), new Vector2(105f, 80f),
+                RickshawInput.TouchControl.SteerRight, new Vector2(0f, 0f), new Vector2(0f, 0f));
+            CreateHeldButton(canvas.transform, "BRAKE", new Vector2(-260f, 28f), new Vector2(105f, 80f),
+                RickshawInput.TouchControl.Brake, new Vector2(1f, 0f), new Vector2(1f, 0f));
+            CreateHeldButton(canvas.transform, "REVERSE", new Vector2(-145f, 28f), new Vector2(105f, 80f),
+                RickshawInput.TouchControl.Reverse, new Vector2(1f, 0f), new Vector2(1f, 0f));
+            CreateHeldButton(canvas.transform, "DRIVE", new Vector2(-145f, 122f), new Vector2(105f, 80f),
+                RickshawInput.TouchControl.Accelerate, new Vector2(1f, 0f), new Vector2(1f, 0f));
+            CreateHeldButton(canvas.transform, "HANDBRAKE", new Vector2(-260f, 122f), new Vector2(105f, 80f),
+                RickshawInput.TouchControl.Handbrake, new Vector2(1f, 0f), new Vector2(1f, 0f));
+            CreateHeldButton(canvas.transform, "HORN", new Vector2(28f, 122f), new Vector2(105f, 65f),
+                RickshawInput.TouchControl.Horn, new Vector2(0f, 0f), new Vector2(0f, 0f));
+
+            CreateActionButton(canvas.transform, "LIGHTS", new Vector2(-28f, -22f), new Vector2(105f, 48f),
+                new Vector2(.5f, 1f), new Vector2(.5f, 1f), () => input.ToggleHeadlights());
+            CreateActionButton(canvas.transform, "CAMERA", new Vector2(88f, -22f), new Vector2(105f, 48f),
+                new Vector2(.5f, 1f), new Vector2(.5f, 1f), () => cameraRig.ToggleMode());
+            CreateActionButton(canvas.transform, "RESET", new Vector2(204f, -22f), new Vector2(105f, 48f),
+                new Vector2(.5f, 1f), new Vector2(.5f, 1f), () => input.ResetVehicle(resetPoint));
+            CreateActionButton(canvas.transform, "PAUSE", new Vector2(-22f, -22f), new Vector2(105f, 48f),
+                new Vector2(1f, 1f), new Vector2(1f, 1f), TogglePause);
+        }
+
+        private void Update()
+        {
+            if (speedText && vehicle) speedText.text = Mathf.RoundToInt(vehicle.SpeedKph) + " km/h";
+            if (Input.GetKeyDown(KeyCode.L) && input) input.ToggleHeadlights();
+            if (Input.GetKeyDown(KeyCode.C) && cameraRig) cameraRig.ToggleMode();
+            if (Input.GetKeyDown(KeyCode.R) && input) input.ResetVehicle(resetPoint);
+            if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
+        }
+
+        private void TogglePause()
+        {
+            paused = !paused;
+            if (input) input.SetPaused(paused);
+            if (pausePanel) pausePanel.SetActive(paused);
+        }
+
+        private void CreateHeldButton(Transform parent, string label, Vector2 anchoredPosition,
+            Vector2 size, RickshawInput.TouchControl control, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            GameObject go = CreateButtonBase(parent, label, anchoredPosition, size, anchorMin, anchorMax);
+            go.AddComponent<DriveTouchButton>().Configure(input, control);
+        }
+
+        private void CreateActionButton(Transform parent, string label, Vector2 anchoredPosition,
+            Vector2 size, Vector2 anchorMin, Vector2 anchorMax, UnityEngine.Events.UnityAction action)
+        {
+            GameObject go = CreateButtonBase(parent, label, anchoredPosition, size, anchorMin, anchorMax);
+            go.AddComponent<Button>().onClick.AddListener(action);
+        }
+
+        private GameObject CreateButtonBase(Transform parent, string label, Vector2 position,
+            Vector2 size, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            var go = new GameObject(label + " control", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = new Vector2(anchorMin.x, anchorMin.y);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            go.GetComponent<Image>().color = new Color(.035f, .09f, .13f, .78f);
+            CreateText(go.transform, "Label", label, 17, TextAnchor.MiddleCenter,
+                Vector2.zero, size, Vector2.zero, Vector2.one);
+            return go;
+        }
+
+        private static Text CreateText(Transform parent, string name, string value, int size,
+            TextAnchor alignment, Vector2 position, Vector2 dimensions, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = new Vector2(anchorMin.x, anchorMin.y);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = dimensions;
+            var text = go.GetComponent<Text>();
+            text.text = value;
+            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.fontSize = size;
+            text.alignment = alignment;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private static void CreateBox(string name, Transform parent, Vector3 position,
+            Vector3 scale, Color color, float alpha = 1f)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = scale;
+            Object.Destroy(go.GetComponent<Collider>());
+            var material = MakeMaterial(color);
+            if (alpha < 1f)
+            {
+                material.SetFloat("_Mode", 3f);
+                material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                material.SetInt("_ZWrite", 0);
+                material.EnableKeyword("_ALPHABLEND_ON");
+                material.renderQueue = 3000;
+                material.color = new Color(color.r, color.g, color.b, alpha);
+            }
+            go.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static Material MakeMaterial(Color color)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) shader = Shader.Find("Standard");
+            if (!shader) shader = Shader.Find("Sprites/Default");
+            return new Material(shader) { color = color };
+        }
+
+        private void BuildPlatformBridge()
+        {
+            if (!FindFirstObjectByType<CrazyGamesPlatform>())
+                new GameObject("CrazyGames Platform").AddComponent<CrazyGamesPlatform>();
+        }
+    }
+}
