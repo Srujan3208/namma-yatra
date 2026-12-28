@@ -211,7 +211,7 @@ namespace NammaYatra.Gameplay
             bool stopped = !playerBody || playerBody.linearVelocity.magnitude < 1.8f;
             bool inRange = activeStation >= 0;
             bool canRefuel = inRange && stopped && economy.FuelLitres < economy.FuelCapacityLitres &&
-                             economy.WalletRupees >= 1f;
+                             economy.WalletRupees >= PricePerLitre;
             if (refuelButton) refuelButton.gameObject.SetActive(inRange);
             if (prompt)
                 prompt.text = !inRange ? "" : stopped
@@ -231,7 +231,9 @@ namespace NammaYatra.Gameplay
         private void Refuel()
         {
             if (activeStation < 0 || !playerBody || playerBody.linearVelocity.magnitude >= 1.8f) return;
-            float litres = economy.FuelCapacityLitres - economy.FuelLitres;
+            float tankSpace = economy.FuelCapacityLitres - economy.FuelLitres;
+            float affordableLitres = economy.WalletRupees / PricePerLitre;
+            float litres = Mathf.Min(tankSpace, affordableLitres);
             if (!economy.TryPurchaseFuel(litres, PricePerLitre))
                 Debug.Log("[Namma Yatra Fuel] Insufficient fare balance to purchase fuel.");
         }
