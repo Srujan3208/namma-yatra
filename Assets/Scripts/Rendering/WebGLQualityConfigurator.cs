@@ -14,8 +14,19 @@ namespace NammaYatra.Rendering
 
         private IEnumerator Start()
         {
-            // Let the route, terrain, camera and OSM environment finish their runtime setup.
-            yield return new WaitForSecondsRealtime(8f);
+            // Wait for the expensive DEM terrain and OSM roadside objects instead of assuming
+            // a fixed startup duration on slower browser/mobile devices.
+            float timeout=60f;
+            while(timeout>0f && (!Camera.main || !Terrain.activeTerrain ||
+                  !GameObject.Find("OSM source-tagged roadside features")))
+            {
+                timeout-=Time.unscaledDeltaTime;
+                yield return null;
+            }
+            if(timeout<=0f)
+                Debug.LogWarning("[Namma Yatra WebGL] Quality tier applied after startup timeout; some late-created effects may keep their default settings.");
+            else
+                yield return new WaitForSecondsRealtime(.5f);
             Tier tier=ChooseTier();
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=60;
