@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,14 +27,32 @@ namespace NammaYatra.Gameplay
                 new GameObject("Namma Yatra - passenger journey and economy").AddComponent<PassengerJourneyDirector>();
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
-            var vehicle = GameObject.Find("Indian Auto Rickshaw - physics prototype");
-            var road = GameObject.Find("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
-            if (!vehicle || !road || !road.GetComponent<MeshFilter>() || !road.GetComponent<MeshFilter>().sharedMesh)
-            { Debug.LogWarning("[Namma Yatra Mission] Real route/player not ready; mission system disabled."); enabled = false; return; }
+            // RuntimeInitializeOnLoadMethod bootstraps are not guaranteed to run their Start
+            // methods in a useful dependency order. Wait for the road and vehicle instead of
+            // permanently disabling the economy system on a cold scene launch.
+            GameObject vehicle = null;
+            GameObject road = null;
+            float timeout = 30f;
+            while (timeout > 0f)
+            {
+                vehicle = GameObject.Find("Indian Auto Rickshaw - physics prototype");
+                road = GameObject.Find("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
+                MeshFilter filter = road ? road.GetComponent<MeshFilter>() : null;
+                if (vehicle && filter && filter.sharedMesh) break;
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            MeshFilter roadFilter = road ? road.GetComponent<MeshFilter>() : null;
+            if (!vehicle || !roadFilter || !roadFilter.sharedMesh)
+            {
+                Debug.LogError("[Namma Yatra Mission] Timed out waiting for the real route/player; economy system cannot start.");
+                enabled = false;
+                yield break;
+            }
             player = vehicle.transform;
-            Vector3[] vertices = road.GetComponent<MeshFilter>().sharedMesh.vertices;
+            Vector3[] vertices = roadFilter.sharedMesh.vertices;
             for (int i = 1; i < vertices.Length; i += 3)
                 route.Add(road.transform.TransformPoint(vertices[i]));
             if (route.Count < 20) { enabled = false; Debug.LogWarning("[Namma Yatra Mission] Route centreline unavailable."); return; }
@@ -43,7 +62,7 @@ namespace NammaYatra.Gameplay
             fuel = fuelCapacityLitres;
             lastPosition = player.position;
             CreateHud();
-            Debug.Log("[Namma Yatra Mission] Route-bound passenger contract available. Pickup marker ahead on the real route.");
+            Debug.Log("[Namma Yatra Mission] Route-bound passenger contract and fuel economy initialized.");
         }
 
         private void Update()
