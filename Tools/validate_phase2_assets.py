@@ -49,6 +49,57 @@ for feature_id, kind in [
     require(any(f.get("osmId") == feature_id and f.get("kind") == kind and f.get("reference")
                 for f in features), f"photo-evidence {kind} has provenance metadata")
 
+# Reproduce the route-to-OSM proximity pass and verify that the runtime has real section variation.
+origin_lon, origin_lat = 75.067682, 13.490491
+lat_scale = 110540.0
+lon_scale = 111320.0 * math.cos(math.radians(origin_lat))
+def local_xy(point):
+    return ((float(point["lon"]) - origin_lon) * lon_scale,
+            (float(point["lat"]) - origin_lat) * lat_scale)
+def distance_to_segment(p, a, b):
+    dx, dy = b[0]-a[0], b[1]-a[1]
+    den = dx*dx + dy*dy
+    t = 0.0 if den <= 1e-9 else max(0.0, min(1.0, ((p[0]-a[0])*dx + (p[1]-a[1])*dy)/den))
+    return math.hypot(p[0]-(a[0]+dx*t), p[1]-(a[1]+dy*t))
+def estimated_width(feature):
+    width = float(feature.get("widthM") or 0)
+    if 2 <= width <= 20:
+        return round(max(2.5, min(12.0, width)), 2)
+    lanes = str(feature.get("lanes") or "")
+    if lanes.isdigit() and 1 <= int(lanes) <= 4:
+        return {1: 3.25, 2: 5.5, 3: 9.0, 4: 12.0}[int(lanes)]
+    return {"trunk":5.5,"primary":5.5,"secondary":5.0,"tertiary":4.5,
+            "unclassified":3.8,"residential":3.8,"service":3.2,"track":3.0}.get(
+                str(feature.get("highway") or "").lower(), 0.0)
+
+road_segments = []
+for feature in features:
+    if feature.get("kind") != "road":
+        continue
+    geometry = feature.get("geometry") or []
+    for a, b in zip(geometry, geometry[1:]):
+        road_segments.append((local_xy(a), local_xy(b), estimated_width(feature),
+                              feature.get("shoulderWidthM", 0) or (0.45 if feature.get("shoulder") == "both" else 0.0)))
+matched_points = 0
+shouldered_points = 0
+estimated_width_values = set()
+for coordinate in route_points:
+    point = local_xy({"lon": coordinate[0], "lat": coordinate[1]})
+    best_distance, selected = 8.0, None
+    for a, b, width, shoulder in road_segments:
+        distance = distance_to_segment(point, a, b)
+        if distance < best_distance:
+            best_distance, selected = distance, (width, shoulder)
+    if selected:
+        matched_points += 1
+        if selected[0] > 0:
+            estimated_width_values.add(selected[0])
+        if selected[1] > 0:
+            shouldered_points += 1
+require(matched_points >= 900, f"{matched_points}/{len(route_points)} route points match OSM road ways within 8 m")
+require(len(estimated_width_values) >= 3, "OSM class/lane tags produce a variable road-width profile")
+require(shouldered_points > 0, f"{shouldered_points} route control points receive tagged shoulder estimates")
+
 terrain = read_json("Assets/Resources/RouteData/copernicus_route_terrain.json")
 heightmap = ROOT / "Assets/Resources/RouteData/copernicus_route_terrain_1025.bytes"
 require(terrain.get("width") == 1025 and terrain.get("height") == 1025,
