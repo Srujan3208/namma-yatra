@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace NammaYatra.Tests
 {
