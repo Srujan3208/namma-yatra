@@ -52,6 +52,21 @@ This is the approved visual-effects scope for the environment/detailing phase. T
 7. Keep motion blur and volumetric effects optional; gameplay clarity and stable frame rate take priority.
 8. Do not mark any effect complete until it is implemented, visually inspected in Play Mode and included in a successful WebGL build.
 
-## Current status
+## Current implementation status — Phase 2
 
-The 12 effects are now part of the project specification. They are not yet implemented or runtime-verified. The current repository has no declared URP package or render-pipeline assets, and the current Unity environment has not been available for Editor import/build validation. Implementing all 12 as if they were active without first configuring and testing the renderer would be misleading.
+| Effect | Current project status |
+|---|---|
+| Procedural noise | Implemented in runtime asphalt texture generation using deterministic multi-scale Perlin noise. |
+| Normal maps | Implemented as generated tangent-space asphalt normal texture. |
+| Roughness map | Implemented as a roughness-derived smoothness alpha map for the Standard metallic workflow. |
+| Ambient occlusion | Implemented as a subtle generated material occlusion map; not screen-space AO. |
+| HDRI sky | Not yet implemented. A procedural skybox fallback is active; licensed HDRI still required. |
+| Soft shadows | Configured on the directional sun with high shadow resolution and bounded shadow distance. |
+| Planar reflection | Not implemented; needs a dedicated reflection camera/custom shader and a quality-tier fallback. |
+| Subsurface scattering | Not implemented; planned as a foliage transmission approximation. |
+| Particles | Implemented as a low-count, subtle Western Ghats mist particle system following the vehicle. |
+| Volumetric light | Not implemented; requires a lightweight shaft/beam approximation for WebGL. |
+| Motion blur | Not implemented; optional and disabled until performance and clarity are verified. |
+| Color grade | Not implemented as a post-process; current sky/fog/ambient palette is only a lighting baseline. |
+
+The repository still does not declare URP or contain URP pipeline assets. Do not add pipeline-specific Volume effects until the Unity 6000.6.12f1 Editor can import, compile and build-test the selected package. The current effects are source implementations only and have not been visually verified in Play Mode or WebGL.
