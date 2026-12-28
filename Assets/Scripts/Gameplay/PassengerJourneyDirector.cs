@@ -17,6 +17,21 @@ namespace NammaYatra.Gameplay
         private float fuel, distanceMetres, fare, contractDistance;
         private int completedTrips, passengerCount, pickupIndex, destinationIndex;
         private bool contractActive;
+        public float FuelLitres => fuel;
+        public float FuelCapacityLitres => fuelCapacityLitres;
+        public float WalletRupees => fare;
+
+        public bool TryPurchaseFuel(float litres, float pricePerLitre)
+        {
+            if (litres <= 0f || pricePerLitre <= 0f || fuel >= fuelCapacityLitres) return false;
+            float delivered = Mathf.Min(litres, fuelCapacityLitres - fuel);
+            float cost = delivered * pricePerLitre;
+            if (fare < cost) return false;
+            fare -= cost;
+            fuel += delivered;
+            Debug.Log("[Namma Yatra Fuel] Purchased " + delivered.ToString("0.0") + " L for ₹" + cost.ToString("0"));
+            return true;
+        }
         private float idleFuelTimer;
         private Vector3 lastPosition;
 
