@@ -50,14 +50,31 @@ def main():
       node["tourism"]{bbox}; node["historic"]{bbox};
       node["amenity"="place_of_worship"]{bbox};
     );out body geom;"""
+    endpoints=("https://overpass-api.de/api/interpreter",
+      "https://overpass.private.coffee/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter")
+    headers={"User-Agent":"NammaYatra-RouteAssetBuilder/1.0 (https://github.com/Srujan3208/namma-yatra)",
+      "Accept":"application/json"}
     payload=None
-    for endpoint in ("https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"):
-        try:
-            response=requests.post(endpoint,data={"data":query},timeout=210); response.raise_for_status()
-            payload=response.json(); break
-        except Exception as exc:
-            print(f"Overpass endpoint failed: {endpoint}: {exc}"); time.sleep(2)
-    if payload is None: raise RuntimeError("All Overpass endpoints failed.")
+    for endpoint in endpoints:
+        for attempt in range(3):
+            try:
+                response=requests.post(endpoint,data={"data":query},headers=headers,timeout=210)
+                if response.status_code in (429,502,503,504):
+                    delay=min(30,8*(attempt+1))
+                    print(f"Overpass busy at {endpoint} ({response.status_code}); retrying in {delay}s.")
+                    time.sleep(delay)
+                    continue
+                response.raise_for_status()
+                payload=response.json()
+                break
+            except Exception as exc:
+                print(f"Overpass endpoint failed: {endpoint}: {exc}")
+                time.sleep(3)
+        if payload is not None: break
+    if payload is None:
+        print("WARNING: OSM extract unavailable after retries. Terrain generation can still be committed; rerun this workflow later for roadside features.")
+        return
     output=[]
     for element in payload.get("elements",[]):
         tags=element.get("tags",{}); is_node=element.get("type")=="node"
