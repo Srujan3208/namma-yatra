@@ -38,6 +38,9 @@ See Docs/DRIVING_CONTROLS_QA.md for the full keyboard/touch map and test checkli
 - Platform adapter: Assets/Scripts/Platform/CrazyGamesPlatform.cs
 - Upload and release checklist: Docs/CRAZYGAMES_RELEASE.md
 
+## Visual rendering and atmosphere
+The detailing phase includes 12 planned rendering effects: procedural noise, normal maps, roughness maps, ambient occlusion, HDRI sky, soft shadows, planar reflections, subsurface-scattering approximation, particles, volumetric-light approximation, motion blur and color grading. See `Docs/VISUAL_RENDERING_ROADMAP.md` for implementation requirements, WebGL quality tiers and verification gates. These effects are specified but are not yet implemented; URP setup must be validated in Unity before enabling pipeline-specific features.
+
 ## Route accuracy
 See Docs/REAL_WORLD_ROUTE.md. Do not invent road bends, junctions, buildings or landmarks and describe them as exact. OpenStreetMap-derived data must include attribution and comply with ODbL.
 
