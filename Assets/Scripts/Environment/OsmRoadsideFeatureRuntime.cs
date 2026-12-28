@@ -101,7 +101,7 @@ namespace NammaYatra.Environment
         {
             Vector3[] p=Positions(f);
             if(f.osmId.StartsWith("photo/",StringComparison.Ordinal))
-                p=BuildPhotoEvidenceSegment(p,2.8f,true);
+                p=BuildPhotoEvidenceSegment(p,3.6f,true);
             if(p.Length<2) return;
             float height=Parse(f.height,.85f);
             for(int i=0;i<p.Length-1;i++)
@@ -131,7 +131,7 @@ namespace NammaYatra.Environment
         {
             Vector3[] p=Positions(f);
             if(f.osmId.StartsWith("photo/",StringComparison.Ordinal))
-                p=BuildPhotoEvidenceSegment(p,2.2f,true);
+                p=BuildPhotoEvidenceSegment(p,3.0f,true);
             if(p.Length<2)return;
             float width=f.widthM>0?Mathf.Clamp(f.widthM,.2f,3f):.45f;
             for(int i=0;i<p.Length-1;i++)
