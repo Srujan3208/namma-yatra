@@ -5,7 +5,8 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real road journey fr
 ## Project direction
 - Engine: Unity 6 LTS
 - Language: C#
-- Initial target: Windows Editor development, then WebGL/browser build
+- Primary release target: CrazyGames browser game (Unity WebGL)
+- Secondary target: desktop/editor development
 - Vehicle: Indian auto-rickshaw with third-person and cockpit camera modes
 - World: road-first reconstruction using real-world road geometry and terrain references
 
@@ -24,8 +25,14 @@ The intended workflow is:
 - `Assets/Scripts/Route`: route checkpoints and progression
 - `Docs`: geographic research and development notes
 
+## CrazyGames compatibility
+- Official CrazyGames SDK v3 bridge for Unity WebGL is in `Assets/Plugins/WebGL`.
+- C# platform adapter exposes gameplay start/stop and optional midgame/rewarded ad requests.
+- Release requirements and upload checklist: [Docs/CRAZYGAMES_RELEASE.md](Docs/CRAZYGAMES_RELEASE.md).
+- Initial download target: ≤50 MB (≤20 MB for mobile homepage eligibility); total package ≤250 MB; ≤1500 files.
+
 ## Current status
-This repository currently contains the initial code/documentation foundation. A playable Unity scene, imported road geometry, 3D assets and tested WebGL build are not yet included.
+CrazyGames platform integration code is committed, but a playable Unity scene, imported verified road geometry, 3D environment, tested WebGL build and CrazyGames Preview validation are not yet included. The project is not ready for submission yet.
 
 ## Data and attribution
 OpenStreetMap data is © OpenStreetMap contributors and is available under the Open Database License (ODbL). Any OSM-derived map data included in a release must carry the required attribution and comply with ODbL.
