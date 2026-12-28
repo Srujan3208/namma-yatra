@@ -99,6 +99,13 @@ namespace NammaYatra.Tests
 
             Assert.IsNotNull(GameObject.Find("OSM source-tagged roadside features"),
                 "OSM roadside feature runtime did not start.");
+            Transform featureRoot=GameObject.Find("OSM source-tagged roadside features").transform;
+            Assert.AreEqual(21,featureRoot.GetComponentsInChildren<Transform>(true)
+                .Count(t=>t.name.StartsWith("OSM landmark marker")),
+                "All 21 named OSM landmarks should be represented.");
+            Assert.GreaterOrEqual(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                .Count(r=>r && r.gameObject.name.Contains("OSM mapped bridge deck")),2,
+                "Both OSM-tagged bridges should have deck blockouts.");
             Assert.IsNotNull(GameObject.Find("Photo-evidenced Someshwara Wildlife Sanctuary welcome sign photo/wikimedia-16043204810"),
                 "Photo-evidenced sanctuary welcome sign is missing.");
             Assert.IsTrue(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
