@@ -47,8 +47,10 @@ namespace NammaYatra.Vehicle
 
             float touchThrottle = (accelerate ? 1f : 0f) - (reverse ? 1f : 0f);
             float touchSteer = (right ? 1f : 0f) - (left ? 1f : 0f);
-            float throttle = Mathf.Abs(keyThrottle) > 0f ? keyThrottle : touchThrottle;
-            float steering = Mathf.Abs(keySteer) > 0f ? keySteer : touchSteer;
+            // Keyboard and touch can be used together. Clamp opposing or duplicate inputs
+            // into one predictable vehicle command instead of allowing one device to override the other.
+            float throttle = Mathf.Clamp(keyThrottle + touchThrottle, -1f, 1f);
+            float steering = Mathf.Clamp(keySteer + touchSteer, -1f, 1f);
 
             vehicle.SetDriveInput(throttle, steering, brake || keyBrake,
                 handbrake || keyHandbrake);
