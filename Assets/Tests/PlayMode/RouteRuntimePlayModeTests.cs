@@ -127,6 +127,12 @@ namespace NammaYatra.Tests
                 .Count(component=>component && component.GetType().Name=="RoutePedestrian");
             Assert.GreaterOrEqual(pedestrianCount,6,"Expected route-aware roadside pedestrians to spawn.");
 
+            GameObject fuelRoot=GameObject.Find("Namma Yatra - route fuel services");
+            Assert.IsNotNull(fuelRoot,"Route fuel station director did not bootstrap.");
+            Assert.AreEqual(4,fuelRoot.transform.childCount,"Expected four route-side refuelling stops.");
+            Assert.IsNotNull(GameObject.Find("Fuel station interaction HUD"),
+                "Fuel station interaction HUD was not created.");
+
             Assert.IsTrue(Camera.main.depthTextureMode.HasFlag(DepthTextureMode.Depth),
                 "Depth texture is required for screen-space ambient occlusion.");
             Assert.IsTrue(Camera.main.GetComponents<MonoBehaviour>()
