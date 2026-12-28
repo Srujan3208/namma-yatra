@@ -10,7 +10,7 @@
   ],
   "routeCorridorFilterMeters": 65,
   "landmarkFilterMeters": 250,
-  "featureCount": 114,
+  "featureCount": 116,
   "features": [
     {
       "osmId": "node/910399425",
@@ -17075,6 +17075,62 @@
       "barrier": "",
       "waterway": "",
       "manMade": "",
+      "height": ""
+    },
+    {
+      "osmId": "photo/wikimedia-57090-guardrail",
+      "kind": "guardrail",
+      "name": "Agumbe Ghat steel guardrail — photo evidence",
+      "reference": "Presence visible in geotagged Wikimedia photo by Nativeplants garden, 21 May 2026, CC BY-SA 4.0. GPS is the camera viewpoint; 8 m span and road-edge offset are visual approximations, not surveyed extents.",
+      "geometry": [
+        {
+          "lon": 75.076753,
+          "lat": 13.491588
+        }
+      ],
+      "vegetationPoints": [],
+      "natural": "",
+      "landuse": "",
+      "ref": "",
+      "highway": "",
+      "surface": "",
+      "lanes": "",
+      "widthM": 0,
+      "shoulder": "",
+      "shoulderWidthM": 0,
+      "bridge": "",
+      "barrier": "guard_rail",
+      "waterway": "",
+      "manMade": "",
+      "trafficSign": "",
+      "height": ""
+    },
+    {
+      "osmId": "photo/wikimedia-49719-retaining-wall",
+      "kind": "retaining_wall",
+      "name": "Agumbe Ghat concrete edge wall — photo evidence",
+      "reference": "Presence visible in geotagged Wikimedia photo by Nativeplants garden, 21 May 2026, CC BY-SA 4.0. GPS is the camera viewpoint; 8 m span and uphill-side placement are visual approximations, not surveyed extents.",
+      "geometry": [
+        {
+          "lon": 75.078445,
+          "lat": 13.494478
+        }
+      ],
+      "vegetationPoints": [],
+      "natural": "",
+      "landuse": "",
+      "ref": "",
+      "highway": "",
+      "surface": "",
+      "lanes": "",
+      "widthM": 0,
+      "shoulder": "",
+      "shoulderWidthM": 0,
+      "bridge": "",
+      "barrier": "",
+      "waterway": "",
+      "manMade": "retaining_wall",
+      "trafficSign": "",
       "height": ""
     }
   ]
