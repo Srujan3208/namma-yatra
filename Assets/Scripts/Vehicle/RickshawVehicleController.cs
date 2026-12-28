@@ -14,6 +14,7 @@ namespace NammaYatra.Vehicle
         [SerializeField] private Transform frontWheelVisual;
         [SerializeField] private Transform rearLeftWheelVisual;
         [SerializeField] private Transform rearRightWheelVisual;
+        [SerializeField] private Transform steeringVisual;
         [Header("Powertrain")]
         [SerializeField, Min(0f)] private float driveTorque = 430f;
         [SerializeField, Min(0f)] private float reverseTorque = 250f;
@@ -44,7 +45,7 @@ namespace NammaYatra.Vehicle
         public float SignedSpeedKph => body ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
         public bool HeadlightsOn => headlightsOn;
         public Rigidbody Body => body;
-        public bool IsConfigured => body != null && frontWheel != null && rearLeftWheel != null && rearRightWheel != null && frontWheelVisual != null && rearLeftWheelVisual != null && rearRightWheelVisual != null;
+        public bool IsConfigured => body != null && frontWheel != null && rearLeftWheel != null && rearRightWheel != null && frontWheelVisual != null && rearLeftWheelVisual != null && rearRightWheelVisual != null && steeringVisual != null;
 
         private void Awake()
         {
@@ -56,7 +57,7 @@ namespace NammaYatra.Vehicle
         }
 
         public void Configure(WheelCollider front, WheelCollider rearLeft, WheelCollider rearRight,
-            Transform frontVisual, Transform rearLeftVisual, Transform rearRightVisual)
+            Transform frontVisual, Transform rearLeftVisual, Transform rearRightVisual, Transform steeringHandlebar)
         {
             frontWheel = front;
             rearLeftWheel = rearLeft;
@@ -64,6 +65,7 @@ namespace NammaYatra.Vehicle
             frontWheelVisual = frontVisual;
             rearLeftWheelVisual = rearLeftVisual;
             rearRightWheelVisual = rearRightVisual;
+            steeringVisual = steeringHandlebar;
         }
 
         public void ConfigureEffects(Light[] lamps, AudioSource horn)
@@ -165,6 +167,8 @@ namespace NammaYatra.Vehicle
             SyncWheel(frontWheel, frontWheelVisual);
             SyncWheel(rearLeftWheel, rearLeftWheelVisual);
             SyncWheel(rearRightWheel, rearRightWheelVisual);
+            if (frontWheel && steeringVisual)
+                steeringVisual.localRotation = Quaternion.Euler(0f, frontWheel.steerAngle, 0f);
         }
 
         private static void SyncWheel(WheelCollider wheel, Transform visual)

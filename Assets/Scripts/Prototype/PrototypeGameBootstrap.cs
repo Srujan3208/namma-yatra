@@ -94,11 +94,14 @@ namespace NammaYatra.Prototype
                 new Vector3(.09f, .86f, .09f), new Color(.05f, .20f, .24f));
             CreateBox("Front dashboard", root.transform, new Vector3(0f, 1.2f, .85f),
                 new Vector3(1.32f, .38f, .32f), new Color(.08f, .09f, .10f));
-            CreateBox("Handlebar crossbar", root.transform, new Vector3(0f, 1.43f, 1.04f),
+            Transform handlebar = new GameObject("Steering handlebar pivot").transform;
+            handlebar.SetParent(root.transform, false);
+            handlebar.localPosition = new Vector3(0f, 1.43f, 1.04f);
+            CreateBox("Handlebar crossbar", handlebar, Vector3.zero,
                 new Vector3(.92f, .065f, .065f), new Color(.035f, .035f, .035f));
-            CreateBox("Left handle grip", root.transform, new Vector3(-.49f, 1.43f, 1.04f),
+            CreateBox("Left handle grip", handlebar, new Vector3(-.49f, 0f, 0f),
                 new Vector3(.18f, .085f, .09f), new Color(.025f, .025f, .025f));
-            CreateBox("Right handle grip", root.transform, new Vector3(.49f, 1.43f, 1.04f),
+            CreateBox("Right handle grip", handlebar, new Vector3(.49f, 0f, 0f),
                 new Vector3(.18f, .085f, .09f), new Color(.025f, .025f, .025f));
             CreateBox("Roof", root.transform, new Vector3(0f, 2.08f, -.25f),
                 new Vector3(1.62f, .14f, 2.15f), new Color(.08f, .12f, .14f));
@@ -120,7 +123,7 @@ namespace NammaYatra.Prototype
             Transform rightVisual = CreateWheelVisual(root.transform, "Rear right wheel", right.transform.localPosition);
 
             vehicle = root.AddComponent<RickshawVehicleController>();
-            vehicle.Configure(front, left, right, frontVisual, leftVisual, rightVisual);
+            vehicle.Configure(front, left, right, frontVisual, leftVisual, rightVisual, handlebar);
 
             var lamps = new Light[2];
             for (int i = 0; i < 2; i++)
