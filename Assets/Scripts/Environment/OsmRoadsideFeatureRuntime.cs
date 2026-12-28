@@ -274,10 +274,11 @@ namespace NammaYatra.Environment
             Material barkMat=MakeMaterial(new Color(.20f,.12f,.07f),.12f);
             Shader foliage=Resources.Load<Shader>("Shaders/FoliageTransmission");
             if(!foliage)foliage=Shader.Find("NammaYatra/FoliageTransmission");
-            Material leafMat=foliage?new Material(foliage):MakeMaterial(new Color(.12f,.27f,.10f),.18f);
+            bool hasTransmission=foliage && foliage.isSupported;
+            Material leafMat=hasTransmission?new Material(foliage):MakeMaterial(new Color(.12f,.27f,.10f),.18f);
             leafMat.SetColor("_Color",new Color(.17f,.32f,.13f,1));
-            if(leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.45f,.62f,.26f,1));
-            if(leafMat.HasProperty("_TransmissionStrength"))leafMat.SetFloat("_TransmissionStrength",.72f);
+            if(hasTransmission && leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.45f,.62f,.26f,1));
+            if(hasTransmission && leafMat.HasProperty("_TransmissionStrength"))leafMat.SetFloat("_TransmissionStrength",.72f);
             renderer.sharedMaterials=new[]{barkMat,leafMat};
             if(trees.Length>12)BuildLightShaft(trees[trees.Length/2]);
         }
@@ -303,10 +304,27 @@ namespace NammaYatra.Environment
             var renderer=go.AddComponent<MeshRenderer>();
             Shader water=Resources.Load<Shader>("Shaders/PlanarWater");
             if(!water)water=Shader.Find("NammaYatra/PlanarWater");
-            if(!water)return;
-            var material=new Material(water);
-            material.SetColor("_WaterColor",new Color(.07f,.19f,.21f,.72f));
-            material.SetFloat("_ReflectionStrength",.68f);
+            Material material;
+            if(water && water.isSupported)
+            {
+                material=new Material(water);
+                material.SetColor("_WaterColor",new Color(.07f,.19f,.21f,.72f));
+                material.SetFloat("_ReflectionStrength",.68f);
+            }
+            else
+            {
+                Shader fallback=Shader.Find("Standard");
+                if(!fallback)return;
+                material=new Material(fallback);
+                material.SetFloat("_Mode",3f);
+                material.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                material.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                material.SetInt("_ZWrite",0);
+                material.DisableKeyword("_ALPHATEST_ON");
+                material.EnableKeyword("_ALPHABLEND_ON");
+                material.renderQueue=3000;
+                material.SetColor("_Color",new Color(.07f,.19f,.21f,.72f));
+            }
             renderer.sharedMaterial=material;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows=false;
@@ -317,7 +335,13 @@ namespace NammaYatra.Environment
         {
             Shader shader=Resources.Load<Shader>("Shaders/LightShaftVolume");
             if(!shader)shader=Shader.Find("NammaYatra/LightShaftVolume");
-            if(!shader || !shader.isSupported)return;
+            bool customShaft=shader && shader.isSupported;
+            if(!customShaft)
+            {
+                shader=Shader.Find("Particles/Standard Unlit");
+                if(!shader)shader=Shader.Find("Sprites/Default");
+            }
+            if(!shader)return;
             const int sides=10;
             var vertices=new Vector3[sides*2];
             var uv=new Vector2[sides*2];
@@ -339,7 +363,10 @@ namespace NammaYatra.Environment
             go.transform.SetParent(root,false);go.transform.position=position+Vector3.up*.2f;
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
-            var material=new Material(shader);material.SetColor("_ShaftColor",new Color(1f,.91f,.72f,.075f));
+            var material=new Material(shader);
+            Color shaftColor=new Color(1f,.91f,.72f,.075f);
+            if(customShaft && material.HasProperty("_ShaftColor"))material.SetColor("_ShaftColor",shaftColor);
+            else if(material.HasProperty("_Color"))material.SetColor("_Color",shaftColor);
             renderer.sharedMaterial=material;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows=false;
