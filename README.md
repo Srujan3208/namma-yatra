@@ -9,13 +9,16 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Somes
 - Landscape browser game; keyboard and touch controls
 
 ## Current development slice
-The repository now includes a runtime-generated basic driving prototype:
+The repository now includes a runtime-generated driving prototype and the first real-route import:
 - Three-wheel, rear-wheel-drive auto-rickshaw physics.
 - Forward/reverse, steering, service brake and rear handbrake.
 - Keyboard and simultaneous multi-button touch input.
 - Horn tone, headlights, speed HUD, reset and pause/resume.
 - Chase and cockpit camera modes.
-- Temporary curved test road with edge and centre markings.
+- OSM-derived Someshwara → Agumbe → Sringeri route centreline with SRTM90m interpolated elevation and runtime road mesh/collider (provisional width).
+- Deterministic procedural asphalt albedo, normal, roughness-derived smoothness and material AO textures.
+- Procedural sky fallback, configured soft directional shadows and low-count atmospheric mist particles.
+- Temporary curved test road remains as a fallback when route data is unavailable.
 - Startup wiring diagnostics.
 - CrazyGames SDK v3 bridge, gameplay lifecycle, audio mute setting and ad callback integration.
 
