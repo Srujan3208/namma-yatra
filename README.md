@@ -15,9 +15,9 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Somes
 - OSM-derived Someshwara → Agumbe → Sringeri centreline, route elevation, densified 8 m road mesh and collider.
 - Copernicus GLO-30 DSM terrain: generated 1025×1025 heightmap over 24 km square, slope-aware grass/soil/rock layers and a narrow route-profile cut. The effective DEM source resolution remains nominally 30 m.
 - OSM roadside extract: 86 road ways, 2 bridges, 3 water polygons, 1 woodland polygon and 21 named landmarks.
-- Photo-evidence models: Someshwara Wildlife Sanctuary welcome sign, one Agumbe Ghat steel guardrail vignette and one concrete retaining-wall vignette. Their camera-point anchors and 8 m extents are approximations, not survey measurements.
+- Photo-evidence models: Someshwara Wildlife Sanctuary welcome sign, one Agumbe Ghat steel guardrail vignette and one concrete retaining-wall vignette and one DEM-inferred uphill U-channel drain. The photo camera-point anchors and 8 m extents are approximations; the drain is conceptual, not survey-verified.
 - Road widths vary by numeric OSM tags where available, otherwise by explicit OSM highway-class/lane estimates. Current extract has no numeric width tags; 934/935 route control points match a road way. One shoulder=both section generates a 0.45 m per-side shoulder estimate. Five unmatched/unclassified points retain the 4.2 m fallback. These are estimates, not measured carriageway widths.
-- Drainage geometry is generated from mapped OSM ditch/drain tags when available; none were found in this route corridor, so no unsupported drainage network is invented.
+- Drainage geometry supports mapped OSM ditch/drain tags; none were found in this corridor, so one short DEM-inferred uphill U-channel is used as a clearly labelled visual approximation rather than claiming a surveyed drain.
 - Procedural asphalt noise, normal, roughness-derived smoothness and material AO, plus screen-space AO.
 - All twelve requested visual effects have runtime implementations: HDRI sky, soft shadows, planar water reflections, foliage transmission/SSS approximation, mist particles, light-shaft approximation, directional camera-motion blur and color grading.
 - Hardware-aware Low/Medium/High settings adjust shadows, AO, reflections, blur and frame-rate target.
