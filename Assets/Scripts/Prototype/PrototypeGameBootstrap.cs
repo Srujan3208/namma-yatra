@@ -72,6 +72,12 @@ namespace NammaYatra.Prototype
                 new Vector3(.09f, .86f, .09f), new Color(.05f, .20f, .24f));
             CreateBox("Front dashboard", root.transform, new Vector3(0f, 1.2f, .85f),
                 new Vector3(1.32f, .38f, .32f), new Color(.08f, .09f, .10f));
+            CreateBox("Handlebar crossbar", root.transform, new Vector3(0f, 1.43f, 1.04f),
+                new Vector3(.92f, .065f, .065f), new Color(.035f, .035f, .035f));
+            CreateBox("Left handle grip", root.transform, new Vector3(-.49f, 1.43f, 1.04f),
+                new Vector3(.18f, .085f, .09f), new Color(.025f, .025f, .025f));
+            CreateBox("Right handle grip", root.transform, new Vector3(.49f, 1.43f, 1.04f),
+                new Vector3(.18f, .085f, .09f), new Color(.025f, .025f, .025f));
             CreateBox("Roof", root.transform, new Vector3(0f, 2.08f, -.25f),
                 new Vector3(1.62f, .14f, 2.15f), new Color(.08f, .12f, .14f));
             CreateBox("Front windscreen", root.transform, new Vector3(0f, 1.7f, .73f),
