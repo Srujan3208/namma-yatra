@@ -41,7 +41,11 @@ namespace NammaYatra.EditorTools
             string[] shaders={"Hidden/NammaYatra/WebGLGradeMotion","NammaYatra/FoliageTransmission","NammaYatra/PlanarWater","NammaYatra/LightShaftVolume","Skybox/Procedural","Standard"};
             foreach(string name in shaders)
             {
-                Shader shader=Shader.Find(name);
+                Shader shader=name=="Hidden/NammaYatra/WebGLGradeMotion"?Resources.Load<Shader>("Shaders/WebGLGradeMotion"):
+                    name=="NammaYatra/FoliageTransmission"?Resources.Load<Shader>("Shaders/FoliageTransmission"):
+                    name=="NammaYatra/PlanarWater"?Resources.Load<Shader>("Shaders/PlanarWater"):
+                    name=="NammaYatra/LightShaftVolume"?Resources.Load<Shader>("Shaders/LightShaftVolume"):null;
+                if(!shader)shader=Shader.Find(name);
                 if(!shader)Error("Shader.Find failed: "+name);
                 else if(!shader.isSupported)Warn("Shader unsupported on this graphics device: "+name);
                 else Pass("Shader found: "+name);
