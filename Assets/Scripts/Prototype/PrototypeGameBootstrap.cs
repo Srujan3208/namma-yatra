@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using NammaYatra.CameraSystem;
 using NammaYatra.Vehicle;
 using NammaYatra.Platform;
+using NammaYatra.Route;
 
 namespace NammaYatra.Prototype
 {
@@ -19,6 +20,8 @@ namespace NammaYatra.Prototype
         private Text speedText;
         private GameObject pausePanel;
         private bool paused;
+        private Vector3 vehicleSpawnPosition = new Vector3(0f, .05f, 3f);
+        private Quaternion vehicleSpawnRotation = Quaternion.identity;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoCreate()
@@ -34,7 +37,7 @@ namespace NammaYatra.Prototype
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             QualitySettings.vSyncCount = 0;
             BuildLighting();
-            if (createTestRoad) PrototypeTrackBuilder.Build(transform);
+            if (createTestRoad) BuildRoad();
             BuildVehicle();
             BuildCamera();
             if (createTouchHud) BuildHud();
@@ -44,10 +47,28 @@ namespace NammaYatra.Prototype
 
         private void BuildLighting()
         {
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.48f, .57f, .68f);
-            RenderSettings.ambientEquatorColor = new Color(.38f, .40f, .34f);
-            RenderSettings.ambientGroundColor = new Color(.18f, .17f, .14f);
+            // Procedural sky fallback until a licensed Western Ghats HDRI asset is added.
+            Shader skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader)
+            {
+                var sky = new Material(skyShader);
+                sky.SetFloat("_AtmosphereThickness", 1.25f);
+                sky.SetFloat("_SunSize", .035f);
+                sky.SetColor("_SkyTint", new Color(.72f, .82f, .78f));
+                sky.SetColor("_GroundColor", new Color(.28f, .30f, .25f));
+                RenderSettings.skybox = sky;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+            }
+            else
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(.48f, .57f, .68f);
+                RenderSettings.ambientEquatorColor = new Color(.38f, .40f, .34f);
+                RenderSettings.ambientGroundColor = new Color(.18f, .17f, .14f);
+            }
+            QualitySettings.shadowResolution = ShadowResolution.High;
+            QualitySettings.shadowDistance = 110f;
+            QualitySettings.shadowCascades = 2;
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(.55f, .62f, .68f);
             RenderSettings.fogMode = FogMode.Linear;
@@ -59,14 +80,76 @@ namespace NammaYatra.Prototype
             sun.type = LightType.Directional;
             sun.intensity = 1.15f;
             sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = .82f;
+            sun.shadowBias = .045f;
+            sun.shadowNormalBias = .35f;
             sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            DynamicGI.UpdateEnvironment();
+        }
+
+        private void BuildRoad()
+        {
+            TextAsset routeData = Resources.Load<TextAsset>("RouteData/someshwara_agumbe_sringeri");
+            if (routeData)
+            {
+                GameObject roadObject = new GameObject("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
+                roadObject.transform.SetParent(transform, false);
+                roadObject.AddComponent<MeshFilter>();
+                roadObject.AddComponent<MeshRenderer>();
+                GeoJsonRoadBuilder builder = roadObject.AddComponent<GeoJsonRoadBuilder>();
+                // Provisional width only; measure actual road width from Street View/imagery.
+                builder.Configure(routeData, 75.067682d, 13.490491d, 4.2f);
+                builder.Build();
+                if (builder.IsBuilt)
+                {
+                    vehicleSpawnRotation = Quaternion.LookRotation(builder.RouteStartForward, Vector3.up);
+                    vehicleSpawnPosition = roadObject.transform.TransformPoint(
+                        builder.RouteStartPosition + builder.RouteStartForward * 3f - Vector3.up * .05f);
+                    Debug.Log("[Namma Yatra Route] Loaded OSM-derived Someshwara → Agumbe → Sringeri route.");
+                    return;
+                }
+                Debug.LogError("[Namma Yatra Route] Route asset failed to build; using temporary test track.");
+            }
+            else
+            {
+                Debug.LogWarning("[Namma Yatra Route] Route asset missing; using temporary test track.");
+            }
+            PrototypeTrackBuilder.Build(transform);
+        }
+
+        private void BuildAtmosphericParticles(Transform vehicleRoot)
+        {
+            var mistObject = new GameObject("Western Ghats - subtle atmospheric mist particles");
+            mistObject.transform.SetParent(vehicleRoot, false);
+            mistObject.transform.localPosition = new Vector3(0f, 3f, 0f);
+            var particles = mistObject.AddComponent<ParticleSystem>();
+            var main = particles.main;
+            main.duration = 8f;
+            main.loop = true;
+            main.startLifetime = 9f;
+            main.startSpeed = .12f;
+            main.startSize = new ParticleSystem.MinMaxCurve(.35f, 1.1f);
+            main.startColor = new Color(.78f, .84f, .82f, .10f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 90;
+            var emission = particles.emission;
+            emission.rateOverTime = 2.5f;
+            var shape = particles.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(32f, 12f, 70f);
+            var renderer = mistObject.GetComponent<ParticleSystemRenderer>();
+            Shader particleShader = Shader.Find("Particles/Standard Unlit");
+            if (!particleShader) particleShader = Shader.Find("Sprites/Default");
+            if (particleShader) renderer.sharedMaterial = new Material(particleShader);
+            particles.Play();
         }
 
         private void BuildVehicle()
         {
             var root = new GameObject("Indian Auto Rickshaw - physics prototype");
             root.layer = 8;
-            root.transform.position = new Vector3(0f, .05f, 3f);
+            root.transform.position = vehicleSpawnPosition;
+            root.transform.rotation = vehicleSpawnRotation;
             resetPoint = new GameObject("Vehicle reset point").transform;
             resetPoint.position = root.transform.position;
             resetPoint.rotation = root.transform.rotation;
@@ -149,6 +232,7 @@ namespace NammaYatra.Prototype
 
             input = root.AddComponent<RickshawInput>();
             input.enabled = true;
+            BuildAtmosphericParticles(root.transform);
         }
 
         private static WheelCollider CreateWheelCollider(Transform parent, string name, Vector3 position, float radius)
