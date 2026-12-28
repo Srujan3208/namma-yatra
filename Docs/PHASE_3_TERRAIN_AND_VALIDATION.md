@@ -69,7 +69,7 @@ The project stays on Unity Built-in Render Pipeline because no verified URP migr
 - Tools/validate_phase2_assets.py validates route/OSM data, Copernicus heightmap dimensions, HDRI/shader assets, source integration markers and C# syntax.
 - .github/workflows/phase2-static-validation.yml runs those checks on branch pushes and pull requests.
 - Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs checks route/terrain bootstrap, the three-wheel vehicle, grounded wheel contacts, photo-evidence roadside models, reflections, mist, shafts and camera effects.
-- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 Play Mode tests through GameCI. It requires the repository secret UNITY_LICENSE.
+- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 Play Mode tests through GameCI.\n- .github/workflows/webgl-build-validation.yml builds the WebGL player.\n- GameCI requires UNITY_LICENSE (.ulf), or UNITY_EMAIL + UNITY_PASSWORD for Personal, or UNITY_EMAIL + UNITY_PASSWORD + UNITY_SERIAL for Pro.
 
 ## Verification boundary
 
