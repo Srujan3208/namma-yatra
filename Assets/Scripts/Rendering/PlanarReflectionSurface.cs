@@ -60,6 +60,12 @@ namespace NammaYatra.Rendering
             }
         }
 
+        public void ConfigureQuality(float scale,float interval)
+        {
+            resolutionScale=Mathf.Clamp(scale,.1f,.5f);
+            updateInterval=Mathf.Clamp(interval,.05f,.5f);
+        }
+
         private void OnDisable()
         {
             if(reflectionTexture){reflectionTexture.Release();Destroy(reflectionTexture);}
