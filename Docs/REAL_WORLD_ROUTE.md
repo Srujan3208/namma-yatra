@@ -45,18 +45,11 @@ The temple's mapped location is approximately 13.41614, 75.25138 (WGS84). The im
 
 ## Current confidence and remaining GIS work
 
-**Confirmed:** the intended Someshwara–Agumbe–Sringeri road corridor; the Agumbe Ghat is the mountain section; the ghat has a distinctive sequence of sharp hairpin bends; Sringeri temple is the destination.
+**Imported and generated:** connected OSM/OSRM route centreline; Copernicus GLO-30 DSM terrain; densified 8 m road mesh with crown and class-estimated variable widths; OSM bridge/water/woodland/landmark features; geotagged-photo sign, guardrail and retaining-wall visual vignettes; twelve rendering-effect source implementations.
 
-**Not yet measured/imported:** exact road polyline, complete list of OSM way IDs, surveyed road widths, exact hairpin coordinates, elevation profile, terrain mesh, roadside building footprints and current road condition. No exact route distance or travel time is asserted in this document.
+**Measured limitations:** OSM has no numeric road-width or shoulder-width tags in this corridor. Highway-class/lane-based width estimates are visual estimates, not survey measurements. A single shoulder=both tag supports an estimated 0.45 m shoulder on the matched section. The current DEM is a 30 m DSM, not a bare-earth DTM. The two road photos provide presence evidence for a guardrail and a concrete edge wall, but their GPS is the camera viewpoint, not the barrier footprint; the 8 m visual segments are approximations.
 
-## Next GIS pipeline
-
-1. Query OpenStreetMap/Overpass for the connected drivable road geometry between the verified endpoints and save raw OSM JSON.
-2. Inspect the route graph for disconnected segments and alternate paths; manually validate the direct Agumbe–Sringeri link.
-3. Export a cleaned centerline to GeoJSON in WGS84 and a local metric CRS for Unity processing.
-4. Sample a suitable public DEM along and around the centerline; generate terrain tiles and a longitudinal elevation profile.
-5. Generate a road mesh from the centerline with widths derived from imagery/ground references, not guessed as a single constant for every segment.
-6. Validate the Unity road against OSM and reference video before adding decorative scenery.
+**Not present in the available extract:** dedicated roadside drainage ditches/channels and OSM traffic-sign nodes. One historical photo documents a Someshwara Wildlife Sanctuary welcome sign; its game placement is approximate. No continuous guardrail or drainage network is fabricated.
 
 ## Coordinate and licence notes
 
@@ -128,3 +121,4 @@ The first Copernicus/OSM roadside asset pass is generated and committed on branc
 - Twenty-one OSM-named landmarks are represented by georeferenced labels/markers, not detailed photogrammetric models.
 
 These counts describe the current OSM extract, not the real-world absence of untagged features. Missing widths, guardrails, walls, drains and signs require independent road-edge imagery, official asset data or field survey before precise reconstruction.
+\n## Current runtime status — 28 December 2026\n\n- OSM extract: 116 features (86 roads, 2 bridges, 3 water polygons, 1 woodland polygon, 21 named landmarks and 3 photo-evidence objects).\n- 934 of 935 route source points match an OSM road way within 8 m. Class-estimated widths are used where OSM has no numeric widths.\n- Three water polygons have planar reflections; the woodland polygon has 120 deterministic tree placements, foliage transmission and light shafts.\n- The welcome sign, one guardrail vignette and one retaining-wall vignette are generated from geotagged photo evidence with explicitly approximate object offsets/extents.\n- No dedicated drainage channel was found in OSM. The runtime supports mapped drain/ditch tags but does not invent them.\n- Twelve rendering effects have source implementations; static and Play Mode CI workflows are added.\n
