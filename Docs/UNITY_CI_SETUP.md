@@ -31,7 +31,7 @@ After adding the secrets, open the repository Actions tab and manually run:
 - **Namma Yatra Unity Play Mode validation**
 - **Namma Yatra WebGL build validation**
 
-The Play Mode test waits for the actual runtime bootstrap, then checks the Copernicus terrain, densified road mesh/collider, three-wheel vehicle contact, OSM roadside features, water reflections, mist, light shafts, camera SSAO/motion blur and rendering assets.
+The Play Mode test waits for the actual runtime bootstrap, then checks the Copernicus terrain, full-route road collider coverage at regular intervals, terrain clearance, variable width profile, shoulder collider, three-wheel vehicle contact, OSM roadside features, water reflections, mist, light shafts, camera SSAO/motion blur and rendering assets. The WebGL build processor applies the player settings automatically before build.
 
 The WebGL workflow builds the player with Unity 6000.6.12f1 and uploads the build artifact if successful.
 
