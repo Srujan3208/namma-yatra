@@ -102,7 +102,7 @@ def main():
         if projected.distance(route_union)>limit: continue
         vegetation=[]
         if kind=="forest" and projected.geom_type in ("Polygon","MultiPolygon"):
-            clipped=projected.intersection(route_union.buffer(140))
+            clipped=projected.intersection(route_union.buffer(140)).difference(route_union.buffer(8))
             if not clipped.is_empty:
                 minx,miny,maxx,maxy=clipped.bounds
                 rng=random.Random(int(element["id"]))
