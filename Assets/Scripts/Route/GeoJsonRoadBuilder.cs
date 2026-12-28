@@ -199,6 +199,7 @@ namespace NammaYatra.Route
             var go=new GameObject("OSM tagged shoulder strips (measured or class-estimated)");
             go.transform.SetParent(transform,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            go.AddComponent<MeshCollider>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
             Shader shader=Shader.Find("Standard");
             var material=new Material(shader){color=new Color(.20f,.19f,.16f)};
