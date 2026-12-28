@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace NammaYatra.Route
@@ -14,10 +15,6 @@ namespace NammaYatra.Route
         [SerializeField, Min(2f)] private float roadWidthMetres = 4.2f;
         [SerializeField] private bool addMeshCollider = true;
         [SerializeField] private float verticalOffset = .03f;
-
-        [Serializable] private sealed class FeatureCollection { public Feature[] features; }
-        [Serializable] private sealed class Feature { public Geometry geometry; }
-        [Serializable] private sealed class Geometry { public string type; public double[][] coordinates; }
 
         [ContextMenu("Build road from GeoJSON")]
         public void Build()
@@ -41,26 +38,99 @@ namespace NammaYatra.Route
 
         private List<Vector3> ReadPoints(string json)
         {
-            FeatureCollection collection = JsonUtility.FromJson<FeatureCollection>(json);
             var result = new List<Vector3>();
-            if (collection?.features == null) return result;
-            foreach (Feature feature in collection.features)
-                if (feature?.geometry != null && feature.geometry.type == "LineString")
-                    AppendLine(feature.geometry.coordinates, result);
+            int searchFrom = 0;
+            while (searchFrom < json.Length)
+            {
+                int key = json.IndexOf("\"coordinates\"", searchFrom, StringComparison.Ordinal);
+                if (key < 0) break;
+
+                int typeKey = json.LastIndexOf("\"type\"", key, StringComparison.Ordinal);
+                if (typeKey >= 0)
+                {
+                    int colon = json.IndexOf(':', typeKey);
+                    int firstQuote = colon >= 0 ? json.IndexOf('"', colon + 1) : -1;
+                    int secondQuote = firstQuote >= 0 ? json.IndexOf('"', firstQuote + 1) : -1;
+                    if (secondQuote > firstQuote)
+                    {
+                        string geometryType = json.Substring(firstQuote + 1, secondQuote - firstQuote - 1);
+                        if (geometryType != "LineString" && geometryType != "MultiLineString")
+                        {
+                            searchFrom = key + 13;
+                            continue;
+                        }
+                    }
+                }
+
+                int arrayStart = json.IndexOf('[', key);
+                if (arrayStart < 0) break;
+                int cursor = arrayStart;
+                if (!ParseCoordinateArray(json, ref cursor, result))
+                {
+                    searchFrom = arrayStart + 1;
+                    continue;
+                }
+                searchFrom = cursor;
+            }
             return result;
         }
 
-        private void AppendLine(double[][] coordinates, List<Vector3> output)
+        // JsonUtility cannot deserialize GeoJSON's nested coordinate arrays. Parse only
+        // the numeric coordinate arrays, preserving source order and optional elevation.
+        private void ParseCoordinateArray(string json, ref int index, List<Vector3> output)
         {
-            if (coordinates == null) return;
-            foreach (double[] c in coordinates)
+            SkipWhitespace(json, ref index);
+            if (index >= json.Length || json[index] != '[') return;
+            index++;
+            SkipWhitespace(json, ref index);
+
+            if (index < json.Length && json[index] == '[')
             {
-                if (c == null || c.Length < 2) continue;
-                double lon = c[0], lat = c[1], elevation = c.Length > 2 ? c[2] : 0d;
-                double x = (lon - originLongitude) * 111320d * Math.Cos(originLatitude * Math.PI / 180d);
-                double z = (lat - originLatitude) * 110540d;
-                output.Add(new Vector3((float)x, (float)elevation + verticalOffset, (float)z));
+                while (index < json.Length)
+                {
+                    SkipWhitespace(json, ref index);
+                    if (index >= json.Length || json[index] == ']') break;
+                    if (json[index] == ',') { index++; continue; }
+                    if (json[index] == '[') ParseCoordinateArray(json, ref index, output);
+                    else index++;
+                }
+                if (index < json.Length && json[index] == ']') index++;
+                return;
             }
+
+            var values = new List<double>(4);
+            while (index < json.Length)
+            {
+                SkipWhitespace(json, ref index);
+                if (index >= json.Length || json[index] == ']') break;
+                int numberStart = index;
+                while (index < json.Length && json[index] != ',' && json[index] != ']') index++;
+                string token = json.Substring(numberStart, index - numberStart).Trim();
+                if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                    values.Add(value);
+                SkipWhitespace(json, ref index);
+                if (index < json.Length && json[index] == ',') index++;
+            }
+            if (index < json.Length && json[index] == ']') index++;
+
+            if (values.Count >= 2)
+            {
+                double elevation = values.Count >= 3 ? values[2] : 0d;
+                output.Add(ToLocalPosition(values[0], values[1], elevation));
+            }
+        }
+
+        private static void SkipWhitespace(string value, ref int index)
+        {
+            while (index < value.Length && char.IsWhiteSpace(value[index])) index++;
+        }
+
+        private Vector3 ToLocalPosition(double longitude, double latitude, double elevation)
+        {
+            double x = (longitude - originLongitude) * 111320d *
+                Math.Cos(originLatitude * Math.PI / 180d);
+            double z = (latitude - originLatitude) * 110540d;
+            return new Vector3((float)x, (float)elevation + verticalOffset, (float)z);
         }
 
         private static Mesh CreateRibbon(List<Vector3> points, float width)
