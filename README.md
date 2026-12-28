@@ -13,7 +13,7 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Somes
 - Three-wheel, rear-wheel-drive auto-rickshaw physics, steering, forward/reverse, brakes and handbrake.
 - Keyboard and simultaneous multi-button touch input, horn, headlights, speed HUD, reset, pause/resume, chase/cockpit cameras.
 - OSM-derived Someshwara → Agumbe → Sringeri centreline, SRTM90m route elevation, road mesh and collider.
-- Copernicus GLO-30 DSM terrain: generated 1025×1025 heightmap and metadata committed in Assets/Resources/RouteData, with runtime slope-aware grass/soil/rock texture layers. Terrain is broad regional relief, not a bare-earth road engineering survey.
+- Copernicus GLO-30 DSM terrain: generated 1025×1025 heightmap and metadata committed in Assets/Resources/RouteData, with runtime slope-aware grass/soil/rock texture layers and a narrow route-profile terrain cut to keep the road surface clear. Terrain is broad regional relief, not a bare-earth road engineering survey.
 - OSM roadside extract: 86 road ways, 2 tagged bridges, 3 water polygons, 1 woodland polygon and 21 named landmarks.
 - Runtime builds bridge blockouts, mapped water/reflection surfaces, mapped woodland tree clusters, landmark labels and any tagged barrier/drain/sign features present in the source extract.
 - Road width profile supports numeric OSM width and shoulder-width tags, but this route extract has none; the 4.2 m road width remains provisional throughout. One shoulder presence tag has no numeric width.
