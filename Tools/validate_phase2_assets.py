@@ -45,6 +45,7 @@ for feature_id, kind in [
     ("photo/wikimedia-16043204810", "sign"),
     ("photo/wikimedia-57090-guardrail", "guardrail"),
     ("photo/wikimedia-49719-retaining-wall", "retaining_wall"),
+    ("photo/terrain-inferred-agumbe-uphill-drain", "drainage"),
 ]:
     require(any(f.get("osmId") == feature_id and f.get("kind") == kind and f.get("reference")
                 for f in features), f"photo-evidence {kind} has provenance metadata")
