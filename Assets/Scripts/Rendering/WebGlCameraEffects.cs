@@ -28,6 +28,8 @@ namespace NammaYatra.Rendering
                 motionBlur = 0f;
         }
 
+        public void SetMotionBlur(float amount) => motionBlur = Mathf.Clamp(amount,0f,.25f);
+
         private void OnDisable() => Release();
 
         private void OnRenderImage(RenderTexture source, RenderTexture destination)
