@@ -94,6 +94,19 @@ namespace NammaYatra.Tests
             Assert.IsNotNull(vehicle.GetComponent<Rigidbody>());
             WheelCollider[] wheels=vehicle.GetComponentsInChildren<WheelCollider>();
             Assert.AreEqual(3,wheels.Length,"The three-wheel physics rig is incomplete.");
+            Transform vehicleParts=vehicle.transform;
+            Assert.IsNotNull(vehicleParts.Find("Front wheel visual/Front pneumatic tyre - tread and sidewall"),
+                "Front tyre casing and tread geometry are missing.");
+            Assert.IsNotNull(vehicleParts.Find("Rear left wheel visual/Rear pneumatic tyre - tread and sidewall"),
+                "Left rear tyre casing and tread geometry are missing.");
+            Assert.IsNotNull(vehicleParts.Find("Rear right wheel visual/Rear pneumatic tyre - tread and sidewall"),
+                "Right rear tyre casing and tread geometry are missing.");
+            Assert.IsTrue(vehicleParts.GetComponentsInChildren<Transform>(true)
+                .Any(t=>t.name=="Air-cooled single-cylinder engine block"),"Engine assembly is missing.");
+            Assert.IsTrue(vehicleParts.GetComponentsInChildren<Transform>(true)
+                .Any(t=>t.name=="Front steering stem"),"Front steering assembly is missing.");
+            Assert.IsTrue(vehicleParts.GetComponentsInChildren<Transform>(true)
+                .Any(t=>t.name=="Left rear shock absorber"),"Rear suspension assembly is missing.");
 
             // Allow the wheel suspension and OSM roadside feature runtime to settle.
             yield return new WaitForSecondsRealtime(8f);
