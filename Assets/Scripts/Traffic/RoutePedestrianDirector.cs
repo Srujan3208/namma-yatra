@@ -188,6 +188,7 @@ namespace NammaYatra.Traffic
                 if (crossingProgress >= 1f)
                 {
                     crossing = false;
+                    index = Mathf.Min(index + 1, path.Count - 1);
                     side = -side;
                     pauseTimer = Random.Range(1f, 4f);
                 }
