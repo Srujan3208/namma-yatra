@@ -62,7 +62,7 @@ No dedicated OSM drainage ditch/channel was found in the route corridor. The run
 | 11 | Motion blur | Five-tap directional blur driven by camera pose change, not temporal ghost-frame blending. |
 | 12 | Color grade | Exposure, contrast, saturation, warm shift and highlight shoulder. |
 
-The project stays on Unity Built-in Render Pipeline because no verified URP migration is available. WebGL uses skybox-based environment reflections and avoids runtime cubemap capture; planar water reflections remain low-resolution and throttled. Desktop may capture a compact environment cubemap. Low/Medium/High quality tiers control shadows, AO, blur, antialiasing, reflections and light shafts.
+The project stays on Unity Built-in Render Pipeline because no verified URP migration is available. The Editor build processor configures WebGL IL2CPP, .NET Standard API compatibility, Linear color, Brotli compression with decompression fallback, data caching, hashed filenames, threads disabled, explicit-exception-only handling and a 1 GB maximum heap. It applies before WebGL builds and from the preflight menu. WebGL uses skybox-based environment reflections and avoids runtime cubemap capture; planar water reflections remain low-resolution and throttled. Desktop may capture a compact environment cubemap. Low/Medium/High quality tiers control shadows, AO, blur, antialiasing, reflections and light shafts.
 
 ## Automated validation
 
