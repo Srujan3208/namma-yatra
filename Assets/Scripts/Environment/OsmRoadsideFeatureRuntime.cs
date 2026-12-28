@@ -24,6 +24,7 @@ namespace NammaYatra.Environment
         private const double OriginLon=75.067682d, OriginLat=13.490491d;
         private Material steel, concrete, asphalt, drain, signMaterial;
         private Transform root;
+        private Feature[] sourceFeatures;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create() => new GameObject("Namma Yatra - OSM roadside reconstruction")
@@ -37,6 +38,7 @@ namespace NammaYatra.Environment
             try { data=JsonUtility.FromJson<Root>(asset.text); }
             catch(Exception e) { Debug.LogError("[Namma Yatra OSM] Invalid feature extract: "+e.Message); Destroy(gameObject); yield break; }
             if(data==null || data.features==null) { Debug.LogWarning("[Namma Yatra OSM] No source features in extract."); Destroy(gameObject); yield break; }
+            sourceFeatures=data.features;
 
             // Wait briefly for the terrain loader; geometry remains tied to georeferenced OSM points.
             float wait=5f;
@@ -122,19 +124,77 @@ namespace NammaYatra.Environment
         private void BuildSign(Feature f)
         {
             Vector3[] p=Positions(f); if(p.Length==0) return;
-            Vector3 at=p[0];
-            AddBeam("OSM traffic sign post "+f.osmId,at,at+Vector3.up*1.75f,.055f,steel);
+            Vector3 roadForward=FindNearestRoadDirection(p[0]);
+            Vector3 side=Vector3.Cross(Vector3.up,roadForward).normalized;
+            bool sanctuaryWelcome=f.osmId.StartsWith("photo/wikimedia-",StringComparison.Ordinal);
+            Vector3 at=p[0]+side*(sanctuaryWelcome?2.8f:1.4f);
+            float boardWidth=sanctuaryWelcome?2.35f:.72f;
+            float boardHeight=sanctuaryWelcome?1.05f:.55f;
+            float postHeight=sanctuaryWelcome?2.15f:1.75f;
+
+            if(sanctuaryWelcome)
+            {
+                Material border=MakeMaterial(new Color(.82f,.67f,.25f),.12f);
+                AddBeam("Photo-evidenced sanctuary sign left post "+f.osmId,
+                    at-side*(boardWidth*.38f),at-side*(boardWidth*.38f)+Vector3.up*postHeight,.085f,border);
+                AddBeam("Photo-evidenced sanctuary sign right post "+f.osmId,
+                    at+side*(boardWidth*.38f),at+side*(boardWidth*.38f)+Vector3.up*postHeight,.085f,border);
+            }
+            else
+            {
+                AddBeam("OSM traffic sign post "+f.osmId,at,at+Vector3.up*postHeight,.055f,steel);
+            }
+
             GameObject board=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            board.name="OSM traffic sign "+f.osmId; board.transform.SetParent(root,false);
-            board.transform.position=at+Vector3.up*1.58f;
-            board.transform.localScale=new Vector3(.62f,.42f,.045f);
-            board.GetComponent<Renderer>().sharedMaterial=signMaterial;
-            TextMesh text=new GameObject("OSM sign tag").AddComponent<TextMesh>();
-            text.transform.SetParent(board.transform,false); text.transform.localPosition=new Vector3(0,0,-.53f);
-            text.transform.localRotation=Quaternion.Euler(0,180,0);
-            text.text=string.IsNullOrEmpty(f.trafficSign)?f.highway:f.trafficSign;
-            text.fontSize=40; text.characterSize=.035f; text.anchor=TextAnchor.MiddleCenter;
-            text.color=Color.black;
+            board.name=(sanctuaryWelcome?"Photo-evidenced Someshwara Wildlife Sanctuary welcome sign ":"OSM traffic sign ")+f.osmId;
+            board.transform.SetParent(root,false);
+            board.transform.position=at+Vector3.up*(postHeight-boardHeight*.5f);
+            board.transform.rotation=Quaternion.LookRotation(roadForward,Vector3.up);
+            board.transform.localScale=new Vector3(boardWidth,boardHeight,sanctuaryWelcome?.09f:.055f);
+            board.GetComponent<Renderer>().sharedMaterial=sanctuaryWelcome
+                ?MakeMaterial(new Color(.035f,.30f,.27f),.12f):signMaterial;
+            Collider collider=board.GetComponent<Collider>();if(collider)Destroy(collider);
+
+            TextMesh text=new GameObject("Sign lettering").AddComponent<TextMesh>();
+            text.transform.SetParent(root,false);
+            text.transform.position=board.transform.position+roadForward*(sanctuaryWelcome?.052f:.032f);
+            text.transform.rotation=board.transform.rotation;
+            text.text=sanctuaryWelcome
+                ?"WELCOME TO\nSOMESHWARA WILDLIFE\nSANCTUARY"
+                :(string.IsNullOrEmpty(f.trafficSign)?f.highway:f.trafficSign);
+            text.fontSize=sanctuaryWelcome?42:32;
+            text.characterSize=sanctuaryWelcome?.035f:.028f;
+            text.anchor=TextAnchor.MiddleCenter;
+            text.alignment=TextAlignment.Center;
+            text.color=sanctuaryWelcome?new Color(1f,.78f,.22f):Color.black;
+        }
+
+        private Vector3 FindNearestRoadDirection(Vector3 position)
+        {
+            float best=25f;
+            Vector3 direction=Vector3.forward;
+            if(sourceFeatures==null)return direction;
+            foreach(Feature feature in sourceFeatures)
+            {
+                if(feature.kind!="road"||feature.geometry==null||feature.geometry.Length<2)continue;
+                for(int i=0;i<feature.geometry.Length-1;i++)
+                {
+                    var pa=ProjectUtm43(feature.geometry[i].lon,feature.geometry[i].lat);
+                    var pb=ProjectUtm43(feature.geometry[i+1].lon,feature.geometry[i+1].lat);
+                    var origin=ProjectUtm43(OriginLon,OriginLat);
+                    Vector3 a=new Vector3((float)(pa.x-origin.x),0,(float)(pa.y-origin.y));
+                    Vector3 b=new Vector3((float)(pb.x-origin.x),0,(float)(pb.y-origin.y));
+                    Vector3 ab=b-a;
+                    float t=ab.sqrMagnitude>.001f?Mathf.Clamp01(Vector3.Dot(position-a,ab)/ab.sqrMagnitude):0f;
+                    float distance=Vector3.Distance(position,a+ab*t);
+                    if(distance<best && ab.sqrMagnitude>.001f)
+                    {
+                        best=distance;
+                        direction=ab.normalized;
+                    }
+                }
+            }
+            return direction;
         }
 
         private void BuildLandmark(Feature f)
