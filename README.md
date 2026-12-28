@@ -7,58 +7,41 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Somes
 - C# gameplay systems
 - Primary release: CrazyGames (Unity WebGL)
 - Landscape browser game; keyboard and touch controls
-- Current rendering baseline: Built-in Render Pipeline; no unverified URP migration
+- Built-in Render Pipeline retained as the current WebGL compatibility baseline
 
 ## Current development slice
-- Three-wheel, rear-wheel-drive auto-rickshaw physics.
-- Forward/reverse, steering, service brake and rear handbrake.
-- Keyboard and simultaneous multi-button touch input.
-- Horn tone, headlights, speed HUD, reset and pause/resume.
-- Chase and cockpit camera modes.
-- OSM-derived Someshwara → Agumbe → Sringeri centreline with SRTM90m interpolated route elevation and runtime road mesh/collider.
-- Road width profile uses numeric OSM width tags where available; unknown sections retain the explicitly provisional 4.2 m fallback.
-- Numeric OSM shoulder-width tags can create shoulder strips; unmeasured shoulder widths are not inferred from lane count or shoulder presence tags.
-- Copernicus GLO-30 terrain acquisition pipeline (1025×1025 heightmap) and Unity runtime terrain loader. Generated binary assets are produced by GitHub Actions, not checked in until that workflow succeeds.
-- Overpass extraction pipeline for source-tagged road, bridge, guardrail, retaining-wall, drainage, sign and named-landmark geometry.
-- Runtime OSM blockout builders for tagged roadside features; dimensions without OSM measurements remain visual approximations.
-- Deterministic procedural asphalt albedo, normal, roughness-derived smoothness and material AO textures.
-- Procedural skybox, generated environment cubemap, soft directional shadows and low-count atmospheric mist.
-- Built-in camera color grading and subtle optional history-based motion blur.
-- Planar reflection, foliage transmission and light-shaft shaders/components are available for authored surfaces/foliage; they are not activated on invented scene objects.
-- Temporary curved test road remains as a fallback when route data is unavailable.
-- Startup wiring diagnostics.
-- CrazyGames SDK v3 bridge, gameplay lifecycle, audio mute setting and ad callback integration.
+- Three-wheel, rear-wheel-drive auto-rickshaw physics, steering, forward/reverse, brakes and handbrake.
+- Keyboard and simultaneous multi-button touch input, horn, headlights, speed HUD, reset, pause/resume, chase/cockpit cameras.
+- OSM-derived Someshwara → Agumbe → Sringeri centreline, SRTM90m route elevation, road mesh and collider.
+- Copernicus GLO-30 DSM terrain: generated 1025×1025 heightmap and metadata committed in Assets/Resources/RouteData. Terrain is broad regional relief, not a bare-earth road engineering survey.
+- OSM roadside extract: 86 road ways, 2 tagged bridges, 3 water polygons, 1 woodland polygon and 21 named landmarks.
+- Runtime builds bridge blockouts, mapped water/reflection surfaces, mapped woodland tree clusters, landmark labels and any tagged barrier/drain/sign features present in the source extract.
+- Road width profile supports numeric OSM width and shoulder-width tags, but this route extract has none; the 4.2 m road width remains provisional throughout. One shoulder presence tag has no numeric width.
+- No OSM guardrail, retaining-wall or traffic-sign features were found in the current corridor extract. Do not mistake absent data for a confirmed absence on the real road.
+- Procedural asphalt albedo, normal, roughness-derived smoothness and material AO textures.
+- Poly Haven Rainforest Trail 1K CC0 HDRI, procedural fallback, environment cubemap, soft shadows, mist particles, camera color grade and subtle motion blur.
+- OSM water uses planar reflections; OSM woodland uses foliage transmission/SSS approximation and light shafts.
+- CrazyGames SDK v3 bridge and platform lifecycle integration.
 
-The route and roadside geometry remain map-data reconstructions, not a survey-grade engineering model. The Copernicus GLO-30 input is a DSM (vegetation/buildings can influence height), and its 30 m source spacing cannot reproduce road-scale crossfall, drainage or wall profiles.
+The current OSM dataset is not a road-edge survey. The Copernicus source is a DSM and cannot establish road-scale crossfall, width, shoulders, drains or retaining-wall heights. See Docs/PHASE_3_TERRAIN_AND_VALIDATION.md for measured coverage and limitations.
 
-## Geospatial asset generation
-1. Open GitHub Actions in this repository.
-2. Run **Build Namma Yatra route terrain and roadside data** on branch phase-3/terrain-roadside-webgl.
-3. The workflow crops/reprojects Copernicus GLO-30, extracts OSM roadside geometry and commits generated Resources assets to that branch.
-4. If either upstream source is unavailable or validation fails, the workflow fails rather than generating fake terrain/features.
+## Geospatial assets
+The generated Copernicus terrain, OSM feature extract and Poly Haven HDRI are committed to branch phase-3/terrain-roadside-webgl. Re-run the **Build Namma Yatra route terrain and roadside data** workflow on that branch to refresh them from public sources.
 
 ## Open the prototype
-1. Open this repository folder in Unity Hub using Unity 6000.6.12f1.
-2. Install WebGL Build Support if you intend to build for CrazyGames.
-3. Open Assets/Scenes/NammaYatraPrototype.unity.
-4. Press Play. Runtime systems load the route, generated terrain and OSM roadside assets when present.
+1. Open this repository in Unity Hub using Unity 6000.6.12f1.
+2. Install WebGL Build Support.
+3. Open Assets/Scenes/NammaYatraPrototype.unity and press Play.
+4. In Unity, run **Namma Yatra → Run Project & WebGL Preflight**.
 5. Check the Console for [Namma Yatra QA] startup wiring checks.
 
-If Unity reports that UnityEngine.Input is disabled, set **Active Input Handling** to **Both** or **Input Manager (Old)** in Player Settings, then restart the Editor.
+If Unity reports that UnityEngine.Input is disabled, set Active Input Handling to Both or Input Manager (Old) in Player Settings, then restart the Editor.
 
-## Controls
-See Docs/DRIVING_CONTROLS_QA.md for the full keyboard/touch map and test checklist.
+## Controls and release
+See Docs/DRIVING_CONTROLS_QA.md and Docs/CRAZYGAMES_RELEASE.md.
 
-## CrazyGames
-- SDK bridge: Assets/Plugins/WebGL/CrazyGamesBridge.jslib
-- Platform adapter: Assets/Scripts/Platform/CrazyGamesPlatform.cs
-- Upload and release checklist: Docs/CRAZYGAMES_RELEASE.md
-
-## Rendering effects
-See Docs/VISUAL_RENDERING_ROADMAP.md and Docs/WEBGL_RENDERING_EFFECTS.md for implementation state, Built-in pipeline decisions and quality tiers. The code has not yet passed Unity shader compilation, Play Mode inspection or a WebGL build.
-
-## Route accuracy and data attribution
-See Docs/REAL_WORLD_ROUTE.md, Docs/PHASE_3_TERRAIN_AND_VALIDATION.md and Docs/ASSET_ATTRIBUTION.md. The in-game HUD displays OpenStreetMap attribution; OSM-derived data is licensed under ODbL 1.0. Preserve attribution and comply with ODbL when redistributing the game. Copernicus DEM terms are linked in the terrain metadata/docs.
+## Attribution
+OSM-derived data is © OpenStreetMap contributors and licensed under ODbL 1.0. The HDRI is CC0 from Poly Haven. Copernicus DEM attribution and licence references are recorded in Docs/ASSET_ATTRIBUTION.md.
 
 ## Verification boundary
-Source changes are committed on the phase-3/terrain-roadside-webgl branch and statically inspected. The geospatial workflow has not yet produced its generated assets. Unity Editor compilation, terrain/road contact inspection, complete Play Mode vehicle physics, browser input, WebGL build and CrazyGames Preview have **not** been executed in this environment. The project is not yet a verified release build.
+The geospatial generation workflow has succeeded and generated assets are committed. Unity Editor compilation, Play Mode driving, visual inspection, WebGL build/browser testing and CrazyGames Preview have **not** been executed in this environment. This branch is not yet a verified release build.
