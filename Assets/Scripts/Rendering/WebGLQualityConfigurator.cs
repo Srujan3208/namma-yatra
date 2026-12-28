@@ -53,8 +53,9 @@ namespace NammaYatra.Rendering
             int ram=SystemInfo.systemMemorySize;
             int gpu=SystemInfo.graphicsMemorySize;
             int cores=SystemInfo.processorCount;
-            if(ram<=4096 || gpu<=1024 || cores<=4) return Tier.Low;
-            if(ram>=8192 && gpu>=2048 && cores>=8) return Tier.High;
+            if((ram>0 && ram<=4096) || (gpu>0 && gpu<=1024) || cores<=4) return Tier.Low;
+            // Browsers may not expose dedicated GPU memory; in that case use RAM and CPU as the fallback signal.
+            if(ram>=8192 && (gpu<=0 || gpu>=2048) && cores>=8) return Tier.High;
             return Tier.Medium;
         }
     }
