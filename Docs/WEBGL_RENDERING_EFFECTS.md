@@ -15,7 +15,7 @@ The project remains on Unity Built-in Render Pipeline. It deliberately avoids an
 - Atmosphere: low-count mist particles and soft directional shadows.
 - Adaptive quality: runtime Low/Medium/High tier sets shadows, antialiasing, AO, motion blur, planar-reflection resolution/update interval and shaft visibility.
 
-## WebGL quality policy
+## Player build configuration\n\nAssets/Editor/NammaYatraWebGLBuildProcessor.cs automatically applies settings before every WebGL build and is also available from the Namma Yatra menu: IL2CPP, .NET Standard API compatibility, Linear color space, Brotli compression with decompression fallback, data caching, hashed filenames, threads disabled (no COOP/COEP dependency), explicit-exception-only support and a 1024 MB maximum heap. The preflight menu applies and checks these settings.\n\n## WebGL quality policy
 
 - High: 1K HDRI, soft shadows, stronger AO, subtle motion blur, low-resolution planar reflections, mapped woodland transmission, shafts and mist.
 - Medium: lower shadow distance/resolution, AO and blur; reduced reflection resolution/update frequency.
