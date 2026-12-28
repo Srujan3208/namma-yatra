@@ -26,11 +26,16 @@ namespace NammaYatra.Rendering
             QualitySettings.shadowCascades=tier==Tier.Low?0:2;
             QualitySettings.antiAliasing=tier==Tier.High?2:0;
             QualitySettings.softParticles=tier!=Tier.Low;
+            QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
             RenderSettings.reflectionIntensity=tier==Tier.High ? .72f : tier==Tier.Medium ? .5f : .25f;
 
-            float blur=tier==Tier.High ? .055f : tier==Tier.Medium ? .025f : 0f;
+            float blur=tier==Tier.High ? .38f : tier==Tier.Medium ? .18f : 0f;
+            float ao=tier==Tier.High ? .42f : tier==Tier.Medium ? .28f : .16f;
             foreach(WebGlCameraEffects effect in FindObjectsOfType<WebGlCameraEffects>())
+            {
                 effect.SetMotionBlur(blur);
+                effect.SetAmbientOcclusion(ao);
+            }
 
             float reflectionScale=tier==Tier.High ? .22f : tier==Tier.Medium ? .15f : .1f;
             float reflectionInterval=tier==Tier.High ? .15f : tier==Tier.Medium ? .28f : .5f;
