@@ -3,8 +3,6 @@ name: Request Unity Personal license activation file
 on:
   push:
     branches: [phase-3/terrain-roadside-webgl]
-    paths:
-      - .github/workflows/unity-license-request.yml
   workflow_dispatch:
 
 permissions:
