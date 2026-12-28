@@ -87,3 +87,19 @@ The runtime bootstrap now loads this TextAsset from Resources and generates the 
 3. SRTM90m is too coarse to reproduce sharp road crossfall, retaining walls, cut slopes or individual embankments. A higher-quality DEM and terrain tiles are still required.
 4. Guardrails, crash barriers, culverts, bridges, road signs, buildings, forest edge and the temple approach are not yet modeled from measured references.
 5. The current route ribbon has a single provisional width and does not yet include a complete terrain mesh, road shoulders or drainage geometry.
+
+### OpenStreetMap road attributes and Street View coverage check
+
+A corridor tag check on 28 December 2026 found:
+
+- The Someshwara–Agumbe road is mapped as NH169A / Thirthahalli–Udupi Highway. Sampled OSM ways include `highway=trunk`, `lanes=2`, `surface=asphalt` and, on a mapped segment, `shoulder=both`. These tags vary between individual ways and must not be assumed continuous.
+- The Agumbe–Sringeri road is mapped as SH27, with a sampled way named `Agumbe - Sringeri Rd.` and `highway=primary`. Lane count, width and surface tags were not consistently available.
+- A bridge is mapped close to the Agumbe waypoint. It should be checked against imagery before detailed modeling.
+
+Google Maps Street View was queried at multiple coordinates along the route, including the ghat, the Agumbe area, the SH27 leg and the Sringeri approach. The public Maps pages returned **“No Street View imagery available here”** at the sampled points, so continuous Street View inspection could not be completed in this session. This does not prove that every point along the route lacks coverage.
+
+For visual reference, use the available full-drive footage and ground photographs while keeping uncertain roadside objects unmodeled:
+- Someshwara–Agumbe full drive: https://www.youtube.com/watch?v=0I2dPyd2n_g
+- Agumbe Ghat driver-view footage: https://www.youtube.com/watch?v=OMtvpg7qkIU
+
+A 2026 report describes narrow stretches, dense fog, faded road markings and missing safety barriers on parts of Agumbe Ghat. Therefore, do not place continuous guardrails or fresh road markings along the whole route without section-specific evidence.
