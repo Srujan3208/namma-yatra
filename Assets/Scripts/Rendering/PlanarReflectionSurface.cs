@@ -28,16 +28,22 @@ namespace NammaYatra.Rendering
             Vector3 reflectedPosition=reflection.MultiplyPoint(source.transform.position);
             reflectionCamera.CopyFrom(source);
             reflectionCamera.transform.position=reflectedPosition;
+            reflectionCamera.transform.rotation=Quaternion.LookRotation(
+                reflection.MultiplyVector(source.transform.forward),
+                reflection.MultiplyVector(source.transform.up));
             reflectionCamera.worldToCameraMatrix=source.worldToCameraMatrix*reflection;
             reflectionCamera.projectionMatrix=source.CalculateObliqueMatrix(CameraSpacePlane(reflectionCamera,position,normal,1f));
-            reflectionCamera.cullingMask=reflectionMask.value;
+            // Never render the receiver water plane into its own reflection pass.
+            reflectionCamera.cullingMask=reflectionMask.value & ~(1<<gameObject.layer) & ~(1<<4);
             int uiLayer=LayerMask.NameToLayer("UI");
             if(uiLayer>=0)reflectionCamera.cullingMask&=~(1<<uiLayer);
+            reflectionCamera.useOcclusionCulling=false;
             reflectionCamera.targetTexture=reflectionTexture;
             reflectionCamera.enabled=false;
+            bool previousInvertCulling=GL.invertCulling;
             rendering=true; GL.invertCulling=true;
             try { reflectionCamera.Render(); }
-            finally { GL.invertCulling=false; rendering=false; }
+            finally { GL.invertCulling=previousInvertCulling; rendering=false; }
             var block=new MaterialPropertyBlock();
             Renderer r=GetComponent<Renderer>(); r.GetPropertyBlock(block);
             block.SetTexture("_PlanarReflectionTex",reflectionTexture); r.SetPropertyBlock(block);
