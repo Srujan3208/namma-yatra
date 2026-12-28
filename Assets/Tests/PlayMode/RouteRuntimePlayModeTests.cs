@@ -44,6 +44,29 @@ namespace NammaYatra.Tests
             Assert.Greater(roadFilter.sharedMesh.vertexCount,9000,
                 "Road should be densified to a smooth, collision-ready route mesh.");
 
+            // Sample the entire 36 km route at ~80 m intervals: every sample must hit the road
+            // collider and remain above the Copernicus terrain cut.
+            Vector3[] roadVertices=roadFilter.sharedMesh.vertices;
+            float minWidth=float.MaxValue,maxWidth=0f;
+            int routeSamples=0,coverageFailures=0,terrainClearanceFailures=0;
+            for(int point=0;point<roadVertices.Length/3;point+=10)
+            {
+                Vector3 left=route.transform.TransformPoint(roadVertices[point*3]);
+                Vector3 centre=route.transform.TransformPoint(roadVertices[point*3+1]);
+                Vector3 right=route.transform.TransformPoint(roadVertices[point*3+2]);
+                float width=Vector3.Distance(left,right);
+                minWidth=Mathf.Min(minWidth,width);maxWidth=Mathf.Max(maxWidth,width);
+                var ray=new Ray(centre+Vector3.up*2f,Vector3.down);
+                if(!roadCollider.Raycast(ray,out RaycastHit hit,4f))coverageFailures++;
+                float terrainHeight=Terrain.activeTerrain.SampleHeight(centre);
+                if(centre.y-terrainHeight<.2f)terrainClearanceFailures++;
+                routeSamples++;
+            }
+            Assert.Greater(routeSamples,400,"Route coverage test did not sample the complete route.");
+            Assert.AreEqual(0,coverageFailures,"Road collider has gaps along the complete route.");
+            Assert.AreEqual(0,terrainClearanceFailures,"Copernicus terrain is burying or touching the road surface.");
+            Assert.Greater(maxWidth-minWidth,1.0f,"Road width profile is not varying by road section.");
+
             TerrainData terrainData=Terrain.activeTerrain.terrainData;
             Assert.AreEqual(1025,terrainData.heightmapResolution);
             Assert.GreaterOrEqual(terrainData.terrainLayers.Length,3,
