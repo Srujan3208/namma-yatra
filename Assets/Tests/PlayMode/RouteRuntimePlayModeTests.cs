@@ -123,7 +123,8 @@ namespace NammaYatra.Tests
 
             GameObject pedestriansRoot=GameObject.Find("Namma Yatra - roadside pedestrian director");
             Assert.IsNotNull(pedestriansRoot,"Roadside pedestrian director did not bootstrap.");
-            int pedestrianCount=pedestriansRoot.GetComponentsInChildren<RoutePedestrian>(true).Length;
+            int pedestrianCount=pedestriansRoot.GetComponentsInChildren<MonoBehaviour>(true)
+                .Count(component=>component && component.GetType().Name=="RoutePedestrian");
             Assert.GreaterOrEqual(pedestrianCount,6,"Expected route-aware roadside pedestrians to spawn.");
 
             Assert.IsTrue(Camera.main.depthTextureMode.HasFlag(DepthTextureMode.Depth),
