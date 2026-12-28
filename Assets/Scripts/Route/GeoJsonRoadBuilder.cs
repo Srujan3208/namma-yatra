@@ -77,10 +77,10 @@ namespace NammaYatra.Route
 
         // JsonUtility cannot deserialize GeoJSON's nested coordinate arrays. Parse only
         // the numeric coordinate arrays, preserving source order and optional elevation.
-        private void ParseCoordinateArray(string json, ref int index, List<Vector3> output)
+        private bool ParseCoordinateArray(string json, ref int index, List<Vector3> output)
         {
             SkipWhitespace(json, ref index);
-            if (index >= json.Length || json[index] != '[') return;
+            if (index >= json.Length || json[index] != '[') return false;
             index++;
             SkipWhitespace(json, ref index);
 
@@ -95,7 +95,7 @@ namespace NammaYatra.Route
                     else index++;
                 }
                 if (index < json.Length && json[index] == ']') index++;
-                return;
+                return true;
             }
 
             var values = new List<double>(4);
@@ -118,6 +118,7 @@ namespace NammaYatra.Route
                 double elevation = values.Count >= 3 ? values[2] : 0d;
                 output.Add(ToLocalPosition(values[0], values[1], elevation));
             }
+            return true;
         }
 
         private static void SkipWhitespace(string value, ref int index)
