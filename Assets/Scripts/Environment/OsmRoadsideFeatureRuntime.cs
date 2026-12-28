@@ -341,7 +341,7 @@ namespace NammaYatra.Environment
                 var origin=ProjectUtm43(OriginLon,OriginLat);
                 Vector3 world=new Vector3((float)(projected.x-origin.x),0,(float)(projected.y-origin.y));
                 if(Terrain.activeTerrain)
-                    world.y=Terrain.activeTerrain.transform.position.y+Terrain.activeTerrain.SampleHeight(world)+.025f;
+                    world.y=Terrain.activeTerrain.SampleHeight(world)+.025f;
                 result[i]=world;
             }
             return result;
