@@ -21,7 +21,8 @@ namespace NammaYatra.Rendering
         private void OnEnable()
         {
             attachedCamera = GetComponent<Camera>();
-            Shader shader = Shader.Find("Hidden/NammaYatra/WebGLGradeMotion");
+            Shader shader = Resources.Load<Shader>("Shaders/WebGLGradeMotion");
+            if (!shader) shader = Shader.Find("Hidden/NammaYatra/WebGLGradeMotion");
             if (shader && shader.isSupported) material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.OpenGLES2)
                 motionBlur = 0f;
