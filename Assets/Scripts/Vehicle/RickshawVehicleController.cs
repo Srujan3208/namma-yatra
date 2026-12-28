@@ -117,18 +117,22 @@ namespace NammaYatra.Vehicle
             if (!frontWheel || !rearLeftWheel || !rearRightWheel) return;
 
             float speed = SignedSpeedKph;
-            float speed01 = Mathf.Clamp01(Mathf.Abs(speed) / maxForwardSpeedKph);
+            float activeSpeedLimit = speed < 0f ? maxReverseSpeedKph : maxForwardSpeedKph;
+            float speed01 = Mathf.Clamp01(Mathf.Abs(speed) / Mathf.Max(1f, activeSpeedLimit));
             frontWheel.steerAngle = steeringInput * maxSteerAngle *
                 Mathf.Lerp(1f, highSpeedSteerFactor, speed01);
 
             bool wantsOpposite = (throttleInput > .05f && speed < -1f) ||
                                  (throttleInput < -.05f && speed > 1f);
+            bool forwardLimitReached = throttleInput > 0f && speed >= maxForwardSpeedKph;
+            bool reverseLimitReached = throttleInput < 0f && speed <= -maxReverseSpeedKph;
+
             float motor = 0f;
-            if (!wantsOpposite)
+            if (!wantsOpposite && !forwardLimitReached && !reverseLimitReached)
             {
-                if (throttleInput > 0f && speed < maxForwardSpeedKph)
+                if (throttleInput > 0f)
                     motor = throttleInput * driveTorque;
-                else if (throttleInput < 0f && speed > -maxReverseSpeedKph)
+                else if (throttleInput < 0f)
                     motor = throttleInput * reverseTorque;
             }
 
@@ -136,9 +140,8 @@ namespace NammaYatra.Vehicle
             rearRightWheel.motorTorque = motor * .5f;
 
             float brake = serviceBrakeInput || wantsOpposite ? serviceBrakeTorque : 0f;
-            if ((speed > maxForwardSpeedKph && throttleInput > 0f) ||
-                (speed < -maxReverseSpeedKph && throttleInput < 0f))
-                brake = Mathf.Max(brake, 180f);
+            if (forwardLimitReached || reverseLimitReached)
+                brake = Mathf.Max(brake, 350f);
             frontWheel.brakeTorque = brake;
             rearLeftWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
             rearRightWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
