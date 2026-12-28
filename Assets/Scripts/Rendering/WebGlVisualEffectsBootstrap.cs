@@ -49,19 +49,40 @@ namespace NammaYatra.Rendering
                 Debug.LogWarning("[Namma Yatra Rendering] HDRI asset/shader unavailable; procedural skybox fallback retained.");
             }
 
-            // Generate a compact environment cubemap from the configured skybox.
-            // This is a procedural environment capture, not a photographic HDRI asset.
+            // WebGL uses Unity's skybox reflection mode: RenderToCubemap is intentionally
+            // skipped to avoid a costly/unsupported runtime cube capture in browser builds.
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Skybox;
+                Debug.Log("[Namma Yatra Rendering] WebGL uses the loaded HDRI/procedural sky for environment reflections.");
+                yield break;
+            }
+
+            // Desktop builds can capture a compact environment cubemap from the configured skybox.
             var previousMask = target.cullingMask;
             var previousClear = target.clearFlags;
             var previousPosition = target.transform.position;
+            var previousRotation = target.transform.rotation;
+            var previousTarget = target.targetTexture;
             var cube = new Cubemap(128, TextureFormat.RGBA32, false);
-            target.cullingMask = 0;
-            target.clearFlags = CameraClearFlags.Skybox;
-            target.transform.position = Vector3.zero;
-            bool captured = target.RenderToCubemap(cube, 63);
-            target.cullingMask = previousMask;
-            target.clearFlags = previousClear;
-            target.transform.position = previousPosition;
+            bool captured = false;
+            try
+            {
+                target.cullingMask = 0;
+                target.clearFlags = CameraClearFlags.Skybox;
+                target.targetTexture = null;
+                target.transform.position = Vector3.zero;
+                target.transform.rotation = Quaternion.identity;
+                captured = target.RenderToCubemap(cube, 63);
+            }
+            finally
+            {
+                target.cullingMask = previousMask;
+                target.clearFlags = previousClear;
+                target.targetTexture = previousTarget;
+                target.transform.position = previousPosition;
+                target.transform.rotation = previousRotation;
+            }
             if (captured)
             {
                 RenderSettings.customReflection = cube;
