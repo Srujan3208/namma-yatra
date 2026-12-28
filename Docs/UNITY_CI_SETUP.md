@@ -11,6 +11,7 @@ Open the GitHub repository, then:
 3. Add the secrets for the Unity licence type attached to your Unity account.
 
 ### Unity Personal
+- UNITY_LICENSE — the contents of the activated Unity_lic.ulf file.
 - UNITY_EMAIL — the email used by Unity Hub.
 - UNITY_PASSWORD — the Unity account password.
 
@@ -22,7 +23,7 @@ Open the GitHub repository, then:
 ### Enterprise / Industry
 - UNITY_LICENSE — the contents of the activated .ulf licence file.
 
-Never commit licence files, passwords or serials to the repository and do not paste them into ChatGPT.
+Personal activation requires all three secrets (UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD). Pro/Plus activation requires UNITY_EMAIL, UNITY_PASSWORD and UNITY_SERIAL. Never commit licence files, passwords or serials to the repository and do not paste them into ChatGPT.
 
 ## Run the validation
 
