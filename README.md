@@ -29,7 +29,7 @@ The Copernicus DEM is a DSM, not a bare-earth survey. It cannot establish road-s
 - Tools/validate_phase2_assets.py validates geospatial data, binary heightmap, HDRI/shader assets and C# syntax.
 - .github/workflows/phase2-static-validation.yml runs on pushes and pull requests.
 - Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs is the Play Mode runtime smoke test.
-- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 via GameCI.\n- .github/workflows/webgl-build-validation.yml builds the WebGL player.\n- GameCI requires either UNITY_LICENSE (.ulf) or UNITY_EMAIL + UNITY_PASSWORD (and UNITY_SERIAL for Pro) repository secrets.
+- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 via GameCI.\n- .github/workflows/webgl-build-validation.yml builds the WebGL player.\n- GameCI requires Unity activation secrets; see Docs/UNITY_CI_SETUP.md. Static validation passed on the current branch. Play Mode and WebGL workflows are configured but are blocked until Unity activation secrets are added.
 
 ## Open the prototype
 1. Open in Unity Hub using Unity 6000.6.12f1 with WebGL Build Support installed.
@@ -43,4 +43,4 @@ If Unity reports that UnityEngine.Input is disabled, set Active Input Handling t
 OSM-derived data is © OpenStreetMap contributors and licensed under ODbL 1.0. HDRI is CC0 from Poly Haven. Copernicus DEM and Wikimedia photo-evidence references are documented in Docs/ASSET_ATTRIBUTION.md.
 
 ## Verification boundary
-Geospatial asset generation has passed. The latest static validation and GameCI Play Mode workflows must complete before claiming source validation. A successful Play Mode smoke test does not replace full-route manual driving, a browser WebGL build, device profiling or CrazyGames Preview.
+Geospatial asset generation and the static asset/C# syntax workflow passed. GameCI Play Mode and WebGL build attempts are currently blocked because no Unity activation secret is configured. After activation, rerun both workflows; a successful smoke test still does not replace full-route manual driving, browser profiling or CrazyGames Preview.
