@@ -15,7 +15,7 @@ namespace NammaYatra.Rendering
         private IEnumerator Start()
         {
             // Let the route, terrain, camera and OSM environment finish their runtime setup.
-            yield return new WaitForSecondsRealtime(5f);
+            yield return new WaitForSecondsRealtime(8f);
             Tier tier=ChooseTier();
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=60;
