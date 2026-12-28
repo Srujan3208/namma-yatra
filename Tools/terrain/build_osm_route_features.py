@@ -125,6 +125,35 @@ def main():
             "waterway":tags.get("waterway",""),"manMade":tags.get("man_made",""),
             "trafficSign":tags.get("traffic_sign") or tags.get("traffic_sign:forward",""),"height":tags.get("height",""),"tags":tags
         })
+    # Geotagged field-photo evidence is kept as an explicit, provenance-labelled visual feature.
+    # The coordinates are camera viewpoints, not surveyed object footprints; runtime extents/offsets are approximate.
+    photo_features=[
+      {"osmId":"photo/wikimedia-16043204810","kind":"sign",
+       "name":"Someshwara Wildlife Sanctuary welcome sign",
+       "reference":"Wikimedia Commons: Someshwara WLS welcome sign, Agumbe Ghat top end; Dinesh Valke; 2014-12-28; CC BY-SA 2.0. GPS is camera viewpoint; object offset/heading not surveyed.",
+       "trafficSign":"WELCOME TO\\nSOMESHWARA WILDLIFE\\nSANCTUARY","geometry":[{"lon":75.080824,"lat":13.495627}]},
+      {"osmId":"photo/wikimedia-57090-guardrail","kind":"guardrail",
+       "name":"Agumbe Ghat steel guardrail — photo evidence",
+       "reference":"Wikimedia Commons: Agumbe ghat (57090).jpg; Nativeplants garden; 2026-05-21; CC BY-SA 4.0. GPS is camera viewpoint; 8 m span/offset are visual approximations.",
+       "barrier":"guard_rail","geometry":[{"lon":75.076753,"lat":13.491588}]},
+      {"osmId":"photo/wikimedia-49719-retaining-wall","kind":"retaining_wall",
+       "name":"Agumbe Ghat concrete edge wall — photo evidence",
+       "reference":"Wikimedia Commons: Agumbe ghat (49719).jpg; Nativeplants garden; 2026-05-21; CC BY-SA 4.0. GPS is camera viewpoint; 8 m span/offset are visual approximations.",
+       "manMade":"retaining_wall","geometry":[{"lon":75.078445,"lat":13.494478}]}
+    ]
+    known={feature["osmId"] for feature in output}
+    for feature in photo_features:
+      if feature["osmId"] in known: continue
+      feature.setdefault("vegetationPoints",[])
+      feature.setdefault("natural","");feature.setdefault("landuse","")
+      feature.setdefault("ref","");feature.setdefault("highway","")
+      feature.setdefault("surface","");feature.setdefault("lanes","")
+      feature.setdefault("widthM",0);feature.setdefault("shoulder","")
+      feature.setdefault("shoulderWidthM",0);feature.setdefault("bridge","")
+      feature.setdefault("waterway","");feature.setdefault("height","")
+      feature.setdefault("tags",{})
+      output.append(feature)
+
     result={"source":"OpenStreetMap via Overpass API","retrievedUtc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
       "license":"OpenStreetMap contributors, ODbL 1.0","bbox":[west,south,east,north],
       "routeCorridorFilterMeters":65,"landmarkFilterMeters":250,"featureCount":len(output),"features":output}
