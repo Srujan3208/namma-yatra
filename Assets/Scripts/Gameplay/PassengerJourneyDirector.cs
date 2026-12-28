@@ -86,9 +86,12 @@ namespace NammaYatra.Gameplay
             var body = player.GetComponent<Rigidbody>();
             float speed = body ? body.linearVelocity.magnitude : 0f;
             float delta = Vector3.Distance(player.position, lastPosition);
-            if (delta < 30f) distanceMetres += delta;
+            // Ignore respawns/teleports for both odometer and fuel; only physically travelled
+            // distance should consume fuel.
+            float travelledMetres = delta < 30f ? delta : 0f;
+            distanceMetres += travelledMetres;
             lastPosition = player.position;
-            fuel = Mathf.Max(0f, fuel - delta / 1000f * litresPer100Km / 100f);
+            fuel = Mathf.Max(0f, fuel - travelledMetres / 1000f * litresPer100Km / 100f);
             if (speed < .3f) idleFuelTimer += Time.deltaTime; else idleFuelTimer = 0f;
             if (idleFuelTimer > 60f) fuel = Mathf.Max(0f, fuel - .00018f * Time.deltaTime);
 
