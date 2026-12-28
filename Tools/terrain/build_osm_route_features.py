@@ -30,7 +30,7 @@ def classify(tags,is_node=False):
     if tags.get("barrier") in ("guard_rail","cable_barrier"): return "guardrail"
     if tags.get("barrier")=="retaining_wall" or tags.get("man_made")=="retaining_wall": return "retaining_wall"
     if tags.get("waterway") in ("ditch","drain","canal") or tags.get("man_made")=="drain": return "drainage"
-    if is_node and ("traffic_sign" in tags or tags.get("highway") in ("stop","give_way","traffic_signals","crossing")): return "sign"
+    if is_node and ("traffic_sign" in tags or "traffic_sign:forward" in tags or tags.get("highway") in ("stop","give_way","traffic_signals","crossing")): return "sign"
     if any(k in tags for k in ("tourism","historic")) or tags.get("amenity") in ("place_of_worship","school","hospital") or tags.get("building") in ("temple","church","mosque"): return "landmark"
     if "highway" in tags: return "road"
     return ""
