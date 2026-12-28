@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+import tree_sitter
+import tree_sitter_c_sharp
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -98,5 +100,17 @@ require("com.unity.test-framework" in manifest.get("dependencies", {}),
         "Unity Test Framework package is declared")
 require((ROOT / "Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs").exists(),
         "Play Mode integration smoke test exists")
+
+# Parse every C# source file with the C# grammar so syntax errors are caught before Unity CI.
+language = tree_sitter.Language(tree_sitter_c_sharp.language())
+parser = tree_sitter.Parser(language)
+cs_files = list((ROOT / "Assets").rglob("*.cs"))
+syntax_errors = []
+for path in cs_files:
+    tree = parser.parse(path.read_bytes())
+    if tree.root_node.has_error:
+        syntax_errors.append(str(path.relative_to(ROOT)))
+require(not syntax_errors, "C# syntax parse passed for " + str(len(cs_files)) + " source files" +
+        (": " + ", ".join(syntax_errors) if syntax_errors else ""))
 
 print("Namma Yatra Phase 2/3 static validation completed.")
