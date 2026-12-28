@@ -109,7 +109,7 @@ namespace NammaYatra.Environment
             float width=f.widthM>0?Mathf.Clamp(f.widthM,2.5f,12f):4.2f;
             for(int i=0;i<p.Length-1;i++)
             {
-                Vector3 a=p[i]+Vector3.up*.22f,b=p[i+1]+Vector3.up*.22f;
+                Vector3 a=p[i]+Vector3.up*.72f,b=p[i+1]+Vector3.up*.72f;
                 AddBeam("OSM mapped bridge deck "+f.osmId,a,b,width,asphalt,.24f);
             }
         }
