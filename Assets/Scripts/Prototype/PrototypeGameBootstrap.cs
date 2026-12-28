@@ -31,6 +31,7 @@ namespace NammaYatra.Prototype
         private void Start()
         {
             Application.targetFrameRate = 60;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
             QualitySettings.vSyncCount = 0;
             BuildLighting();
             if (createTestRoad) PrototypeTrackBuilder.Build(transform);

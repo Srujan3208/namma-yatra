@@ -134,6 +134,9 @@ namespace NammaYatra.Vehicle
             rearRightWheel.motorTorque = motor * .5f;
 
             float brake = serviceBrakeInput || wantsOpposite ? serviceBrakeTorque : 0f;
+            if ((speed > maxForwardSpeedKph && throttleInput > 0f) ||
+                (speed < -maxReverseSpeedKph && throttleInput < 0f))
+                brake = Mathf.Max(brake, 180f);
             frontWheel.brakeTorque = brake;
             rearLeftWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
             rearRightWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);

@@ -33,7 +33,7 @@ namespace NammaYatra.Prototype
                 Vector3 side = Vector3.Cross(Vector3.up, tangent.normalized) * 3.1f;
                 vertices[i * 2] = points[i] - side + Vector3.up * .04f;
                 vertices[i * 2 + 1] = points[i] + side + Vector3.up * .04f;
-                leftEdge[i] = points[i] - side * .94f + Vector3.up * .085f;
+                leftEdge[i] = points[i] - side * .94f + Vector3.up * .06f;
                 rightEdge[i] = points[i] + side * .94f + Vector3.up * .085f;
                 if (i > 0) length += Vector3.Distance(points[i - 1], points[i]);
                 uv[i * 2] = new Vector2(0f, length / 10f);
@@ -61,7 +61,7 @@ namespace NammaYatra.Prototype
             {
                 Vector3[] dash =
                 {
-                    points[i] + Vector3.up * .09f,
+                    points[i] + Vector3.up * .06f,
                     points[Mathf.Min(i + 1, points.Count - 1)] + Vector3.up * .09f
                 };
                 CreateRoadLine(root.transform, "Centre broken line", dash, new Color(1f, .78f, .12f), .075f);
