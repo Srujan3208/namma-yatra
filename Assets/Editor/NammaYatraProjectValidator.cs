@@ -13,6 +13,7 @@ namespace NammaYatra.EditorTools
         [MenuItem("Namma Yatra/Run Project & WebGL Preflight")]
         public static void Run()
         {
+            NammaYatra.Editor.NammaYatraWebGLBuildProcessor.Apply();
             int errors=0,warnings=0;
             void Error(string message){errors++;Debug.LogError("[Namma Yatra Preflight] "+message);}
             void Warn(string message){warnings++;Debug.LogWarning("[Namma Yatra Preflight] "+message);}
@@ -24,6 +25,14 @@ namespace NammaYatra.EditorTools
             else Pass("WebGL Build Support is installed.");
             if(GraphicsSettings.currentRenderPipeline!=null)Warn("SRP is active; camera effects target Built-in Render Pipeline.");
             else Pass("Built-in Render Pipeline is active.");
+            if(PlayerSettings.colorSpace!=ColorSpace.Linear)Warn("Linear color space is recommended for the PBR road and HDRI.");
+            else Pass("Linear color space is active.");
+            if(PlayerSettings.WebGL.compressionFormat!=WebGLCompressionFormat.Brotli)Warn("WebGL compression is not Brotli.");
+            else Pass("WebGL Brotli compression is configured.");
+            if(!PlayerSettings.WebGL.dataCaching)Warn("WebGL data caching is disabled.");
+            else Pass("WebGL data caching is enabled.");
+            if(PlayerSettings.WebGL.threadsSupport)Warn("WebGL threads are enabled and require cross-origin isolation headers.");
+            else Pass("WebGL threads are disabled for broad hosting compatibility.");
 
             string scene="Assets/Scenes/NammaYatraPrototype.unity";
             if(!File.Exists(scene))Error("Missing scene: "+scene);
