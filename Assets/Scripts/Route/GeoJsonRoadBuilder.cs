@@ -50,14 +50,15 @@ namespace NammaYatra.Route
             if(!geoJson){Debug.LogError("Assign a GeoJSON TextAsset first.",this);return;}
             List<Vector3> points=ReadPoints(geoJson.text);
             if(points.Count<2){Debug.LogError("Expected GeoJSON LineString features with at least two coordinates.",this);return;}
-            RouteStartPosition=points[0];
-            Vector3 direction=Vector3.ProjectOnPlane(points[1]-points[0],Vector3.up);
-            RouteStartForward=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;
 
             float[] widths,shoulders;
             int measuredWidths,estimatedWidths,measuredShoulders,estimatedShoulders;
             BuildWidthProfiles(points,out widths,out shoulders,out measuredWidths,out estimatedWidths,
                 out measuredShoulders,out estimatedShoulders);
+            DensifyProfile(ref points,ref widths,ref shoulders,8f);
+            RouteStartPosition=points[0];
+            Vector3 direction=Vector3.ProjectOnPlane(points[1]-points[0],Vector3.up);
+            RouteStartForward=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;
             Mesh mesh=CreateRibbon(points,widths);
             mesh.name="OSM Someshwara–Agumbe–Sringeri variable-width road mesh";
             GetComponent<MeshFilter>().sharedMesh=mesh;
@@ -167,12 +168,35 @@ namespace NammaYatra.Route
             }
         }
 
+        private static void DensifyProfile(ref List<Vector3> points,ref float[] widths,
+            ref float[] shoulders,float maxSpacing)
+        {
+            var densePoints=new List<Vector3>(points.Count*4);
+            var denseWidths=new List<float>(points.Count*4);
+            var denseShoulders=new List<float>(points.Count*4);
+            for(int i=0;i<points.Count-1;i++)
+            {
+                float length=Vector3.Distance(points[i],points[i+1]);
+                int steps=Mathf.Max(1,Mathf.CeilToInt(length/Mathf.Max(2f,maxSpacing)));
+                for(int j=0;j<steps;j++)
+                {
+                    float t=j/(float)steps;
+                    densePoints.Add(Vector3.Lerp(points[i],points[i+1],t));
+                    denseWidths.Add(Mathf.Lerp(widths[i],widths[i+1],t));
+                    denseShoulders.Add(Mathf.Lerp(shoulders[i],shoulders[i+1],t));
+                }
+            }
+            int last=points.Count-1;
+            densePoints.Add(points[last]);denseWidths.Add(widths[last]);denseShoulders.Add(shoulders[last]);
+            points=densePoints;widths=denseWidths.ToArray();shoulders=denseShoulders.ToArray();
+        }
+
         private void BuildShoulders(List<Vector3> points,float[] widths,float[] shoulders)
         {
             bool any=false;for(int i=0;i<shoulders.Length;i++)if(shoulders[i]>.02f){any=true;break;}
             if(!any)return;
             Mesh mesh=CreateShoulderRibbon(points,widths,shoulders);
-            var go=new GameObject("OSM tagged measured shoulder strips");
+            var go=new GameObject("OSM tagged shoulder strips (measured or class-estimated)");
             go.transform.SetParent(transform,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
@@ -288,17 +312,35 @@ namespace NammaYatra.Route
 
         private static Mesh CreateRibbon(List<Vector3> points,float[] widths)
         {
-            int n=points.Count;var vertices=new Vector3[n*2];var uv=new Vector2[n*2];var triangles=new int[(n-1)*6];float distance=0;
+            int n=points.Count;
+            var vertices=new Vector3[n*3];
+            var uv=new Vector2[n*3];
+            var triangles=new int[(n-1)*12];
+            float distance=0f;
             for(int i=0;i<n;i++)
             {
-                Frame(points,i,out Vector3 side);side*=widths[i]*.5f;
-                vertices[i*2]=points[i]-side;vertices[i*2+1]=points[i]+side;
+                Frame(points,i,out Vector3 side);
+                float half=widths[i]*.5f;
+                // A subtle centre crown sheds water towards both road edges.
+                vertices[i*3]=points[i]-side*half+Vector3.down*.025f;
+                vertices[i*3+1]=points[i]+Vector3.up*.04f;
+                vertices[i*3+2]=points[i]+side*half+Vector3.down*.025f;
                 if(i>0)distance+=Vector3.Distance(points[i-1],points[i]);
-                uv[i*2]=new Vector2(0,distance/8);uv[i*2+1]=new Vector2(1,distance/8);
-                if(i<n-1){int t=i*6,v=i*2;triangles[t]=v;triangles[t+1]=v+2;triangles[t+2]=v+1;triangles[t+3]=v+1;triangles[t+4]=v+2;triangles[t+5]=v+3;}
+                uv[i*3]=new Vector2(0,distance/8f);
+                uv[i*3+1]=new Vector2(.5f,distance/8f);
+                uv[i*3+2]=new Vector2(1,distance/8f);
+                if(i<n-1)
+                {
+                    int t=i*12,v=i*3;
+                    triangles[t]=v;triangles[t+1]=v+3;triangles[t+2]=v+1;
+                    triangles[t+3]=v+1;triangles[t+4]=v+3;triangles[t+5]=v+4;
+                    triangles[t+6]=v+1;triangles[t+6+1]=v+4;triangles[t+6+2]=v+2;
+                    triangles[t+9]=v+2;triangles[t+10]=v+4;triangles[t+11]=v+5;
+                }
             }
-            var mesh=new Mesh{indexFormat=n*2>65535?UnityEngine.Rendering.IndexFormat.UInt32:UnityEngine.Rendering.IndexFormat.UInt16};
-            mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
+            var mesh=new Mesh{indexFormat=n*3>65535?UnityEngine.Rendering.IndexFormat.UInt32:UnityEngine.Rendering.IndexFormat.UInt16};
+            mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;
+            mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
 
         private static Mesh CreateShoulderRibbon(List<Vector3> points,float[] widths,float[] shoulder)
@@ -307,10 +349,10 @@ namespace NammaYatra.Route
             for(int i=0;i<n;i++)
             {
                 Frame(points,i,out Vector3 side);float half=widths[i]*.5f,extra=shoulder[i];
-                vertices[i*4]=points[i]-side*(half+extra);
-                vertices[i*4+1]=points[i]-side*half;
-                vertices[i*4+2]=points[i]+side*half;
-                vertices[i*4+3]=points[i]+side*(half+extra);
+                vertices[i*4]=points[i]-side*(half+extra)+Vector3.down*.10f;
+                vertices[i*4+1]=points[i]-side*half+Vector3.down*.025f;
+                vertices[i*4+2]=points[i]+side*half+Vector3.down*.025f;
+                vertices[i*4+3]=points[i]+side*(half+extra)+Vector3.down*.10f;
                 uv[i*4]=new Vector2(0,i);uv[i*4+1]=new Vector2(1,i);uv[i*4+2]=new Vector2(0,i);uv[i*4+3]=new Vector2(1,i);
                 if(i<n-1)
                 {
