@@ -26,4 +26,4 @@
 Upload the complete Unity WebGL build output, not only the .wasm file. Supply the title, description, controls, landscape orientation, content metadata, cover image and gameplay screenshots/video requested by the portal. SDK integration and technical compliance do not guarantee acceptance or monetization; CrazyGames reviews game quality and policy compliance.
 
 ## Project readiness
-The repository still does not contain a complete Unity project, configured scene, final auto-rickshaw prefab/model, verified route GeoJSON/elevation, terrain/world assets, audio/UI, or WebGL build. This integration is committed code, not an upload-ready game.
+The repository now contains a Unity startup scene and a runtime-generated blockout vehicle, test road and driving HUD. It still does not contain the production auto-rickshaw asset, verified Someshwara–Agumbe–Sringeri GeoJSON/elevation, finished terrain/world, final sound assets, or a tested WebGL build. The CrazyGames bridge and prototype are committed code, not an upload-ready release.
