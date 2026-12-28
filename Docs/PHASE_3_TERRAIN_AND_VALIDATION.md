@@ -7,7 +7,7 @@ The workflow downloads the public Copernicus DEM GLO-30 Cloud Optimized GeoTIFF 
 - Output: 1025×1025 uint16 heightmap over a 24 km square.
 - CRS: UTM zone 43N, matching the route mesh and OSM roadside geometry.
 - Output grid spacing: approximately 23.4 m; source is nominally 30 m.
-- The DEM is smoothed modestly and median-aligned against the route's interpolated SRTM90m heights. This is visual alignment, not a geodetic datum conversion or survey adjustment.
+- The DEM is smoothed modestly and median-aligned against the route's interpolated SRTM90m heights. A narrow terrain corridor is then cut to 0.7 m below the same route elevation profile (12 m full-strength radius, blending back to the DSM by 45 m) so canopy/building returns do not bury the playable road. This is a gameplay road cut, not a surveyed cross-section or geodetic adjustment.
 - Processed terrain range in the successful build: approximately 80–1,153 m.
 
 Sources:
