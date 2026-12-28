@@ -6,7 +6,9 @@ namespace NammaYatra.Rendering
     [RequireComponent(typeof(Renderer))]
     public sealed class PlanarReflectionSurface : MonoBehaviour
     {
-        [SerializeField, Range(.15f,.75f)] private float resolutionScale=.35f;
+        [SerializeField, Range(.1f,.5f)] private float resolutionScale=.22f;
+        [SerializeField, Range(.05f,.5f)] private float updateInterval=.15f;
+        private float nextUpdateTime;
         [SerializeField] private LayerMask reflectionMask=-1;
         [SerializeField] private float clipPlaneOffset=.08f;
         private Camera reflectionCamera;
@@ -15,7 +17,8 @@ namespace NammaYatra.Rendering
 
         private void OnWillRenderObject()
         {
-            if(rendering || !enabled || !Camera.current) return;
+            if(rendering || !enabled || !Camera.current || Time.unscaledTime<nextUpdateTime) return;
+            nextUpdateTime=Time.unscaledTime+updateInterval;
             Camera source=Camera.current;
             if(source.cameraType==CameraType.Reflection || source.cameraType==CameraType.Preview) return;
             EnsureCamera(source);
@@ -28,6 +31,8 @@ namespace NammaYatra.Rendering
             reflectionCamera.worldToCameraMatrix=source.worldToCameraMatrix*reflection;
             reflectionCamera.projectionMatrix=source.CalculateObliqueMatrix(CameraSpacePlane(reflectionCamera,position,normal,1f));
             reflectionCamera.cullingMask=reflectionMask.value;
+            int uiLayer=LayerMask.NameToLayer("UI");
+            if(uiLayer>=0)reflectionCamera.cullingMask&=~(1<<uiLayer);
             reflectionCamera.targetTexture=reflectionTexture;
             reflectionCamera.enabled=false;
             rendering=true; GL.invertCulling=true;
