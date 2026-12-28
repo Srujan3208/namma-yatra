@@ -41,10 +41,15 @@ namespace NammaYatra.Traffic
 
         private void SpawnTraffic()
         {
-            int[] spacing={34,58,83,112,145,178,215};
-            for(int i=0;i<vehicleCount;i++)
+            // Distribute traffic across the full 36 km corridor. The previous fixed offsets
+            // placed every actor within roughly the first two kilometres, leaving the rest
+            // of the route empty.
+            int safeCount = Mathf.Max(1, vehicleCount);
+            for(int i=0;i<safeCount;i++)
             {
-                int index=Mathf.Clamp(24+spacing[i%spacing.Length],10,centreline.Count-12);
+                float fraction = (i + 1f) / (safeCount + 1f);
+                int index = Mathf.Clamp(Mathf.RoundToInt(fraction * (centreline.Count - 1)),
+                    10, centreline.Count - 12);
                 bool opposite=i%3==2;
                 // India uses left-hand traffic: each vehicle stays to its left relative to its travel direction.
                 float lane=-.82f;
