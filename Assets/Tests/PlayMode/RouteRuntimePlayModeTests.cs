@@ -113,6 +113,14 @@ namespace NammaYatra.Tests
             Assert.IsTrue(wheels.Count(w=>w && w.isGrounded)>=2,
                 "At least two rickshaw wheels should contact the route surface after settling.");
 
+            // Route traffic starts asynchronously after the player and road have bootstrapped.
+            yield return new WaitForSecondsRealtime(2f);
+            GameObject trafficRoot=GameObject.Find("Namma Yatra - Route traffic director");
+            Assert.IsNotNull(trafficRoot,"Route traffic director did not bootstrap.");
+            int trafficCount=trafficRoot.GetComponentsInChildren<MonoBehaviour>(true)
+                .Count(c=>c && c.GetType().Name=="RouteTrafficVehicle");
+            Assert.AreEqual(7,trafficCount,"Expected seven route-following traffic actors.");
+
             Assert.IsTrue(Camera.main.depthTextureMode.HasFlag(DepthTextureMode.Depth),
                 "Depth texture is required for screen-space ambient occlusion.");
             Assert.IsTrue(Camera.main.GetComponents<MonoBehaviour>()
