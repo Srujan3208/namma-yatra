@@ -1,38 +1,45 @@
 # Namma Yatra
 
-A 3D Indian auto-rickshaw driving simulator inspired by the real road journey from **Someshwara (Agumbe foothills) → Agumbe → Sringeri Sharadamba Temple**, Karnataka.
+A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Someshwara → Agumbe → Sringeri Sharadamba Temple**, Karnataka.
 
-## Project direction
-- Engine: Unity 6 LTS
-- Language: C#
-- Primary release target: CrazyGames browser game (Unity WebGL)
-- Secondary target: desktop/editor development
-- Vehicle: Indian auto-rickshaw with third-person and cockpit camera modes
-- World: road-first reconstruction using real-world road geometry and terrain references
+## Engine and target
+- Unity 6.7 LTS baseline (6000.6.12f1)
+- C# gameplay systems
+- Primary release: CrazyGames (Unity WebGL)
+- Landscape browser game; keyboard and touch controls
 
-## Geographic accuracy is a core requirement
-The game route must follow the actual Someshwara–Agumbe–Sringeri road corridor. Do not invent a generic mountain road and label it real. The route research, source links, and reconstruction rules are in [Docs/REAL_WORLD_ROUTE.md](Docs/REAL_WORLD_ROUTE.md).
+## Current development slice
+The repository now includes a runtime-generated basic driving prototype:
+- Three-wheel, rear-wheel-drive auto-rickshaw physics.
+- Forward/reverse, steering, service brake and rear handbrake.
+- Keyboard and simultaneous multi-button touch input.
+- Horn tone, headlights, speed HUD, reset and pause/resume.
+- Chase and cockpit camera modes.
+- Temporary curved test road with edge and centre markings.
+- Startup wiring diagnostics.
+- CrazyGames SDK v3 bridge, gameplay lifecycle, audio mute setting and ad callback integration.
 
-The intended workflow is:
-1. Obtain and validate road centerline geometry from OpenStreetMap (ODbL) and compare it with official road references and ground-level drive footage.
-2. Build the road from the measured centerline, preserving the real bends, junctions, gradients and settlement order.
-3. Reconstruct terrain from elevation data; use reference imagery for vegetation, buildings, bridges and roadside details.
-4. Clearly distinguish verified geographic features from artistic approximations.
+**The current test road is only a physics blockout. It is not the actual Someshwara–Agumbe–Sringeri route.** Geographic accuracy remains a core requirement. Real road geometry and elevation must be sourced and validated before the route environment is built.
 
-## Repository structure
-- `Assets/Scripts/Vehicle`: vehicle physics and controls
-- `Assets/Scripts/Camera`: camera modes
-- `Assets/Scripts/Route`: route checkpoints and progression
-- `Docs`: geographic research and development notes
+## Open the prototype
+1. Open this repository folder in Unity Hub using Unity 6000.6.12f1 (Unity 6.7 LTS).
+2. Install WebGL Build Support if you intend to build for CrazyGames.
+3. Open Assets/Scenes/NammaYatraPrototype.unity.
+4. Press Play. The scene creates the vehicle, test road, camera and HUD at runtime.
+5. Check the Console for [Namma Yatra QA] startup wiring checks.
 
-## CrazyGames compatibility
-- Official CrazyGames SDK v3 bridge for Unity WebGL is in `Assets/Plugins/WebGL`.
-- C# platform adapter exposes gameplay start/stop and optional midgame/rewarded ad requests.
-- Release requirements and upload checklist: [Docs/CRAZYGAMES_RELEASE.md](Docs/CRAZYGAMES_RELEASE.md).
-- Initial download target: ≤50 MB (≤20 MB for mobile homepage eligibility); total package ≤250 MB; ≤1500 files.
+If Unity reports that UnityEngine.Input is disabled, set **Active Input Handling** to **Both** or **Input Manager (Old)** in Player Settings, then restart the Editor.
 
-## Current status
-CrazyGames platform integration code is committed, but a playable Unity scene, imported verified road geometry, 3D environment, tested WebGL build and CrazyGames Preview validation are not yet included. The project is not ready for submission yet.
+## Controls
+See Docs/DRIVING_CONTROLS_QA.md for the full keyboard/touch map and test checklist.
 
-## Data and attribution
-OpenStreetMap data is © OpenStreetMap contributors and is available under the Open Database License (ODbL). Any OSM-derived map data included in a release must carry the required attribution and comply with ODbL.
+## CrazyGames
+- SDK bridge: Assets/Plugins/WebGL/CrazyGamesBridge.jslib
+- Platform adapter: Assets/Scripts/Platform/CrazyGamesPlatform.cs
+- Upload and release checklist: Docs/CRAZYGAMES_RELEASE.md
+
+## Route accuracy
+See Docs/REAL_WORLD_ROUTE.md. Do not invent road bends, junctions, buildings or landmarks and describe them as exact. OpenStreetMap-derived data must include attribution and comply with ODbL.
+
+## Verification boundary
+Repository source and scene wiring have been committed and statically inspected. Unity Editor compilation, Play Mode vehicle physics, browser input, WebGL build and CrazyGames Preview have **not** been executed in this environment. The project is a prototype foundation, not an upload-ready release.

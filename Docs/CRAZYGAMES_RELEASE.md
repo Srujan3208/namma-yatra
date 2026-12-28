@@ -8,6 +8,7 @@
 - Call `GameplayStart()` only when the player enters the playable driving state. Call `GameplayStop()` when entering a menu, pause screen or other break; call start again on resume.
 - Midgame ads belong only at natural breaks, never during driving. Rewarded ads must be optional and grant the reward only after the successful ad-finished event. Never reward on ad error.
 - The game pauses and mutes only after the SDK reports that an ad actually started. It resumes on finish/error.
+- Respect the SDK game.settings.muteAudio value and settings-change listener; platform mute takes priority over any in-game audio control.
 - SDK initialization failure must not prevent normal gameplay.
 
 ## Unity WebGL build

@@ -1,31 +1,33 @@
-# Unity setup and first playable vehicle slice
+# Unity project and prototype setup
 
 ## Project baseline
-- Unity 6 LTS, 3D (Built-in or URP) project.
-- Add this repository's `Assets` and `Packages/manifest.json` to the project.
-- The scripts use Unity 6 Rigidbody `linearVelocity`. They have not yet been compiled in the Unity Editor.
+- Unity 6.7 LTS, editor version 6000.6.12f1.
+- WebGL Build Support is required for CrazyGames export.
+- UGUI is included through com.unity.ugui.
+- The startup scene is Assets/Scenes/NammaYatraPrototype.unity and is listed in ProjectSettings/EditorBuildSettings.asset.
 
-## Auto-rickshaw prefab
-1. Create the vehicle root with a Rigidbody and a non-trigger body collider.
-2. Add three WheelColliders: one steerable front wheel and two rear wheels. Position each WheelCollider at the real wheel centre and tune radius/suspension to the selected vehicle reference.
-3. Add `AutoRickshawController` and assign the three colliders and three wheel mesh transforms.
-4. Start with a conservative Rigidbody mass (roughly 650–800 kg including payload), low centre of mass, and restrained suspension. Tune against a real vehicle reference; these are not final validated values.
-5. Add `KeyboardDriveInput` for desktop testing. It reads Unity's legacy Horizontal/Vertical axes and Space brake; set Active Input Handling to Input Manager (Old) or Both if using this adapter.
-6. For touch UI, add `DriveTouchInput` to the vehicle. Add `DriveTouchButton` separately to each UI button, assign the shared input, and choose its control action.
+## Run the basic prototype
+1. Open the repository root in Unity Hub with the pinned editor version.
+2. Open Assets/Scenes/NammaYatraPrototype.unity.
+3. Press Play. PrototypeGameBootstrap auto-creates the temporary test road, geometric rickshaw, physics, camera, lights and HUD.
+4. Review Console messages prefixed [Namma Yatra QA]. These confirm references and control widgets are wired; they do not replace actual driving tests.
 
-## Camera
-- Add `VehicleFollowCamera` to the chase camera and assign the vehicle Rigidbody.
-- Set its local offset to suit the actual vehicle dimensions.
-- For cockpit view, place a separate camera at the driver's eye position and use `CameraModeSwitcher` to switch cameras.
+## Vehicle implementation
+- RickshawVehicleController: front steering WheelCollider, two driven rear WheelColliders, direction change braking, speed limits, service brake, rear handbrake, upright recovery, angular damping, lateral damping, wheel visual sync, horn and headlamps.
+- RickshawInput: combines keyboard and touch input.
+- DriveTouchButton: pointer down/up controls, including simultaneous multi-touch.
+- VehicleCameraRig: smooth chase and cockpit view, with basic camera collision avoidance.
 
-## Road data (important)
-`GeoJsonRoadBuilder` creates a road ribbon from an actual GeoJSON FeatureCollection containing a LineString. It does not create a route from guessed coordinates.
-- Supply coordinates as `[longitude, latitude, elevationMetres]` in WGS84. The third value must be real elevation data; 2D input creates a flat road.
-- Set originLongitude and originLatitude to a point close to the route.
-- Elevation must use the same vertical datum as the terrain data.
-- The builder uses a local equirectangular conversion for this compact regional route, not global-scale mapping.
-- Check source geometry, coordinate order, elevation datum, road width and mesh orientation before accepting the result. OSM geometry needs ODbL attribution and compliance; see REAL_WORLD_ROUTE.md.
-- Export the connected route as one LineString. Do not add invented hairpin coordinates, road edges, buildings or bridges; the source trace and terrain data are still required.
+## Controls
+See DRIVING_CONTROLS_QA.md for keyboard and touch controls.
 
-## Verification status
-C# source is committed, but no Unity Editor compile, physics playtest, GIS import, scene authoring, or WebGL build has been run. This is a code foundation, not a finished game.
+If Unity reports that UnityEngine.Input is disabled, open **Edit → Project Settings → Player → Other Settings → Active Input Handling**, select **Both** or **Input Manager (Old)**, and restart the Editor.
+
+## Temporary road
+PrototypeTrackBuilder generates a short curved road for vehicle handling checks. It is intentionally separate from the real route. Do not reuse its points as the Someshwara–Agumbe–Sringeri route.
+
+## Real route data
+GeoJsonRoadBuilder accepts a WGS84 GeoJSON FeatureCollection containing a LineString with [longitude, latitude, elevationMetres] coordinates. It does not fabricate road points. Use measured elevation with a known vertical datum. The importer currently builds a simple road ribbon; proper terrain intersection, road width variation, shoulders, cut/fill and junctions are later environment work.
+
+## Verification
+No Unity Editor or WebGL toolchain was available to this coding session. The project has not yet been compiled or played in Unity. Run the checklist in DRIVING_CONTROLS_QA.md before treating the controls as verified.
