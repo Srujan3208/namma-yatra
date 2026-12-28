@@ -4,11 +4,7 @@ using UnityEngine;
 
 namespace NammaYatra.Route
 {
-    /// <summary>
-    /// Builds a road ribbon from a surveyed GeoJSON LineString/MultiLineString.
-    /// Coordinates must be WGS84 [longitude, latitude, elevationMetres].
-    /// No route points are invented: provide a trace exported from the documented source dataset.
-    /// </summary>
+    /// <summary>Builds a road ribbon from a surveyed WGS84 GeoJSON LineString.</summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class GeoJsonRoadBuilder : MonoBehaviour
     {
@@ -16,25 +12,23 @@ namespace NammaYatra.Route
         [SerializeField] private double originLongitude;
         [SerializeField] private double originLatitude;
         [SerializeField, Min(2f)] private float roadWidthMetres = 4.2f;
-        [SerializeField, Min(1)] private int pointsPerSegment = 1;
         [SerializeField] private bool addMeshCollider = true;
         [SerializeField] private float verticalOffset = .03f;
 
         [Serializable] private sealed class FeatureCollection { public Feature[] features; }
         [Serializable] private sealed class Feature { public Geometry geometry; }
-        [Serializable] private sealed class Geometry { public string type; public double[][] coordinates; public double[][][] coordinatesMulti; }
+        [Serializable] private sealed class Geometry { public string type; public double[][] coordinates; }
 
         [ContextMenu("Build road from GeoJSON")]
         public void Build()
         {
             if (!geoJson) { Debug.LogError("Assign a GeoJSON TextAsset first.", this); return; }
             List<Vector3> points = ReadPoints(geoJson.text);
-            if (points.Count < 2) { Debug.LogError("GeoJSON needs at least two valid LineString coordinates.", this); return; }
+            if (points.Count < 2) { Debug.LogError("Expected a FeatureCollection containing a LineString with at least two coordinates.", this); return; }
 
             Mesh mesh = CreateRibbon(points, roadWidthMetres);
             mesh.name = "Surveyed road surface";
-            MeshFilter filter = GetComponent<MeshFilter>();
-            filter.sharedMesh = mesh;
+            GetComponent<MeshFilter>().sharedMesh = mesh;
             if (addMeshCollider)
             {
                 MeshCollider collider = GetComponent<MeshCollider>();
@@ -51,13 +45,8 @@ namespace NammaYatra.Route
             var result = new List<Vector3>();
             if (collection?.features == null) return result;
             foreach (Feature feature in collection.features)
-            {
-                if (feature?.geometry == null) continue;
-                if (feature.geometry.type == "LineString")
+                if (feature?.geometry != null && feature.geometry.type == "LineString")
                     AppendLine(feature.geometry.coordinates, result);
-                else if (feature.geometry.type == "MultiLineString" && feature.geometry.coordinatesMulti != null)
-                    foreach (double[][] line in feature.geometry.coordinatesMulti) AppendLine(line, result);
-            }
             return result;
         }
 
@@ -83,10 +72,8 @@ namespace NammaYatra.Route
             float distance = 0f;
             for (int i = 0; i < count; i++)
             {
-                Vector3 tangent;
-                if (i == 0) tangent = points[1] - points[0];
-                else if (i == count - 1) tangent = points[i] - points[i - 1];
-                else tangent = points[i + 1] - points[i - 1];
+                Vector3 tangent = i == 0 ? points[1] - points[0] :
+                    i == count - 1 ? points[i] - points[i - 1] : points[i + 1] - points[i - 1];
                 tangent.y = 0f;
                 if (tangent.sqrMagnitude < .0001f) tangent = Vector3.forward;
                 Vector3 side = Vector3.Cross(Vector3.up, tangent.normalized) * (width * .5f);
