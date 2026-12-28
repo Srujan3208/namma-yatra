@@ -1,0 +1,21 @@
+{
+  "source": "Copernicus DEM GLO-30 Public, AWS Open Data",
+  "source_url": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N13_00_E075_00_DEM/Copernicus_DSM_COG_10_N13_00_E075_00_DEM.tif",
+  "source_type": "DSM (vegetation/buildings may affect heights)",
+  "license": "Copernicus DEM GLO-30 public licence",
+  "source_resolution": "nominal 30 m; native grid spacing varies with latitude",
+  "crs": "EPSG:32643",
+  "width": 1025,
+  "height": 1025,
+  "west_utm_m": 505343.66617225145,
+  "south_utm_m": 1476633.7125381124,
+  "east_utm_m": 529343.6661722515,
+  "north_utm_m": 1500633.7125381124,
+  "min_elevation_m": 79.9520034790039,
+  "max_elevation_m": 1152.978515625,
+  "vertical_alignment_median_offset_m": 2.7869995117187045,
+  "vertical_alignment_note": "Median match to route SRTM90m elevations; not a geodetic survey.",
+  "smoothing_sigma_pixels": 0.8,
+  "retrieved_utc": "workflow-run",
+  "route_vertices_used": 935
+}
