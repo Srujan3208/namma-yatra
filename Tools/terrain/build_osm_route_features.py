@@ -139,7 +139,11 @@ def main():
       {"osmId":"photo/wikimedia-49719-retaining-wall","kind":"retaining_wall",
        "name":"Agumbe Ghat concrete edge wall — photo evidence",
        "reference":"Wikimedia Commons: Agumbe ghat (49719).jpg; Nativeplants garden; 2026-05-21; CC BY-SA 4.0. GPS is camera viewpoint; 8 m span/offset are visual approximations.",
-       "manMade":"retaining_wall","geometry":[{"lon":75.078445,"lat":13.494478}]}
+       "manMade":"retaining_wall","geometry":[{"lon":75.078445,"lat":13.494478}]},
+      {"osmId":"photo/terrain-inferred-agumbe-uphill-drain","kind":"drainage",
+       "name":"Agumbe Ghat uphill runoff channel — terrain-inferred",
+       "reference":"Not OSM-mapped or visible in the cited photograph. Short 8 m conceptual channel on the DEM-inferred uphill side beside the retaining-wall photo anchor; not a verified drain location or dimension.",
+       "manMade":"drain","widthM":0.45,"geometry":[{"lon":75.078445,"lat":13.494478}]}
     ]
     known={feature["osmId"] for feature in output}
     for feature in photo_features:
