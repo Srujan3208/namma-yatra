@@ -41,13 +41,14 @@ namespace NammaYatra.EditorTools
                 Warn("Poly Haven HDRI is missing; procedural sky fallback will be used.");
             else Pass("Poly Haven 1K HDRI is loadable.");
 
-            string[] shaders={"Hidden/NammaYatra/WebGLGradeMotion","NammaYatra/FoliageTransmission","NammaYatra/PlanarWater","NammaYatra/LightShaftVolume","Skybox/Procedural","Skybox/Panoramic","Standard"};
+            string[] shaders={"Hidden/NammaYatra/WebGLGradeMotion","NammaYatra/FoliageTransmission","NammaYatra/PlanarWater","NammaYatra/LightShaftVolume","Skybox/Procedural","Skybox/Panoramic","NammaYatra/HDRIPanoramic","Standard"};
             foreach(string name in shaders)
             {
                 Shader shader=name=="Hidden/NammaYatra/WebGLGradeMotion"?Resources.Load<Shader>("Shaders/WebGLGradeMotion"):
                     name=="NammaYatra/FoliageTransmission"?Resources.Load<Shader>("Shaders/FoliageTransmission"):
                     name=="NammaYatra/PlanarWater"?Resources.Load<Shader>("Shaders/PlanarWater"):
-                    name=="NammaYatra/LightShaftVolume"?Resources.Load<Shader>("Shaders/LightShaftVolume"):null;
+                    name=="NammaYatra/LightShaftVolume"?Resources.Load<Shader>("Shaders/LightShaftVolume"):
+                    name=="NammaYatra/HDRIPanoramic"?Resources.Load<Shader>("Shaders/HDRIPanoramic"):null;
                 if(!shader)shader=Shader.Find(name);
                 if(!shader)Error("Shader.Find failed: "+name);
                 else if(!shader.isSupported)Warn("Shader unsupported on this graphics device: "+name);
