@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.EventSystems;
 
 namespace NammaYatra.Tests
 {
@@ -130,8 +131,12 @@ namespace NammaYatra.Tests
             GameObject fuelRoot=GameObject.Find("Namma Yatra - route fuel services");
             Assert.IsNotNull(fuelRoot,"Route fuel station director did not bootstrap.");
             Assert.AreEqual(4,fuelRoot.transform.childCount,"Expected four route-side refuelling stops.");
-            Assert.IsNotNull(GameObject.Find("Fuel station interaction HUD"),
-                "Fuel station interaction HUD was not created.");
+            GameObject fuelHud=GameObject.Find("Fuel station interaction HUD");
+            Assert.IsNotNull(fuelHud,"Fuel station interaction HUD was not created.");
+            Assert.IsNotNull(fuelHud.GetComponent<GraphicRaycaster>(),
+                "Fuel station HUD cannot receive pointer/touch raycasts.");
+            Assert.IsNotNull(EventSystem.current,
+                "Fuel station HUD requires an EventSystem for mobile and desktop interaction.");
 
             Assert.IsTrue(Camera.main.depthTextureMode.HasFlag(DepthTextureMode.Depth),
                 "Depth texture is required for screen-space ambient occlusion.");
@@ -176,8 +181,12 @@ namespace NammaYatra.Tests
                 .Any(r=>r && r.gameObject.name.Contains("Atmospheric forest light shaft")),
                 "Mapped woodland light-shaft approximation is missing.");
 
-            Assert.IsTrue(QualitySettings.shadows!=ShadowQuality.Disable,
-                "Soft/hard shadow quality was disabled.");
+            Assert.AreEqual(ShadowQuality.SoftOnly,QualitySettings.shadows,
+                "Soft shadows must remain active on every quality tier.");
+            Assert.IsTrue(GameObject.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
+                .Where(c=>c && c.GetType().Name=="PlanarReflectionSurface")
+                .Cast<NammaYatra.Rendering.PlanarReflectionSurface>().All(r=>r.enabled),
+                "Planar reflections must remain enabled on every quality tier.");
             Assert.IsTrue(RenderSettings.fog,"Western Ghats atmospheric fog is disabled.");
 
             Debug.Log("[Namma Yatra PlayMode] Route, terrain, three-wheel vehicle, roadside evidence and rendering stack passed smoke checks.");
