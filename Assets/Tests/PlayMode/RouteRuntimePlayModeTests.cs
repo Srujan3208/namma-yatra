@@ -36,6 +36,11 @@ namespace NammaYatra.Tests
             Assert.IsNotNull(roadFilter.sharedMesh);
             Assert.IsNotNull(roadCollider);
             Assert.AreSame(roadFilter.sharedMesh,roadCollider.sharedMesh);
+            GameObject shoulder=GameObject.Find("OSM tagged shoulder strips (measured or class-estimated)");
+            Assert.IsNotNull(shoulder,"Tagged shoulder strips were not generated.");
+            MeshCollider shoulderCollider=shoulder.GetComponent<MeshCollider>();
+            Assert.IsNotNull(shoulderCollider,"Road shoulders need collision for safe vehicle recovery.");
+            Assert.IsNotNull(shoulderCollider.sharedMesh);
             Assert.Greater(roadFilter.sharedMesh.vertexCount,9000,
                 "Road should be densified to a smooth, collision-ready route mesh.");
 
