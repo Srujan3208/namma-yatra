@@ -142,6 +142,10 @@ source_checks = {
     "Assets/Scripts/Rendering/WebGLQualityConfigurator.cs": [
         "Tier.Low", "Tier.Medium", "Tier.High", "ConfigureQuality"
     ],
+    "Assets/Editor/NammaYatraWebGLBuildProcessor.cs": [
+        "IPreprocessBuildWithReport", "WebGLCompressionFormat.Brotli",
+        "PlayerSettings.WebGL.dataCaching", "PlayerSettings.WebGL.threadsSupport"
+    ],
 }
 for path, needles in source_checks.items():
     text = (ROOT / path).read_text(encoding="utf-8")
