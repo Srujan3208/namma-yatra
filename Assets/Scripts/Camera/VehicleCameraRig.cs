@@ -21,7 +21,11 @@ namespace NammaYatra.CameraSystem
         public bool IsConfigured => target != null && cam != null;
 
         private void Awake() => cam = GetComponent<Camera>();
-        public void SetTarget(Transform value) => target = value;
+        public void SetTarget(Transform value)
+        {
+            target = value;
+            if (target) collisionMask &= ~(1 << target.gameObject.layer);
+        }
         public void ToggleMode() => SetCockpit(!cockpit);
 
         public void SetCockpit(bool value)

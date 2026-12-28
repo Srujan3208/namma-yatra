@@ -12,6 +12,7 @@ namespace NammaYatra.Vehicle
         [SerializeField] private bool enableKeyboard = true;
         private bool accelerate, reverse, left, right, brake, handbrake, horn;
         private bool paused;
+        public bool IsConfigured => vehicle != null;
 
         private void Awake()
         {
