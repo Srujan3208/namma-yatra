@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using NammaYatra.Rendering;
 
 namespace NammaYatra.Route
 {
-    /// <summary>Builds a road ribbon from a surveyed WGS84 GeoJSON LineString.</summary>
+    /// <summary>Builds a metric road ribbon from WGS84 GeoJSON coordinates with optional elevation.</summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class GeoJsonRoadBuilder : MonoBehaviour
     {
@@ -15,17 +16,42 @@ namespace NammaYatra.Route
         [SerializeField, Min(2f)] private float roadWidthMetres = 4.2f;
         [SerializeField] private bool addMeshCollider = true;
         [SerializeField] private float verticalOffset = .03f;
+        [SerializeField] private Material roadMaterial;
+
+        public bool IsBuilt { get; private set; }
+        public Vector3 RouteStartPosition { get; private set; }
+        public Vector3 RouteStartForward { get; private set; }
+
+        public void Configure(TextAsset source, double longitude, double latitude, float widthMetres)
+        {
+            geoJson = source;
+            originLongitude = longitude;
+            originLatitude = latitude;
+            roadWidthMetres = Mathf.Max(2f, widthMetres);
+        }
 
         [ContextMenu("Build road from GeoJSON")]
         public void Build()
         {
+            IsBuilt = false;
             if (!geoJson) { Debug.LogError("Assign a GeoJSON TextAsset first.", this); return; }
             List<Vector3> points = ReadPoints(geoJson.text);
-            if (points.Count < 2) { Debug.LogError("Expected a FeatureCollection containing a LineString with at least two coordinates.", this); return; }
+            if (points.Count < 2)
+            {
+                Debug.LogError("Expected GeoJSON LineString features with at least two coordinates.", this);
+                return;
+            }
 
+            RouteStartPosition = points[0];
+            Vector3 direction = Vector3.ProjectOnPlane(points[1] - points[0], Vector3.up);
+            RouteStartForward = direction.sqrMagnitude > .0001f ? direction.normalized : Vector3.forward;
             Mesh mesh = CreateRibbon(points, roadWidthMetres);
-            mesh.name = "Surveyed road surface";
+            mesh.name = "OSM Someshwara–Agumbe–Sringeri road mesh";
             GetComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
+            if (roadMaterial) meshRenderer.sharedMaterial = roadMaterial;
+            else if (!meshRenderer.sharedMaterial) meshRenderer.sharedMaterial = ProceduralRoadMaterialFactory.Create();
+
             if (addMeshCollider)
             {
                 MeshCollider collider = GetComponent<MeshCollider>();
@@ -33,7 +59,8 @@ namespace NammaYatra.Route
                 collider.sharedMesh = null;
                 collider.sharedMesh = mesh;
             }
-            Debug.Log($"Built road from {points.Count} source coordinates. Verify scale and elevation against source data.", this);
+            IsBuilt = true;
+            Debug.Log($"[Namma Yatra Route] Built OSM-derived road ribbon: {points.Count} vertices, provisional width {roadWidthMetres:F1}m. Elevation is SRTM90m interpolated, not survey-grade.", this);
         }
 
         private List<Vector3> ReadPoints(string json)
@@ -44,7 +71,6 @@ namespace NammaYatra.Route
             {
                 int key = json.IndexOf("\"coordinates\"", searchFrom, StringComparison.Ordinal);
                 if (key < 0) break;
-
                 int typeKey = json.LastIndexOf("\"type\"", key, StringComparison.Ordinal);
                 if (typeKey >= 0)
                 {
@@ -61,7 +87,6 @@ namespace NammaYatra.Route
                         }
                     }
                 }
-
                 int arrayStart = json.IndexOf('[', key);
                 if (arrayStart < 0) break;
                 int cursor = arrayStart;
@@ -72,18 +97,18 @@ namespace NammaYatra.Route
                 }
                 searchFrom = cursor;
             }
+            for (int i = result.Count - 1; i > 0; i--)
+                if ((result[i] - result[i - 1]).sqrMagnitude < .0025f)
+                    result.RemoveAt(i);
             return result;
         }
 
-        // JsonUtility cannot deserialize GeoJSON's nested coordinate arrays. Parse only
-        // the numeric coordinate arrays, preserving source order and optional elevation.
         private bool ParseCoordinateArray(string json, ref int index, List<Vector3> output)
         {
             SkipWhitespace(json, ref index);
             if (index >= json.Length || json[index] != '[') return false;
             index++;
             SkipWhitespace(json, ref index);
-
             if (index < json.Length && json[index] == '[')
             {
                 while (index < json.Length)
@@ -97,7 +122,6 @@ namespace NammaYatra.Route
                 if (index < json.Length && json[index] == ']') index++;
                 return true;
             }
-
             var values = new List<double>(4);
             while (index < json.Length)
             {
@@ -112,11 +136,12 @@ namespace NammaYatra.Route
                 if (index < json.Length && json[index] == ',') index++;
             }
             if (index < json.Length && json[index] == ']') index++;
-
             if (values.Count >= 2)
             {
                 double elevation = values.Count >= 3 ? values[2] : 0d;
-                output.Add(ToLocalPosition(values[0], values[1], elevation));
+                Vector3 point = ToLocalPosition(values[0], values[1], elevation);
+                if (output.Count == 0 || (output[output.Count - 1] - point).sqrMagnitude >= .0025f)
+                    output.Add(point);
             }
             return true;
         }
