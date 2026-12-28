@@ -37,8 +37,11 @@ namespace NammaYatra.EditorTools
             if(!Resources.Load<TextAsset>("RouteData/copernicus_route_terrain_1025")||!Resources.Load<TextAsset>("RouteData/copernicus_route_terrain"))
                 Warn("Copernicus terrain assets have not been generated.");
             else Pass("Copernicus terrain heightmap and metadata are loadable.");
+            if(!Resources.Load<Texture2D>("Rendering/rainforest_trail_1k"))
+                Warn("Poly Haven HDRI is missing; procedural sky fallback will be used.");
+            else Pass("Poly Haven 1K HDRI is loadable.");
 
-            string[] shaders={"Hidden/NammaYatra/WebGLGradeMotion","NammaYatra/FoliageTransmission","NammaYatra/PlanarWater","NammaYatra/LightShaftVolume","Skybox/Procedural","Standard"};
+            string[] shaders={"Hidden/NammaYatra/WebGLGradeMotion","NammaYatra/FoliageTransmission","NammaYatra/PlanarWater","NammaYatra/LightShaftVolume","Skybox/Procedural","Skybox/Panoramic","Standard"};
             foreach(string name in shaders)
             {
                 Shader shader=name=="Hidden/NammaYatra/WebGLGradeMotion"?Resources.Load<Shader>("Shaders/WebGLGradeMotion"):
