@@ -1,54 +1,76 @@
-# Phase 3 — terrain, roadside reconstruction and WebGL validation
+# Phase 2/3 — route, terrain, roadside reconstruction and WebGL validation
 
-## Terrain data — generated
+## Terrain data — generated and runtime-integrated
 
-The workflow downloads the public Copernicus DEM GLO-30 Cloud Optimized GeoTIFF for tile N13_00_E075_00. The dataset is a **digital surface model (DSM)**, not a bare-earth DTM: vegetation canopy and buildings can affect elevations.
+The geospatial workflow downloads Copernicus DEM GLO-30 for tile N13_00_E075_00.
 
-- Output: 1025×1025 uint16 heightmap over a 24 km square.
-- CRS: UTM zone 43N, matching the route mesh and OSM roadside geometry.
-- Output grid spacing: approximately 23.4 m; source is nominally 30 m.
-- The DEM is smoothed modestly and median-aligned against the route's interpolated SRTM90m heights. A narrow terrain corridor is then cut to 0.7 m below the same route elevation profile (12 m full-strength radius, blending back to the DSM by 45 m) so canopy/building returns do not bury the playable road. This is a gameplay road cut, not a surveyed cross-section or geodetic adjustment.
-- Processed terrain range in the successful build: approximately 80–1,153 m.
+- Source: Copernicus DEM GLO-30, nominal 30 m posting.
+- Type: digital surface model (DSM), not a bare-earth DTM; vegetation canopy/buildings may affect elevations.
+- Output: 1025×1025 uint16 heightmap covering a 24 km square in UTM zone 43N.
+- Terrain is smoothed modestly and median-aligned against the route's interpolated SRTM90m elevations.
+- A narrow terrain corridor is cut to 0.7 m below the route profile (12 m full-strength radius, blending back to the DSM by 45 m) so DSM canopy returns do not bury the playable road.
+- Runtime builds Unity Terrain and applies slope-aware procedural grass/soil/rock layers.
+
+The 1025 grid spacing is about 23.4 m, but the effective source detail remains nominally 30 m. The higher-resolution 10 m CartoDEM/Survey of India products require access/payment or permissions in some user categories; no unrestricted, route-covering 10 m DTM was available to this build. The current terrain is suitable for regional hills/valleys, not road-scale cut/fill, crossfall, drainage or retaining-wall survey.
 
 Sources:
-- https://copernicus-dem-30m.s3.amazonaws.com/readme.html
 - https://registry.opendata.aws/copernicus-dem/
 - https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+- https://www.nrsc.gov.in/nrscnew/Dataproducts_Thematic_cartodem.php?lang_code=en
+- https://onlinemaps.surveyofindia.gov.in/AboutPortal.aspx
 
-The generated heightmap and metadata are committed under Assets/Resources/RouteData. The runtime creates a Unity Terrain from these files and applies slope-aware procedural grass/soil/rock texture layers. Terrain/road contact still needs Editor inspection; the DSM cannot establish road-scale crown, crossfall, shoulders, drainage or retaining-wall dimensions.
+## Road mesh and width profile
 
-## OSM roadside data — generated
+- Route centreline: two connected OSM/OSRM LineStrings; 935 source control points, 36.28 km OSRM-routed distance.
+- Mesh is densified to a maximum 8 m spacing before ribbon construction.
+- Road mesh includes a subtle 40 mm centre crown; edges drop 25 mm.
+- Shoulder strips are generated separately where OSM marks shoulder presence/width; outer shoulder edges are lowered for runoff.
+- Width profile uses numeric OSM width where available, otherwise an explicitly class-based estimate (lane count/highway class), with a 4.2 m fallback only where no carriageway class can be matched.
 
-The Overpass extract contains 113 source-tagged features in the selected route corridor:
+Static geospatial matching found 934/935 route source points within 8 m of an extracted OSM road way. The current extract has zero numeric width tags and zero numeric shoulder-width tags. Current width values are therefore estimates, not measured road widths: two-lane trunk/primary 5.5 m; secondary 5.0 m; tertiary 4.5 m; residential/unclassified 3.8 m; service 3.2 m; track 3.0 m. Five source points remain on the 4.2 m fallback. One shoulder=both tag supports a 0.45 m per-side shoulder estimate across the matched section. These values improve visual variation but are not survey measurements.
+
+## Source-tagged roadside features
+
+The current extract contains 116 features:
 - 86 mapped road ways.
-- 2 OSM-tagged bridge ways (bridge=yes).
+- 2 OSM-tagged bridges.
 - 3 mapped water polygons.
-- 1 mapped woodland polygon, with 120 deterministic vegetation placements clipped to the road corridor.
-- 21 named landmarks.
+- 1 mapped woodland polygon, with 120 deterministic vegetation placements.
+- 21 named OSM landmarks.
+- 1 photo-evidenced Someshwara Wildlife Sanctuary welcome sign.
+- 1 photo-evidenced Agumbe Ghat guardrail section.
+- 1 photo-evidenced Agumbe Ghat concrete edge/retaining-wall section.
 
-The Unity runtime builds the two bridge deck blockouts, water surfaces with planar reflections, mapped woodland tree clusters with foliage transmission/light-shaft effects, and named landmark markers/labels. Bridge deck width is still provisional where OSM has no numeric width. Landmark labels/markers are not photogrammetric building models.
+The runtime creates bridge deck blockouts, water surfaces with planar reflections, woodland tree clusters with foliage transmission/light-shaft effects, landmark labels, the sanctuary sign and short barrier/wall vignettes. The photo-evidence anchors use geotagged camera viewpoints; their 8 m spans, side offsets and sign dimensions are visual approximations, not surveyed object footprints.
 
-The current extract contains **no mapped guardrail, retaining-wall or traffic-sign features**, and no dedicated drainage feature after excluding a nearby stream from the drainage category. The two geotagged Agumbe Ghat photographs show a guardrail and a concrete edge/retaining wall in their respective frames, but do not establish feature extents. They are not extended into guessed continuous geometry.
+No dedicated OSM drainage ditch/channel was found in the route corridor. The runtime builds mapped waterway=ditch/drain/canal and man_made=drain features when present, but does not convert streams into road drains or invent a continuous drainage network. Exact drains, wall heights and barrier extents need road-edge survey or more detailed imagery.
 
-## Road widths and shoulders
+## Rendering effects — all twelve source implementations
 
-The road ribbon samples numeric OSM width tags against the route geometry in UTM zone 43N. Numeric shoulder-width tags generate separate shoulder strips. However, the current extract has **zero numeric road-width values and zero numeric shoulder-width values**. One road way has a shoulder presence tag but no width. Therefore, the entire current route still uses the provisional 4.2 m gameplay ribbon, and no numeric shoulder strips are generated.
+| # | Requested effect | Implementation |
+|---:|---|---|
+| 1 | Procedural noise | Multi-scale deterministic Perlin asphalt albedo. |
+| 2 | Normal maps | Generated tangent-space asphalt normal texture. |
+| 3 | Roughness map | Roughness-derived smoothness in metallic-map alpha. |
+| 4 | Ambient occlusion | Asphalt material AO plus low-cost depth-tap screen-space AO. |
+| 5 | HDRI sky | Poly Haven Rainforest Trail 1K CC0 panorama; procedural fallback. |
+| 6 | Soft shadows | Soft directional shadows with hardware-aware distance/resolution tiers. |
+| 7 | Planar reflection | Throttled reflection camera on mapped water polygons; water layer excluded from reflection pass. |
+| 8 | Subsurface scattering | Foliage back-light transmission approximation, not physical SSS. |
+| 9 | Particles | Low-count Western Ghats atmospheric mist particles. |
+| 10 | Volumetric light | Transparent forest light-shaft volumes, not raymarched volumetric fog. |
+| 11 | Motion blur | Five-tap directional blur driven by camera pose change, not temporal ghost-frame blending. |
+| 12 | Color grade | Exposure, contrast, saturation, warm shift and highlight shoulder. |
 
-The width-profile system is ready to consume tagged measurements when present; it does not infer carriageway width from lanes=2 or invent a shoulder width. Accurate variable widths and shoulders require road-edge imagery or survey measurements for the untagged sections.
+The project stays on Unity Built-in Render Pipeline because no verified URP migration is available. WebGL uses skybox-based environment reflections and avoids runtime cubemap capture; planar water reflections remain low-resolution and throttled. Desktop may capture a compact environment cubemap. Low/Medium/High quality tiers control shadows, AO, blur, antialiasing, reflections and light shafts.
 
-## Rendering pipeline and effects
+## Automated validation
 
-The project declares no URP package or pipeline asset. The Built-in Render Pipeline is retained as the stable baseline. The runtime loads a Poly Haven Rainforest Trail 1K CC0 HDRI, with procedural sky fallback; captures an environment cubemap; and applies camera color grade and subtle history blur. OSM water polygons receive planar reflections. OSM woodland polygons receive low-poly foliage with a transmission/SSS approximation and low-cost light shafts. Mist particles and soft shadows remain configured.
+- Tools/validate_phase2_assets.py validates route/OSM data, Copernicus heightmap dimensions, HDRI/shader assets, source integration markers and C# syntax.
+- .github/workflows/phase2-static-validation.yml runs those checks on branch pushes and pull requests.
+- Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs checks route/terrain bootstrap, the three-wheel vehicle, grounded wheel contacts, photo-evidence roadside models, reflections, mist, shafts and camera effects.
+- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 Play Mode tests through GameCI. It requires the repository secret UNITY_LICENSE.
 
-A hardware-aware runtime quality controller applies Low/Medium/High shadow, reflection, antialiasing and blur settings. These are source implementations, not a verified WebGL pipeline. No Unity Editor import, shader compilation, Play Mode visual inspection or WebGL build has run in this environment.
+## Verification boundary
 
-## Required verification
-
-1. Open with Unity 6000.6.12f1 and run **Namma Yatra → Run Project & WebGL Preflight**.
-2. Resolve all import/compile errors and inspect the terrain/road contact, particularly elevation mismatch and terrain occlusion.
-3. Inspect both mapped bridges, all three water polygons, woodland trees, landmark labels and OSM IDs against the source geometry.
-4. Drive the complete 36.28 km route in Play Mode; test hairpins, joins, spawn, reset, braking and vehicle stability.
-5. Add guardrails, retaining walls, drainage and traffic signs only after verified section-specific geometry is sourced.
-6. Obtain actual road-edge widths and shoulder widths from imagery/survey; do not use lane count as a substitute.
-7. Build WebGL for low/medium/high tiers; test touch/keyboard, pause, focus loss, ad pause/resume, reflections, memory and frame time.
-8. Only then mark the route and rendering pipeline validated.
+The geospatial asset-generation workflow has passed previously. The new static and Unity Play Mode workflows must complete on the latest commit before claiming CI validation. Even a successful Play Mode smoke test is not a substitute for driving the full 36.28 km route manually and profiling actual WebGL browsers/devices. The current environment cannot launch the Unity Editor or CrazyGames Preview directly.
