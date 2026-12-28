@@ -19,7 +19,7 @@ def parse_width(tags):
         if match:
             value=float(match.group(1))
             if (match.group(2) or "m").lower().startswith(("ft","feet")): value*=0.3048
-            if 1.5<=value<=30: return value
+            if 0.1<=value<=30: return value
     return 0.0
 
 def classify(tags,is_node=False):

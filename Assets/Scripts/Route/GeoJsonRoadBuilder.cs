@@ -15,6 +15,7 @@ namespace NammaYatra.Route
         [SerializeField] private bool addMeshCollider=true;
         [SerializeField] private float verticalOffset=.03f;
         [SerializeField] private Material roadMaterial;
+        private double originUtmX, originUtmY;
         public bool IsBuilt { get; private set; }
         public Vector3 RouteStartPosition { get; private set; }
         public Vector3 RouteStartForward { get; private set; }
@@ -33,12 +34,14 @@ namespace NammaYatra.Route
         {
             geoJson=source; originLongitude=longitude; originLatitude=latitude;
             roadWidthMetres=Mathf.Max(2f,widthMetres);
+            SetOriginUtm();
         }
 
         [ContextMenu("Build road from GeoJSON")]
         public void Build()
         {
             IsBuilt=false;
+            SetOriginUtm();
             if(!geoJson){Debug.LogError("Assign a GeoJSON TextAsset first.",this);return;}
             List<Vector3> points=ReadPoints(geoJson.text);
             if(points.Count<2){Debug.LogError("Expected GeoJSON LineString features with at least two coordinates.",this);return;}
@@ -79,12 +82,12 @@ namespace NammaYatra.Route
             var segments=new List<WidthSegment>();
             foreach(OSMFeature feature in root.features)
             {
-                if(feature.kind!="road"||feature.widthM<2f||feature.widthM>20f||feature.geometry==null||feature.geometry.Length<2)continue;
+                if(feature.kind!="road"||(feature.widthM<2f&&feature.shoulderWidthM<=0f)||feature.widthM>20f||feature.geometry==null||feature.geometry.Length<2)continue;
                 for(int j=0;j<feature.geometry.Length-1;j++)
                 {
                     Vector3 a=ToLocalPosition(feature.geometry[j].lon,feature.geometry[j].lat,0);
                     Vector3 b=ToLocalPosition(feature.geometry[j+1].lon,feature.geometry[j+1].lat,0);
-                    segments.Add(new WidthSegment{a=a,b=b,width=feature.widthM,shoulder=feature.shoulderWidthM>0?Mathf.Clamp(feature.shoulderWidthM,0,3):0});
+                    segments.Add(new WidthSegment{a=a,b=b,width=feature.widthM>=2f?feature.widthM:0f,shoulder=feature.shoulderWidthM>0?Mathf.Clamp(feature.shoulderWidthM,0,3):0});
                 }
             }
             if(segments.Count==0)return;
@@ -98,7 +101,7 @@ namespace NammaYatra.Route
                 }
                 if(best<10f)
                 {
-                    widths[i]=selected.width;widthCount++;
+                    if(selected.width>=2f){widths[i]=selected.width;widthCount++;}
                     if(selected.shoulder>0){shoulders[i]=selected.shoulder;shoulderCount++;}
                 }
             }
@@ -185,9 +188,28 @@ namespace NammaYatra.Route
 
         private Vector3 ToLocalPosition(double lon,double lat,double elevation)
         {
-            double x=(lon-originLongitude)*111320d*Math.Cos(originLatitude*Math.PI/180d);
-            double z=(lat-originLatitude)*110540d;
-            return new Vector3((float)x,(float)elevation+verticalOffset,(float)z);
+            var projected=ProjectUtm43(lon,lat);
+            return new Vector3((float)(projected.x-originUtmX),(float)elevation+verticalOffset,
+                (float)(projected.y-originUtmY));
+        }
+
+        private void SetOriginUtm()
+        {
+            var origin=ProjectUtm43(originLongitude,originLatitude);
+            originUtmX=origin.x;originUtmY=origin.y;
+        }
+
+        private static (double x,double y) ProjectUtm43(double lon,double lat)
+        {
+            const double a=6378137d,e=.00669438d,k=.9996d;
+            double p=lat*Math.PI/180d,l=lon*Math.PI/180d,l0=75d*Math.PI/180d;
+            double ep=e/(1-e),n=a/Math.Sqrt(1-e*Math.Sin(p)*Math.Sin(p));
+            double t=Math.Tan(p)*Math.Tan(p),c=ep*Math.Cos(p)*Math.Cos(p),aa=Math.Cos(p)*(l-l0);
+            double mm=a*((1-e/4-3*e*e/64)*p-(3*e/8+3*e*e/32)*Math.Sin(2*p)+(15*e*e/256)*Math.Sin(4*p));
+            double x=500000+k*n*(aa+(1-t+c)*Math.Pow(aa,3)/6+(5-18*t+t*t+72*c-58*ep)*Math.Pow(aa,5)/120);
+            double y=k*(mm+n*Math.Tan(p)*(aa*aa/2+(5-t+9*c+4*c*c)*Math.Pow(aa,4)/24+
+                (61-58*t+t*t+600*c-330*ep)*Math.Pow(aa,6)/720));
+            return (x,y);
         }
 
         private static float DistanceToSegmentXZ(Vector3 p,Vector3 a,Vector3 b)

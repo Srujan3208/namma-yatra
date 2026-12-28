@@ -76,7 +76,12 @@ namespace NammaYatra.Environment
             {
                 AddBeam("OSM guardrail upper rail "+f.osmId,p[i]+Vector3.up*height,p[i+1]+Vector3.up*height,.055f,steel);
                 AddBeam("OSM guardrail lower rail "+f.osmId,p[i]+Vector3.up*(height*.48f),p[i+1]+Vector3.up*(height*.48f),.045f,steel);
-                if(i%2==0) AddBeam("OSM guardrail post "+f.osmId,p[i],p[i]+Vector3.up*height,.07f,steel);
+                int posts=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(p[i],p[i+1])/3f));
+                for(int j=0;j<posts;j++)
+                {
+                    Vector3 at=Vector3.Lerp(p[i],p[i+1],j/(float)posts);
+                    AddBeam("OSM guardrail post "+f.osmId,at,at+Vector3.up*height,.07f,steel);
+                }
             }
         }
 
@@ -148,14 +153,28 @@ namespace NammaYatra.Environment
                 Point q=f.geometry[i];
                 double lon=q.lon,lat=q.lat;
                 if(q.coordinates!=null && q.coordinates.Length>=2){lon=q.coordinates[0];lat=q.coordinates[1];}
-                float x=(float)((lon-OriginLon)*111320d*Math.Cos(OriginLat*Math.PI/180d));
-                float z=(float)((lat-OriginLat)*110540d);
-                Vector3 world=new Vector3(x,0,z);
+                var projected=ProjectUtm43(lon,lat);
+                var origin=ProjectUtm43(OriginLon,OriginLat);
+                Vector3 world=new Vector3((float)(projected.x-origin.x),0,(float)(projected.y-origin.y));
                 if(Terrain.activeTerrain)
                     world.y=Terrain.activeTerrain.transform.position.y+Terrain.activeTerrain.SampleHeight(world)+.025f;
                 result[i]=world;
             }
             return result;
+        }
+
+
+        private static (double x,double y) ProjectUtm43(double lon,double lat)
+        {
+            const double a=6378137d,e=.00669438d,k=.9996d;
+            double p=lat*Math.PI/180d,l=lon*Math.PI/180d,l0=75d*Math.PI/180d;
+            double ep=e/(1-e),n=a/Math.Sqrt(1-e*Math.Sin(p)*Math.Sin(p));
+            double t=Math.Tan(p)*Math.Tan(p),c=ep*Math.Cos(p)*Math.Cos(p),aa=Math.Cos(p)*(l-l0);
+            double mm=a*((1-e/4-3*e*e/64)*p-(3*e/8+3*e*e/32)*Math.Sin(2*p)+(15*e*e/256)*Math.Sin(4*p));
+            double x=500000+k*n*(aa+(1-t+c)*Math.Pow(aa,3)/6+(5-18*t+t*t+72*c-58*ep)*Math.Pow(aa,5)/120);
+            double y=k*(mm+n*Math.Tan(p)*(aa*aa/2+(5-t+9*c+4*c*c)*Math.Pow(aa,4)/24+
+                (61-58*t+t*t+600*c-330*ep)*Math.Pow(aa,6)/720));
+            return(x,y);
         }
 
         private void AddBeam(string name,Vector3 a,Vector3 b,float width,Material material,float height=0f)
