@@ -31,11 +31,13 @@ namespace NammaYatra.Rendering
 
             // Prefer the licensed 1K rainforest HDRI; retain the project's procedural sky when unavailable.
             Texture2D hdri = Resources.Load<Texture2D>("Rendering/rainforest_trail_1k");
-            Shader panoramic = Shader.Find("Skybox/Panoramic");
+            Shader panoramic = Resources.Load<Shader>("Shaders/HDRIPanoramic");
+            if (!panoramic) panoramic = Shader.Find("Skybox/Panoramic");
             if (hdri && panoramic && panoramic.isSupported)
             {
                 var hdrSky = new Material(panoramic) { name = "NammaYatra CC0 Rainforest HDRI" };
                 hdrSky.SetTexture("_MainTex", hdri);
+                hdrSky.SetColor("_Tint", Color.white);
                 hdrSky.SetFloat("_Exposure", 0.9f);
                 hdrSky.SetFloat("_Rotation", 0f);
                 RenderSettings.skybox = hdrSky;
