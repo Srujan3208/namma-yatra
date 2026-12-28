@@ -32,8 +32,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 // from a user gesture; otherwise the portrait overlay remains until the device rotates.
 const orientationGate=document.getElementById('orientationGate');
 const enterLandscape=document.getElementById('enterLandscape');
-const isPortrait=()=>window.matchMedia('(orientation: portrait)').matches;
-function syncOrientationGate(){const blocked=isPortrait();orientationGate.classList.toggle('show',blocked);document.body.classList.toggle('portrait-blocked',blocked);}
+const isPortrait=()=>window.innerHeight>window.innerWidth;
+function syncOrientationGate(){const blocked=isPortrait();orientationGate.classList.toggle('show',blocked);document.body.classList.toggle('portrait-blocked',blocked);document.documentElement.dataset.gameOrientation=blocked?'portrait':'landscape';}
 enterLandscape.addEventListener('click',async()=>{
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){console.info('Fullscreen request unavailable',e)}
   try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){console.info('Landscape lock unavailable; rotate the device manually',e)}
@@ -42,7 +42,8 @@ enterLandscape.addEventListener('click',async()=>{
 window.addEventListener('orientationchange',syncOrientationGate,{passive:true});
 window.addEventListener('resize',syncOrientationGate,{passive:true});
 syncOrientationGate();
-\nconst $=id=>document.getElementById(id),fatal=e=>{$('fatalText').textContent=String(e?.stack||e);$('fatal').style.display='block'};
+
+const $=id=>document.getElementById(id),fatal=e=>{$('fatalText').textContent=String(e?.stack||e);$('fatal').style.display='block'};
 try{
 const canvas=$('game'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
