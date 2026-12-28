@@ -31,7 +31,7 @@ Static geospatial matching found 934/935 route source points within 8 m of an ex
 
 ## Source-tagged roadside features
 
-The current extract contains 116 features:
+The current extract contains 117 features including one explicitly inferred drainage vignette:
 - 86 mapped road ways.
 - 2 OSM-tagged bridges.
 - 3 mapped water polygons.
@@ -39,11 +39,11 @@ The current extract contains 116 features:
 - 21 named OSM landmarks.
 - 1 photo-evidenced Someshwara Wildlife Sanctuary welcome sign.
 - 1 photo-evidenced Agumbe Ghat guardrail section.
-- 1 photo-evidenced Agumbe Ghat concrete edge/retaining-wall section.
+- 1 photo-evidenced Agumbe Ghat concrete edge/retaining-wall section.\n- 1 DEM-inferred uphill U-channel drainage vignette beside the retaining-wall photo anchor.
 
 The runtime creates bridge deck blockouts, water surfaces with planar reflections, woodland tree clusters with foliage transmission/light-shaft effects, landmark labels, the sanctuary sign and short barrier/wall vignettes. The photo-evidence anchors use geotagged camera viewpoints; their 8 m spans, side offsets and sign dimensions are visual approximations, not surveyed object footprints.
 
-No dedicated OSM drainage ditch/channel was found in the route corridor. The runtime builds mapped waterway=ditch/drain/canal and man_made=drain features when present, but does not convert streams into road drains or invent a continuous drainage network. Exact drains, wall heights and barrier extents need road-edge survey or more detailed imagery.
+No dedicated OSM drainage ditch/channel was found in the route corridor. The runtime builds mapped waterway=ditch/drain/canal and man_made=drain features when present. To avoid leaving the roadside drainage system visually empty, one short U-channel is placed on the DEM-inferred uphill side beside the photo-evidenced wall; this is explicitly conceptual, not a verified real-world drain. No continuous drainage network is invented. Exact drain location/size needs road-edge survey.
 
 ## Rendering effects — all twelve source implementations
 
