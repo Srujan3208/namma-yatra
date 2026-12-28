@@ -15,7 +15,6 @@ namespace NammaYatra.World
         private float cycle;
         private float weatherBlend;
         private float targetRain;
-        private AudioSource ambience;
         private AudioSource rainAudio;
         private Transform player;
 
@@ -26,14 +25,26 @@ namespace NammaYatra.World
                 new GameObject("Namma Yatra - Western Ghats living world").AddComponent<WesternGhatsWorldDirector>();
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
-            var p = GameObject.Find("Indian Auto Rickshaw - physics prototype");
+            // Wait for the procedural vehicle bootstrap so the weather volume follows the
+            // player from its first frame, regardless of Unity Start execution order.
+            float timeout = 30f;
+            GameObject p = null;
+            while (timeout > 0f && !p)
+            {
+                p = GameObject.Find("Indian Auto Rickshaw - physics prototype");
+                if (!p)
+                {
+                    timeout -= Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
             if (p) player = p.transform;
+            else Debug.LogWarning("[Namma Yatra Weather] Player not found; weather volume remains at world origin.");
             sun = FindFirstObjectByType<Light>();
             CreateRain();
             CreateLeafDrift();
-            CreateAudioBeds();
             SetWeather(WeatherState.HumidCloud);
         }
 
@@ -57,7 +68,6 @@ namespace NammaYatra.World
                 main.startSize = Mathf.Lerp(.025f, .055f, weatherBlend);
                 rain.transform.position = (player ? player.position : Vector3.zero) + Vector3.up * 11f;
             }
-            if (rainAudio) rainAudio.volume = weatherBlend * .42f;
             if (sun)
             {
                 sun.intensity = Mathf.Lerp(1.15f, .62f, weatherBlend);
@@ -125,38 +135,5 @@ namespace NammaYatra.World
             leafDrift.Play();
         }
 
-        private void CreateAudioBeds()
-        {
-            var ambientGo = new GameObject("Western Ghats forest ambience");
-            ambientGo.transform.SetParent(transform, false);
-            ambience = ambientGo.AddComponent<AudioSource>();
-            ambience.loop = true; ambience.spatialBlend = 0f; ambience.volume = .16f;
-            // Procedural low-level ambience bed; sound assets can replace this generated texture.
-            ambience.clip = MakeNoiseBed(12f, 0.035f, 0.12f);
-            ambience.Play();
-            var rainGo = new GameObject("Rain ambience audio");
-            rainGo.transform.SetParent(transform, false);
-            rainAudio = rainGo.AddComponent<AudioSource>();
-            rainAudio.loop = true; rainAudio.spatialBlend = 0f;
-            rainAudio.clip = MakeNoiseBed(8f, 0.08f, 0.22f);
-            rainAudio.Play();
-        }
-
-        private static AudioClip MakeNoiseBed(float seconds, float amplitude, float modulation)
-        {
-            const int rate = 22050;
-            int count = Mathf.CeilToInt(rate * seconds);
-            var data = new float[count];
-            float phase = 0f;
-            for (int i = 0; i < count; i++)
-            {
-                phase += 2f * Mathf.PI * 83f / rate;
-                float slow = .65f + .35f * Mathf.Sin(phase * .071f);
-                data[i] = (Random.value * 2f - 1f) * amplitude * slow * modulation;
-            }
-            var clip = AudioClip.Create("Procedural ambient texture", count, 1, rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
     }
 }
