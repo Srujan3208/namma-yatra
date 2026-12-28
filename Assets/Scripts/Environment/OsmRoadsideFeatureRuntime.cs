@@ -198,7 +198,9 @@ namespace NammaYatra.Environment
             var mesh=new Mesh{name="OSM mapped water polygon"};
             mesh.vertices=vertices;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();
             var go=new GameObject("OSM mapped water surface "+f.osmId);
-            go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            go.transform.SetParent(root,false);
+            go.layer=4; // Unity's built-in Water layer; excluded from reflection-camera culling.
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
             Shader water=Resources.Load<Shader>("Shaders/PlanarWater");
             if(!water)water=Shader.Find("NammaYatra/PlanarWater");
