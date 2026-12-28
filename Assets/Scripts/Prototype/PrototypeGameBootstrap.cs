@@ -32,12 +32,33 @@ namespace NammaYatra.Prototype
         {
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
+            BuildLighting();
             if (createTestRoad) PrototypeTrackBuilder.Build(transform);
             BuildVehicle();
             BuildCamera();
             if (createTouchHud) BuildHud();
             BuildPlatformBridge();
             ValidatePrototype();
+        }
+
+        private void BuildLighting()
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.48f, .57f, .68f);
+            RenderSettings.ambientEquatorColor = new Color(.38f, .40f, .34f);
+            RenderSettings.ambientGroundColor = new Color(.18f, .17f, .14f);
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = new Color(.55f, .62f, .68f);
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 180f;
+            RenderSettings.fogEndDistance = 520f;
+
+            var sunObject = new GameObject("Prototype daylight");
+            var sun = sunObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.15f;
+            sun.shadows = LightShadows.Soft;
+            sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
         }
 
         private void BuildVehicle()
