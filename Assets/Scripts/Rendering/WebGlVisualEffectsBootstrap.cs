@@ -1,0 +1,60 @@
+using System.Collections;
+using UnityEngine;
+
+namespace NammaYatra.Rendering
+{
+    /// <summary>Initializes lightweight Built-in Render Pipeline effects after the runtime camera exists.</summary>
+    public sealed class WebGlVisualEffectsBootstrap : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Create() => new GameObject("Namma Yatra - WebGL visual effects")
+            .AddComponent<WebGlVisualEffectsBootstrap>();
+
+        private IEnumerator Start()
+        {
+            float timeout = 12f;
+            Camera target = null;
+            while (timeout > 0f && !target)
+            {
+                target = Camera.main;
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            if (!target)
+            {
+                Debug.LogWarning("[Namma Yatra Rendering] Main camera not found; camera effects remain disabled.");
+                yield break;
+            }
+
+            if (!target.GetComponent<WebGlCameraEffects>())
+                target.gameObject.AddComponent<WebGlCameraEffects>();
+
+            // Generate a compact environment cubemap from the configured skybox.
+            // This is a procedural environment capture, not a photographic HDRI asset.
+            var previousMask = target.cullingMask;
+            var previousClear = target.clearFlags;
+            var previousPosition = target.transform.position;
+            var cube = new Cubemap(128, TextureFormat.RGBA32, false);
+            target.cullingMask = 0;
+            target.clearFlags = CameraClearFlags.Skybox;
+            target.transform.position = Vector3.zero;
+            bool captured = target.RenderToCubemap(cube, 63);
+            target.cullingMask = previousMask;
+            target.clearFlags = previousClear;
+            target.transform.position = previousPosition;
+            if (captured)
+            {
+                RenderSettings.customReflection = cube;
+                RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
+                RenderSettings.reflectionIntensity = .65f;
+                DynamicGI.UpdateEnvironment();
+                Debug.Log("[Namma Yatra Rendering] Procedural sky cubemap captured for environment reflections.");
+            }
+            else
+            {
+                Destroy(cube);
+                Debug.LogWarning("[Namma Yatra Rendering] Cubemap capture unsupported; skybox ambient fallback retained.");
+            }
+        }
+    }
+}
