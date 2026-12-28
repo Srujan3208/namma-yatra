@@ -47,7 +47,7 @@ namespace NammaYatra.Prototype
 
         private void BuildLighting()
         {
-            // Procedural sky fallback until a licensed Western Ghats HDRI asset is added.
+            // Procedural fallback; the rendering bootstrap loads the bundled CC0 forest HDRI when available.
             Shader skyShader = Shader.Find("Skybox/Procedural");
             if (skyShader)
             {
@@ -97,7 +97,7 @@ namespace NammaYatra.Prototype
                 roadObject.AddComponent<MeshFilter>();
                 roadObject.AddComponent<MeshRenderer>();
                 GeoJsonRoadBuilder builder = roadObject.AddComponent<GeoJsonRoadBuilder>();
-                // Provisional width only; measure actual road width from Street View/imagery.
+                // 4.2 m is the fallback only; the route builder applies OSM width/lane-class estimates and tagged shoulders.
                 builder.Configure(routeData, 75.067682d, 13.490491d, 4.2f);
                 builder.Build();
                 if (builder.IsBuilt)
