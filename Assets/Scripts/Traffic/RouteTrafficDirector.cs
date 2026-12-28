@@ -46,9 +46,10 @@ namespace NammaYatra.Traffic
             {
                 int index=Mathf.Clamp(24+spacing[i%spacing.Length],10,centreline.Count-12);
                 bool opposite=i%3==2;
-                float lane=opposite?-.82f:.82f;
-                var go=CreateVehicle(i,opposite);
-                go.transform.position=centreline[index]+SideAt(index)*(opposite?-.82f:.82f)+Vector3.up*.35f;
+                // India uses left-hand traffic: each vehicle stays to its left relative to its travel direction.
+                float lane=-.82f;
+                var go=CreateVehicle(i,opposite,index);
+                go.transform.position=centreline[index]+SideAt(index)*(opposite?.82f:-.82f)+Vector3.up*.35f;
                 go.AddComponent<RouteTrafficVehicle>().Configure(centreline,index,lane,opposite,player);
             }
         }
@@ -60,7 +61,7 @@ namespace NammaYatra.Traffic
             return Vector3.Cross(Vector3.up,tangent).normalized;
         }
 
-        private GameObject CreateVehicle(int index,bool opposite)
+        private GameObject CreateVehicle(int index,bool opposite,int routeIndex)
         {
             bool bus=index%5==4, bike=index%5==3, truck=index%5==2;
             string type=bus?"KSRTC-style bus (generic)":truck?"Goods truck (generic)":bike?"Motorcycle (generic)":"Indian passenger car (generic)";
@@ -107,7 +108,7 @@ namespace NammaYatra.Traffic
             }
             var body=root.AddComponent<Rigidbody>();body.isKinematic=true;
             var box=root.AddComponent<BoxCollider>();box.center=new Vector3(0,height*.5f,0);box.size=new Vector3(width,height,length);
-            root.transform.rotation=Quaternion.LookRotation(opposite?-ForwardAt(24):ForwardAt(24),Vector3.up);
+            root.transform.rotation=Quaternion.LookRotation(opposite?-ForwardAt(routeIndex):ForwardAt(routeIndex),Vector3.up);
             return root;
         }
 
@@ -140,6 +141,15 @@ namespace NammaYatra.Traffic
             {
                 float distance=Vector3.Distance(transform.position,player.position);
                 if(distance<13f)desired=Mathf.Min(desired,Mathf.Lerp(0f,speed,Mathf.Clamp01((distance-4f)/9f)));
+            }
+            // Forward collision sensing makes traffic brake for a vehicle or the player in its lane.
+            if(Physics.SphereCast(transform.position+Vector3.up*.55f,.48f,transform.forward,
+                out RaycastHit obstacle,10f,~0,QueryTriggerInteraction.Ignore))
+            {
+                RouteTrafficVehicle other=obstacle.collider.GetComponentInParent<RouteTrafficVehicle>();
+                bool isPlayer=player && obstacle.collider.transform.IsChildOf(player);
+                if((other && other!=this)||isPlayer)
+                    desired=Mathf.Min(desired,Mathf.Lerp(0f,speed,Mathf.Clamp01((obstacle.distance-2f)/8f)));
             }
             transform.position+=delta.normalized*desired*Time.deltaTime;
             if(delta.magnitude<1.4f)index=next;
