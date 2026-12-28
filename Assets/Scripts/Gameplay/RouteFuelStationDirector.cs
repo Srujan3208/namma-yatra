@@ -68,7 +68,24 @@ namespace NammaYatra.Gameplay
                     2, centreline.Count - 3);
                 Vector3 tangent = (centreline[index + 1] - centreline[index - 1]).normalized;
                 Vector3 side = Vector3.Cross(Vector3.up, tangent).normalized;
-                Vector3 position = centreline[index] + side * (i % 2 == 0 ? 7f : -7f);
+
+                // Keep the forecourt outside the actual variable-width carriageway rather
+                // than assuming every road section is exactly 4.2 metres wide.
+                int vertex = index * 3;
+                float halfRoadWidth = vertex + 2 < vertices.Length
+                    ? Vector3.Distance(vertices[vertex], vertices[vertex + 2]) * .5f
+                    : 2.1f;
+                float shoulderOffset = Mathf.Max(7f, halfRoadWidth + 5f);
+                Vector3 position = centreline[index] +
+                    side * (i % 2 == 0 ? shoulderOffset : -shoulderOffset);
+
+                // Fuel stations must sit on the DEM surface at their offset position;
+                // reusing the road centreline elevation can leave them floating or buried
+                // on the steep Western Ghats terrain.
+                Terrain terrain = Terrain.activeTerrain;
+                if (terrain)
+                    position.y = terrain.SampleHeight(position) + terrain.transform.position.y + .12f;
+
                 GameObject station = new GameObject("Route fuel station " + (i + 1));
                 station.transform.SetParent(transform, true);
                 station.transform.position = position;
