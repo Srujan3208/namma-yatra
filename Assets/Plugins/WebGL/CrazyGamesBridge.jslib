@@ -1,15 +1,11 @@
 mergeInto(LibraryManager.library, {
-  CG_Initialize: function (gameObjectPtr) {
-    var gameObject = UTF8ToString(gameObjectPtr);
+  CG_Initialize: function () {
     if (typeof window === "undefined") return;
-    window.__nammaCrazyGameObject = gameObject;
     if (window.__nammaCrazySdkPromise) return;
-
+    window.__nammaCrazySdkState = 0;
+    window.__nammaCrazyAdState = 0;
     window.__nammaCrazySdkPromise = new Promise(function (resolve, reject) {
-      if (window.CrazyGames && window.CrazyGames.SDK) {
-        resolve();
-        return;
-      }
+      if (window.CrazyGames && window.CrazyGames.SDK) { resolve(); return; }
       var script = document.createElement("script");
       script.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
       script.async = true;
@@ -19,57 +15,57 @@ mergeInto(LibraryManager.library, {
     }).then(function () {
       return window.CrazyGames.SDK.init();
     }).then(function () {
-      window.__nammaCrazySdkReady = true;
-      if (window.unityInstance) {
-        window.unityInstance.SendMessage(window.__nammaCrazyGameObject, "OnCrazyGamesReady", "ready");
-      }
+      window.__nammaCrazySdkState = 1;
     }).catch(function (error) {
       console.warn("[Namma Yatra] CrazyGames SDK unavailable:", error);
-      if (window.unityInstance) {
-        window.unityInstance.SendMessage(window.__nammaCrazyGameObject, "OnCrazyGamesReady", "unavailable");
-      }
+      window.__nammaCrazySdkState = -1;
     });
   },
 
+  CG_GetSdkState: function () {
+    return window.__nammaCrazySdkState || 0;
+  },
+
+  CG_GetAdState: function () {
+    var state = window.__nammaCrazyAdState || 0;
+    if (state === 2 || state === 3) window.__nammaCrazyAdState = 0;
+    return state;
+  },
+
   CG_GameplayStart: function () {
-    if (window.CrazyGames && window.CrazyGames.SDK && window.__nammaCrazySdkReady) {
+    if (window.CrazyGames && window.CrazyGames.SDK && window.__nammaCrazySdkState === 1) {
       window.CrazyGames.SDK.game.gameplayStart();
     }
   },
 
   CG_GameplayStop: function () {
-    if (window.CrazyGames && window.CrazyGames.SDK && window.__nammaCrazySdkReady) {
+    if (window.CrazyGames && window.CrazyGames.SDK && window.__nammaCrazySdkState === 1) {
       window.CrazyGames.SDK.game.gameplayStop();
     }
   },
 
   CG_RequestAd: function (typePtr) {
     var type = UTF8ToString(typePtr);
-    var gameObject = window.__nammaCrazyGameObject;
-    var send = function (method, value) {
-      if (window.unityInstance && gameObject) {
-        window.unityInstance.SendMessage(gameObject, method, value || "");
-      }
-    };
     if (!window.__nammaCrazySdkPromise) {
-      send("OnCrazyAdError", "SDK_NOT_INITIALIZED");
+      window.__nammaCrazyAdState = 3;
       return;
     }
     window.__nammaCrazySdkPromise.then(function () {
-      if (!window.CrazyGames || !window.CrazyGames.SDK || !window.__nammaCrazySdkReady) {
-        send("OnCrazyAdError", "SDK_UNAVAILABLE");
+      if (!window.CrazyGames || !window.CrazyGames.SDK || window.__nammaCrazySdkState !== 1) {
+        window.__nammaCrazyAdState = 3;
         return;
       }
       window.CrazyGames.SDK.ad.requestAd(type, {
-        adStarted: function () { send("OnCrazyAdStarted", type); },
+        adStarted: function () { window.__nammaCrazyAdState = 1; },
         adError: function (error) {
-          var message = error && (error.code || error.message) ? (error.code || error.message) : "AD_ERROR";
-          send("OnCrazyAdError", String(message));
+          console.warn("[Namma Yatra] CrazyGames ad error:", error);
+          window.__nammaCrazyAdState = 3;
         },
-        adFinished: function () { send("OnCrazyAdFinished", type); }
+        adFinished: function () { window.__nammaCrazyAdState = 2; }
       });
     }).catch(function (error) {
-      send("OnCrazyAdError", String(error && error.message ? error.message : error));
+      console.warn("[Namma Yatra] CrazyGames ad request failed:", error);
+      window.__nammaCrazyAdState = 3;
     });
   }
 });

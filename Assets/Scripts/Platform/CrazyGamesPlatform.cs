@@ -1,35 +1,33 @@
-using System;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Events;
 
 namespace NammaYatra.Platform
 {
-    /// <summary>
-    /// CrazyGames WebGL SDK bridge. Safe no-op in the Unity Editor and native builds.
-    /// Ads are requested only at deliberate game break/reward points.
-    /// </summary>
+    /// <summary>CrazyGames WebGL SDK bridge. Safe no-op in Editor and native builds.</summary>
     public sealed class CrazyGamesPlatform : MonoBehaviour
     {
         public static CrazyGamesPlatform Instance { get; private set; }
-
         [SerializeField] private bool initializeOnAwake = true;
         [SerializeField] private UnityEvent onSdkReady;
         [SerializeField] private UnityEvent onSdkUnavailable;
         [SerializeField] private UnityEvent onAdFinished;
         [SerializeField] private UnityEvent<string> onAdError;
 
-        private bool sdkReady;
-        private bool adInProgress;
-        private float previousTimeScale = 1f;
-        private bool previousAudioPause;
-
 #if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] private static extern void CG_Initialize(string gameObjectName);
+        [DllImport("__Internal")] private static extern void CG_Initialize();
+        [DllImport("__Internal")] private static extern int CG_GetSdkState();
+        [DllImport("__Internal")] private static extern int CG_GetAdState();
         [DllImport("__Internal")] private static extern void CG_GameplayStart();
         [DllImport("__Internal")] private static extern void CG_GameplayStop();
         [DllImport("__Internal")] private static extern void CG_RequestAd(string type);
 #endif
+
+        private bool sdkReady;
+        private bool sdkResolved;
+        private bool adInProgress;
+        private float previousTimeScale = 1f;
+        private bool previousAudioPause;
 
         public bool IsReady => sdkReady;
         public bool IsAdInProgress => adInProgress;
@@ -45,19 +43,33 @@ namespace NammaYatra.Platform
         public void Initialize()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            CG_Initialize(gameObject.name);
+            CG_Initialize();
 #else
             Debug.Log("[Namma Yatra] CrazyGames bridge is active only in a WebGL player.");
 #endif
         }
 
-        // Called by the JavaScript bridge through Unity SendMessage.
-        public void OnCrazyGamesReady(string status)
+        private void Update()
         {
-            sdkReady = status == "ready";
-            if (sdkReady) onSdkReady?.Invoke();
-            else onSdkUnavailable?.Invoke();
-            Debug.Log("[Namma Yatra] CrazyGames SDK status: " + status);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!sdkResolved)
+            {
+                int state = CG_GetSdkState();
+                if (state != 0)
+                {
+                    sdkResolved = true;
+                    sdkReady = state == 1;
+                    if (sdkReady) onSdkReady?.Invoke();
+                    else onSdkUnavailable?.Invoke();
+                    Debug.Log("[Namma Yatra] CrazyGames SDK status: " + (sdkReady ? "ready" : "unavailable"));
+                }
+            }
+
+            int adState = CG_GetAdState();
+            if (adState == 1) OnAdStarted();
+            else if (adState == 2) OnAdFinished();
+            else if (adState == 3) OnAdError("AD_ERROR_OR_SDK_UNAVAILABLE");
+#endif
         }
 
         public void GameplayStart()
@@ -88,7 +100,7 @@ namespace NammaYatra.Platform
 #endif
         }
 
-        public void OnCrazyAdStarted(string type)
+        private void OnAdStarted()
         {
             if (adInProgress) return;
             adInProgress = true;
@@ -98,17 +110,16 @@ namespace NammaYatra.Platform
             AudioListener.pause = true;
         }
 
-        public void OnCrazyAdFinished(string type)
+        private void OnAdFinished()
         {
             RestoreAfterAd();
             onAdFinished?.Invoke();
         }
 
-        public void OnCrazyAdError(string error)
+        private void OnAdError(string error)
         {
             RestoreAfterAd();
             onAdError?.Invoke(error);
-            Debug.LogWarning("[Namma Yatra] CrazyGames ad error: " + error);
         }
 
         private void RestoreAfterAd()
