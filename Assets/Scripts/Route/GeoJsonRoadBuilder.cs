@@ -23,12 +23,17 @@ namespace NammaYatra.Route
         [Serializable] private sealed class OSMRoot { public OSMFeature[] features; }
         [Serializable] private sealed class OSMFeature
         {
-            public string kind;
+            public string kind,highway,lanes,shoulder;
             public float widthM,shoulderWidthM;
             public GeoPoint[] geometry;
         }
         [Serializable] private sealed class GeoPoint { public double lon,lat; }
-        private struct WidthSegment { public Vector3 a,b; public float width,shoulder; }
+        private struct WidthSegment
+        {
+            public Vector3 a,b;
+            public float width,shoulder;
+            public bool measuredWidth,measuredShoulder;
+        }
 
         public void Configure(TextAsset source,double longitude,double latitude,float widthMetres)
         {
@@ -50,8 +55,9 @@ namespace NammaYatra.Route
             RouteStartForward=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;
 
             float[] widths,shoulders;
-            int measuredWidths,measuredShoulders;
-            BuildWidthProfiles(points,out widths,out shoulders,out measuredWidths,out measuredShoulders);
+            int measuredWidths,estimatedWidths,measuredShoulders,estimatedShoulders;
+            BuildWidthProfiles(points,out widths,out shoulders,out measuredWidths,out estimatedWidths,
+                out measuredShoulders,out estimatedShoulders);
             Mesh mesh=CreateRibbon(points,widths);
             mesh.name="OSM Someshwara–Agumbe–Sringeri variable-width road mesh";
             GetComponent<MeshFilter>().sharedMesh=mesh;
@@ -66,44 +72,98 @@ namespace NammaYatra.Route
                 collider.sharedMesh=null;collider.sharedMesh=mesh;
             }
             IsBuilt=true;
-            Debug.Log($"[Namma Yatra Route] Built {points.Count} road vertices; OSM numeric widths: {measuredWidths}, numeric shoulder widths: {measuredShoulders}; fallback width {roadWidthMetres:F1}m.",this);
+            Debug.Log($"[Namma Yatra Route] Built {points.Count} road vertices; measured widths: {measuredWidths}, OSM-class width estimates: {estimatedWidths}, measured shoulder widths: {measuredShoulders}, tagged shoulder estimates: {estimatedShoulders}; unmatched sections retain {roadWidthMetres:F1}m fallback.",this);
         }
 
-        private void BuildWidthProfiles(List<Vector3> points,out float[] widths,out float[] shoulders,out int widthCount,out int shoulderCount)
+        private void BuildWidthProfiles(List<Vector3> points,out float[] widths,out float[] shoulders,
+            out int measuredWidthCount,out int estimatedWidthCount,
+            out int measuredShoulderCount,out int estimatedShoulderCount)
         {
             widths=new float[points.Count];shoulders=new float[points.Count];
             for(int i=0;i<widths.Length;i++)widths[i]=roadWidthMetres;
-            widthCount=0;shoulderCount=0;
+            measuredWidthCount=estimatedWidthCount=measuredShoulderCount=estimatedShoulderCount=0;
+
             TextAsset asset=Resources.Load<TextAsset>("RouteData/route_osm_features");
             if(!asset)return;
             OSMRoot root;
-            try{root=JsonUtility.FromJson<OSMRoot>(asset.text);}catch(Exception e){Debug.LogWarning("[Namma Yatra Route] OSM width profile parse failed: "+e.Message);return;}
+            try{root=JsonUtility.FromJson<OSMRoot>(asset.text);}
+            catch(Exception e){Debug.LogWarning("[Namma Yatra Route] OSM width profile parse failed: "+e.Message);return;}
             if(root==null||root.features==null)return;
+
             var segments=new List<WidthSegment>();
             foreach(OSMFeature feature in root.features)
             {
-                if(feature.kind!="road"||(feature.widthM<2f&&feature.shoulderWidthM<=0f)||feature.widthM>20f||feature.geometry==null||feature.geometry.Length<2)continue;
+                if(feature.kind!="road"||feature.geometry==null||feature.geometry.Length<2)continue;
+                float width=feature.widthM>=2f&&feature.widthM<=20f
+                    ? Mathf.Clamp(feature.widthM,2.5f,12f) : EstimateRoadWidth(feature.highway,feature.lanes);
+                if(width<=0f)continue;
+
+                bool measuredWidth=feature.widthM>=2f&&feature.widthM<=20f;
+                bool measuredShoulder=feature.shoulderWidthM>.02f;
+                float shoulder=measuredShoulder
+                    ? Mathf.Clamp(feature.shoulderWidthM,0f,2f)
+                    : string.Equals(feature.shoulder,"both",StringComparison.OrdinalIgnoreCase) ? .45f : 0f;
+
                 for(int j=0;j<feature.geometry.Length-1;j++)
                 {
                     Vector3 a=ToLocalPosition(feature.geometry[j].lon,feature.geometry[j].lat,0);
                     Vector3 b=ToLocalPosition(feature.geometry[j+1].lon,feature.geometry[j+1].lat,0);
-                    segments.Add(new WidthSegment{a=a,b=b,width=feature.widthM>=2f?feature.widthM:0f,shoulder=feature.shoulderWidthM>0?Mathf.Clamp(feature.shoulderWidthM,0,3):0});
+                    segments.Add(new WidthSegment
+                    {
+                        a=a,b=b,width=width,shoulder=shoulder,
+                        measuredWidth=measuredWidth,measuredShoulder=measuredShoulder
+                    });
                 }
             }
             if(segments.Count==0)return;
+
             for(int i=0;i<points.Count;i++)
             {
-                float best=10f;WidthSegment selected=default;
+                float best=8f;WidthSegment selected=default;
                 for(int j=0;j<segments.Count;j++)
                 {
                     float d=DistanceToSegmentXZ(points[i],segments[j].a,segments[j].b);
                     if(d<best){best=d;selected=segments[j];}
                 }
-                if(best<10f)
+                if(best<8f)
                 {
-                    if(selected.width>=2f){widths[i]=selected.width;widthCount++;}
-                    if(selected.shoulder>0){shoulders[i]=selected.shoulder;shoulderCount++;}
+                    widths[i]=selected.width;
+                    if(selected.measuredWidth)measuredWidthCount++;else estimatedWidthCount++;
+                    if(selected.shoulder>0f)
+                    {
+                        shoulders[i]=selected.shoulder;
+                        if(selected.measuredShoulder)measuredShoulderCount++;else estimatedShoulderCount++;
+                    }
                 }
+            }
+
+            // Smooth classification changes without erasing section-specific width transitions.
+            float[] smoothed=(float[])widths.Clone();
+            for(int i=1;i<widths.Length-1;i++)
+            {
+                smoothed[i]=widths[i]*.6f+(widths[i-1]+widths[i+1])*.2f;
+                shoulders[i]=Mathf.Max(shoulders[i],Mathf.Min(shoulders[i-1],shoulders[i+1]));
+            }
+            widths=smoothed;
+        }
+
+        private static float EstimateRoadWidth(string highway,string lanes)
+        {
+            if(int.TryParse(lanes,NumberStyles.Integer,CultureInfo.InvariantCulture,out int laneCount) &&
+               laneCount>0 && laneCount<=4)
+                return laneCount==1?3.25f:laneCount==2?5.5f:laneCount==3?9f:12f;
+
+            switch((highway??string.Empty).ToLowerInvariant())
+            {
+                case "trunk":
+                case "primary": return 5.5f;
+                case "secondary": return 5.0f;
+                case "tertiary": return 4.5f;
+                case "unclassified":
+                case "residential": return 3.8f;
+                case "service": return 3.2f;
+                case "track": return 3.0f;
+                default: return 0f; // footways, paths and unknown classes are not carriageways.
             }
         }
 
