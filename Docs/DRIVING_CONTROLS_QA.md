@@ -41,15 +41,14 @@ The runtime creates a short curved test road and basic geometric rickshaw so con
 
 ## Test execution record
 
+| Test | Status | Evidence required |
+|---|---|---|
 | Phase 2 GeoJSON route asset parses as valid 3D FeatureCollection | Static JSON validation only | Two connected route legs, 935 coordinate triplets |
 | Runtime road ribbon and MeshCollider | NOT RUN | Unity Play Mode inspection; inspect bends, mesh winding and collision |
 | Vehicle spawn aligns with real route elevation and heading | Static source inspection only | Play Mode: vehicle rests on road at Someshwara start |
 | Procedural asphalt albedo/normal/roughness/AO generation | Static source inspection only | Play Mode: inspect material channels, tiling and shader support |
 | Procedural sky, soft shadows and mist particles | Static source inspection only | Play Mode: inspect lighting, particle visibility and GPU cost |
 | Route width, guardrails, terrain and roadside accuracy | NOT COMPLETE | Compare with Street View/ground imagery and higher-resolution DEM |
-
-| Test | Status | Evidence required |
-|---|---|---|
 | Repository/source structure and startup wiring | Static inspection only | Source checks; not a Unity compile |
 | Unity Editor compilation | NOT RUN | Unity 6000.6.12f1 Console with zero compile errors |
 | Vehicle settles on the road | NOT RUN | Play Mode observation; no falling, bouncing or sinking |
