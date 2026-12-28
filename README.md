@@ -25,7 +25,7 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Somes
 
 The Copernicus DEM is a DSM, not a bare-earth survey. It cannot establish road-scale crossfall, road-edge widths, drains or retaining-wall heights. See Docs/PHASE_3_TERRAIN_AND_VALIDATION.md for exact source coverage and confidence boundaries.
 
-## Validation workflows
+## Phase 2 completion\nSee Docs/PHASE_2_COMPLETION_REPORT.md for delivered scope, static validation results and remaining external Unity activation requirement.\n\n## Validation workflows
 - Tools/validate_phase2_assets.py validates geospatial data, binary heightmap, HDRI/shader assets and C# syntax.\n- Assets/Editor/NammaYatraWebGLBuildProcessor.cs applies and verifies the WebGL player configuration before every WebGL build.
 - .github/workflows/phase2-static-validation.yml runs on pushes and pull requests.
 - Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs is the Play Mode runtime smoke test.
