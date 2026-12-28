@@ -1,28 +1,23 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace NammaYatra.Gameplay
 {
-    /// <summary>Passenger contract loop with pickup/drop-off, fare, fuel, distance and route progression HUD.</summary>
+    /// <summary>Route-bound passenger contracts, fare, fuel use and journey HUD.</summary>
     public sealed class PassengerJourneyDirector : MonoBehaviour
     {
         [SerializeField] private float fuelCapacityLitres = 8f;
         [SerializeField] private float litresPer100Km = 3.1f;
         [SerializeField] private float pickupRadius = 13f;
+        private readonly List<Vector3> route = new List<Vector3>();
         private Transform player;
         private Text hud;
-        private float fuel;
-        private float distanceMetres;
-        private float fare;
-        private float contractDistance;
-        private int completedTrips;
-        private int passengerCount;
-        private Vector3 pickup;
-        private Vector3 destination;
+        private float fuel, distanceMetres, fare, contractDistance;
+        private int completedTrips, passengerCount, pickupIndex, destinationIndex;
         private bool contractActive;
-        private bool completed;
         private float idleFuelTimer;
-        private float lastSpeed;
+        private Vector3 lastPosition;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -34,15 +29,21 @@ namespace NammaYatra.Gameplay
         private void Start()
         {
             var vehicle = GameObject.Find("Indian Auto Rickshaw - physics prototype");
-            if (!vehicle) { enabled = false; return; }
+            var road = GameObject.Find("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
+            if (!vehicle || !road || !road.GetComponent<MeshFilter>() || !road.GetComponent<MeshFilter>().sharedMesh)
+            { Debug.LogWarning("[Namma Yatra Mission] Real route/player not ready; mission system disabled."); enabled = false; return; }
             player = vehicle.transform;
+            Vector3[] vertices = road.GetComponent<MeshFilter>().sharedMesh.vertices;
+            for (int i = 1; i < vertices.Length; i += 3)
+                route.Add(road.transform.TransformPoint(vertices[i]));
+            if (route.Count < 20) { enabled = false; Debug.LogWarning("[Namma Yatra Mission] Route centreline unavailable."); return; }
+            int nearest = FindNearestRouteIndex(player.position);
+            pickupIndex = Mathf.Min(nearest + 5, route.Count - 2);
+            destinationIndex = Mathf.Min(pickupIndex + 65, route.Count - 1);
             fuel = fuelCapacityLitres;
-            // First contract is anchored to the actual loaded route start. Destination is a meaningful
-            // route-progress target; subsequent contracts are generated ahead on the same real route corridor.
-            pickup = player.position + player.forward * 26f;
-            destination = player.position + player.forward * 520f;
+            lastPosition = player.position;
             CreateHud();
-            Debug.Log("[Namma Yatra Mission] First passenger contract available. Reach pickup marker.");
+            Debug.Log("[Namma Yatra Mission] Route-bound passenger contract available. Pickup marker ahead on the real route.");
         }
 
         private void Update()
@@ -50,78 +51,84 @@ namespace NammaYatra.Gameplay
             if (!player) return;
             var body = player.GetComponent<Rigidbody>();
             float speed = body ? body.linearVelocity.magnitude : 0f;
-            float delta = Vector3.Distance(player.position, _lastPosition);
+            float delta = Vector3.Distance(player.position, lastPosition);
             if (delta < 30f) distanceMetres += delta;
-            _lastPosition = player.position;
-            float km = delta / 1000f;
-            fuel = Mathf.Max(0f, fuel - km * litresPer100Km);
-            if (speed < .3f) idleFuelTimer += Time.deltaTime;
-            else idleFuelTimer = 0f;
-            if (idleFuelTimer > 60f)
+            lastPosition = player.position;
+            fuel = Mathf.Max(0f, fuel - delta / 1000f * litresPer100Km / 100f);
+            if (speed < .3f) idleFuelTimer += Time.deltaTime; else idleFuelTimer = 0f;
+            if (idleFuelTimer > 60f) fuel = Mathf.Max(0f, fuel - .00018f * Time.deltaTime);
+
+            Vector3 target = contractActive ? route[destinationIndex] : route[pickupIndex];
+            if (Vector3.Distance(player.position, target) <= pickupRadius)
             {
-                fuel = Mathf.Max(0f, fuel - .00018f * Time.deltaTime);
+                if (!contractActive) BeginContract();
+                else CompleteContract();
             }
-            if (!contractActive && !completed && Vector3.Distance(player.position, pickup) < pickupRadius)
-                BeginPassengerContract();
-            if (contractActive && Vector3.Distance(player.position, destination) < pickupRadius)
-                CompletePassengerContract();
             if (fuel <= 0f && body)
-            {
                 body.linearVelocity = Vector3.MoveTowards(body.linearVelocity, Vector3.zero, 2.8f * Time.deltaTime);
+            UpdateHud(speed, target);
+        }
+
+        private int FindNearestRouteIndex(Vector3 position)
+        {
+            int best = 0; float distance = float.MaxValue;
+            for (int i = 0; i < route.Count; i++)
+            {
+                float d = (route[i] - position).sqrMagnitude;
+                if (d < distance) { distance = d; best = i; }
             }
-            UpdateHud(speed);
+            return best;
         }
 
-        private Vector3 _lastPosition;
-        private void BeginPassengerContract()
+        private void BeginContract()
         {
-            contractActive = true; passengerCount = Random.Range(1, 4);
-            contractDistance = Vector3.Distance(pickup, destination);
-            Debug.Log("[Namma Yatra Mission] Picked up " + passengerCount + " passenger(s). Destination journey started.");
+            contractActive = true;
+            passengerCount = Random.Range(1, 4);
+            contractDistance = Vector3.Distance(route[pickupIndex], route[destinationIndex]);
+            Debug.Log("[Namma Yatra Mission] Picked up " + passengerCount + " passenger(s). Destination is ahead on the route.");
         }
 
-        private void CompletePassengerContract()
+        private void CompleteContract()
         {
-            contractActive = false; completed = true; completedTrips++;
-            float baseFare = 28f + contractDistance / 1000f * 12f;
-            fare += baseFare * passengerCount;
-            Debug.Log("[Namma Yatra Mission] Passenger dropped safely. Fare earned: ₹" +
-                Mathf.RoundToInt(baseFare * passengerCount) + ". Total: ₹" + Mathf.RoundToInt(fare));
-            // Chain the next contract further along the journey, preserving route direction.
-            pickup = destination + player.forward * 180f;
-            destination = pickup + player.forward * Random.Range(650f, 1150f);
-            completed = false;
+            float earned = (28f + contractDistance / 1000f * 12f) * passengerCount;
+            fare += earned; completedTrips++; contractActive = false;
+            Debug.Log("[Namma Yatra Mission] Passenger drop-off complete. Fare ₹" +
+                Mathf.RoundToInt(earned) + "; lifetime fare ₹" + Mathf.RoundToInt(fare));
+            pickupIndex = Mathf.Min(destinationIndex + 22, route.Count - 2);
+            destinationIndex = Mathf.Min(pickupIndex + Random.Range(65, 125), route.Count - 1);
+            if (pickupIndex >= route.Count - 3 || destinationIndex <= pickupIndex)
+                Debug.Log("[Namma Yatra Mission] Final route segment reached; no further passenger contract remains.");
         }
 
         private void CreateHud()
         {
             var canvasGo = new GameObject("Journey economy HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280f,720f);
+            scaler.referenceResolution = new Vector2(1280f, 720f);
             var textGo = new GameObject("Journey details", typeof(RectTransform), typeof(Text));
             textGo.transform.SetParent(canvasGo.transform, false);
             var rect = (RectTransform)textGo.transform;
             rect.anchorMin = new Vector2(0f,1f); rect.anchorMax = new Vector2(0f,1f);
             rect.pivot = new Vector2(0f,1f); rect.anchoredPosition = new Vector2(22f,-76f);
-            rect.sizeDelta = new Vector2(410f,118f);
-            hud = textGo.GetComponent<Text>(); hud.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            rect.sizeDelta = new Vector2(420f,118f);
+            hud = textGo.GetComponent<Text>();
+            hud.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
             if (!hud.font) hud.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             hud.fontSize = 17; hud.color = Color.white; hud.alignment = TextAnchor.UpperLeft;
         }
 
-        private void UpdateHud(float speed)
+        private void UpdateHud(float speed, Vector3 target)
         {
             if (!hud) return;
-            string mission = contractActive ? "Passenger: destination" :
-                "Pickup: " + Mathf.RoundToInt(Vector3.Distance(player.position,pickup)) + " m";
-            hud.text = "JOURNEY  •  " + mission +
+            string objective = contractActive ? "Passenger destination" : "Passenger pickup";
+            hud.text = "JOURNEY  •  " + objective + "  " + Vector3.Distance(player.position,target).ToString("0") + " m" +
                 "\nFuel  " + fuel.ToString("0.0") + " / " + fuelCapacityLitres.ToString("0.0") + " L" +
                 "     Fare  ₹" + Mathf.RoundToInt(fare) +
                 "\nDistance  " + (distanceMetres/1000f).ToString("0.00") + " km" +
                 "     Trips  " + completedTrips +
-                "\n" + (fuel < 1f ? "LOW FUEL — find a fuel stop" : "Speed  " + speed.ToString("0") + " km/h");
+                "\n" + (fuel < 1f ? "LOW FUEL — fuel system active" : "Speed  " + speed.ToString("0") + " km/h");
         }
     }
 }
