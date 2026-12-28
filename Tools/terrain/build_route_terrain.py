@@ -10,6 +10,7 @@ from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject, transform
 from rasterio.windows import from_bounds as window_from_bounds
 from scipy.ndimage import gaussian_filter, distance_transform_edt
+from scipy.spatial import cKDTree
 
 ROOT=Path(__file__).resolve().parents[2]
 ROUTE=ROOT/"Assets/Resources/RouteData/someshwara_agumbe_sringeri.json"
@@ -56,6 +57,34 @@ def main():
       if 0<=ri<SIZE and 0<=ci<SIZE and len(p)>=3:offsets.append(float(p[2])-float(dem[ri,ci]))
     if len(offsets)<20:raise RuntimeError("Insufficient route/DEM overlap.")
     correction=float(np.median(offsets));aligned=dem+correction
+
+    # Cut a narrow, smooth terrain corridor to the same interpolated route profile used by the road mesh.
+    # Copernicus is a DSM; this prevents canopy/building returns from burying the playable road.
+    route_xy=[];route_z=[]
+    for i in range(len(xy)-1):
+      ax,ay=xy[i];bx,by=xy[i+1]
+      za=float(coords[i][2]) if len(coords[i])>=3 else 0.0
+      zb=float(coords[i+1][2]) if len(coords[i+1])>=3 else za
+      length=math.hypot(bx-ax,by-ay)
+      steps=max(1,int(math.ceil(length/10.0)))
+      for j in range(steps):
+        t=j/steps
+        route_xy.append((ax+(bx-ax)*t,ay+(by-ay)*t))
+        route_z.append(za+(zb-za)*t)
+    route_xy.append(xy[-1]);route_z.append(float(coords[-1][2]))
+    tree=cKDTree(np.asarray(route_xy,dtype=np.float64))
+    pixel=(right-left)/SIZE
+    gx=left+(np.arange(SIZE,dtype=np.float64)+.5)*pixel
+    gy=top-(np.arange(SIZE,dtype=np.float64)+.5)*pixel
+    grid_x,grid_y=np.meshgrid(gx,gy)
+    grid=np.column_stack((grid_x.ravel(),grid_y.ravel()))
+    distance,nearest=tree.query(grid,k=1,workers=-1)
+    target=np.asarray(route_z,dtype=np.float32)[nearest].reshape(SIZE,SIZE)-.7
+    distance=distance.reshape(SIZE,SIZE)
+    t=np.clip((distance-12.0)/33.0,0.0,1.0)
+    blend=1.0-(t*t*(3.0-2.0*t))
+    aligned=aligned*(1.0-blend)+target*blend
+
     minimum,maximum=float(aligned.min()),float(aligned.max())
     if not math.isfinite(minimum) or maximum-minimum<10:raise RuntimeError("Invalid DEM range.")
     packed=np.flipud(np.rint(np.clip((aligned-minimum)/(maximum-minimum),0,1)*65535).astype("<u2"))
@@ -67,7 +96,7 @@ def main():
       "width":SIZE,"height":SIZE,"west_utm_m":left,"south_utm_m":bottom,"east_utm_m":right,"north_utm_m":top,
       "min_elevation_m":minimum,"max_elevation_m":maximum,"vertical_alignment_median_offset_m":correction,
       "vertical_alignment_note":"Median match to route SRTM90m elevations; not a geodetic survey.",
-      "smoothing_sigma_pixels":.8,"retrieved_utc":os.environ.get("SOURCE_DATE_EPOCH","workflow-run"),
+      "smoothing_sigma_pixels":.8,"road_corridor_cut_radius_m":12.0,"road_corridor_blend_distance_m":45.0,"retrieved_utc":os.environ.get("SOURCE_DATE_EPOCH","workflow-run"),
       "route_vertices_used":len(offsets)}
     (OUT/"copernicus_route_terrain.json").write_text(json.dumps(meta,indent=2)+"\n",encoding="utf-8")
     print(f"Generated {SIZE}x{SIZE}; elevation {minimum:.1f}-{maximum:.1f}m; vertical correction {correction:.1f}m.")
