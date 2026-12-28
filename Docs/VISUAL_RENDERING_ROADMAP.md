@@ -21,6 +21,8 @@ The route scene uses Unity's Built-in Render Pipeline as its compatibility basel
 
 ## Quality tiers
 
+A hardware-aware runtime configurator applies Low/Medium/High settings from reported system RAM, graphics memory and processor count. It sets target frame rate, shadows, shadow distance, antialiasing, motion blur, reflection resolution/update interval and shaft visibility. These thresholds are initial heuristics and need device profiling.
+
 ### High
 - 1K HDRI, environment cubemap, soft shadows, selected planar reflections, foliage transmission, light shafts, subtle motion blur and color grading.
 - PBR normal/roughness/AO materials and procedural asphalt variation.
