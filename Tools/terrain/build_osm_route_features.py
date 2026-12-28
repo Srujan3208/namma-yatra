@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Fetch OSM road/roadside feature geometry near the Namma Yatra route."""
-import json, re, time
+import json, re, time, random
 from pathlib import Path
 import requests
 from pyproj import Transformer
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import transform as project_geometry, unary_union
 
 ROOT=Path(__file__).resolve().parents[2]
 ROUTE=ROOT/"Assets/Resources/RouteData/someshwara_agumbe_sringeri.json"
 OUT=ROOT/"Assets/Resources/RouteData/route_osm_features.json"
 TO_UTM=Transformer.from_crs("EPSG:4326","EPSG:32643",always_xy=True).transform
+FROM_UTM=Transformer.from_crs("EPSG:32643","EPSG:4326",always_xy=True).transform
 
 def parse_width(tags):
     for key in ("width","est_width"):
@@ -23,6 +24,8 @@ def parse_width(tags):
     return 0.0
 
 def classify(tags,is_node=False):
+    if tags.get("natural")=="water" or tags.get("waterway")=="riverbank": return "water"
+    if tags.get("natural") in ("wood","scrub") or tags.get("landuse")=="forest": return "forest"
     if tags.get("bridge") in ("yes","viaduct","movable"): return "bridge"
     if tags.get("barrier") in ("guard_rail","cable_barrier"): return "guardrail"
     if tags.get("barrier")=="retaining_wall" or tags.get("man_made")=="retaining_wall": return "retaining_wall"
@@ -45,6 +48,8 @@ def main():
     query=f"""[out:json][timeout:180];(
       way["highway"]{bbox}; way["barrier"]{bbox}; way["waterway"]{bbox};
       way["man_made"="embankment"]{bbox}; way["man_made"="retaining_wall"]{bbox};
+      way["natural"~"^(wood|scrub|water)$"]{bbox}; way["landuse"="forest"]{bbox};
+      way["waterway"="riverbank"]{bbox};
       node["traffic_sign"]{bbox};
       node["highway"~"^(stop|give_way|traffic_signals|crossing)$"]{bbox};
       node["tourism"]{bbox}; node["historic"]{bbox};
@@ -87,11 +92,30 @@ def main():
             geometry=element.get("geometry",[])
             if len(geometry)<2: continue
             coords=[{"lon":p["lon"],"lat":p["lat"]} for p in geometry]
-            geom=LineString([(p["lon"],p["lat"]) for p in geometry])
+            pairs=[(p["lon"],p["lat"]) for p in geometry]
+            if kind in ("forest","water") and pairs[0]==pairs[-1]:
+                geom=Polygon(pairs)
+            else:
+                geom=LineString(pairs)
         projected=project_geometry(TO_UTM,geom)
-        if projected.distance(route_union)>(250 if kind=="landmark" else 65): continue
+        limit=250 if kind=="landmark" else 180 if kind=="forest" else 150 if kind=="water" else 65
+        if projected.distance(route_union)>limit: continue
+        vegetation=[]
+        if kind=="forest" and projected.geom_type in ("Polygon","MultiPolygon"):
+            clipped=projected.intersection(route_union.buffer(140))
+            if not clipped.is_empty:
+                minx,miny,maxx,maxy=clipped.bounds
+                rng=random.Random(int(element["id"]))
+                for _ in range(4000):
+                    if len(vegetation)>=120: break
+                    x=rng.uniform(minx,maxx);y=rng.uniform(miny,maxy)
+                    if clipped.contains(Point(x,y)):
+                        lon,lat=FROM_UTM(x,y)
+                        vegetation.append({"lon":lon,"lat":lat})
         output.append({
             "osmId":f'{element["type"]}/{element["id"]}',"kind":kind,"geometry":coords,
+            "vegetationPoints":vegetation,
+            "natural":tags.get("natural",""),"landuse":tags.get("landuse",""),
             "name":tags.get("name",""),"ref":tags.get("ref",""),"highway":tags.get("highway",""),
             "surface":tags.get("surface",""),"lanes":tags.get("lanes",""),
             "widthM":parse_width(tags),
