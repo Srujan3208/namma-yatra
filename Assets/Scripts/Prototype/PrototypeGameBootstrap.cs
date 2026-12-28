@@ -37,11 +37,13 @@ namespace NammaYatra.Prototype
             BuildCamera();
             if (createTouchHud) BuildHud();
             BuildPlatformBridge();
+            ValidatePrototype();
         }
 
         private void BuildVehicle()
         {
             var root = new GameObject("Indian Auto Rickshaw - physics prototype");
+            root.layer = 8;
             root.transform.position = new Vector3(0f, .05f, 3f);
             resetPoint = new GameObject("Vehicle reset point").transform;
             resetPoint.position = root.transform.position;
@@ -310,6 +312,25 @@ namespace NammaYatra.Prototype
             if (!shader) shader = Shader.Find("Standard");
             if (!shader) shader = Shader.Find("Sprites/Default");
             return new Material(shader) { color = color };
+        }
+
+        private void ValidatePrototype()
+        {
+            bool vehicleReady = vehicle && vehicle.IsConfigured;
+            bool inputReady = input && input.IsConfigured;
+            bool cameraReady = cameraRig && cameraRig.IsConfigured;
+            bool uiReady = !createTouchHud || FindFirstObjectByType<EventSystem>() != null;
+            int touchControls = FindObjectsByType<DriveTouchButton>(FindObjectsSortMode.None).Length;
+            bool controlsReady = !createTouchHud || touchControls == 7;
+            Debug.Log("[Namma Yatra QA] Vehicle wheel rig: " + (vehicleReady ? "PASS" : "FAIL"));
+            Debug.Log("[Namma Yatra QA] Input adapter: " + (inputReady ? "PASS" : "FAIL"));
+            Debug.Log("[Namma Yatra QA] Chase/cockpit camera: " + (cameraReady ? "PASS" : "FAIL"));
+            Debug.Log("[Namma Yatra QA] Touch HUD EventSystem: " + (uiReady ? "PASS" : "FAIL"));
+            Debug.Log("[Namma Yatra QA] Seven held controls: " + (controlsReady ? "PASS" : "FAIL"));
+            if (!vehicleReady || !inputReady || !cameraReady || !uiReady || !controlsReady)
+                Debug.LogError("[Namma Yatra QA] Prototype wiring check failed.");
+            else
+                Debug.Log("[Namma Yatra QA] Wiring checks passed; real physics behavior still needs Play Mode testing.");
         }
 
         private void BuildPausePanel(Transform parent)
