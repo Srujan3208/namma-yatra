@@ -34,6 +34,7 @@ namespace NammaYatra.Environment
             var data=new TerrainData{heightmapResolution=m.width,
               size=new Vector3(m.east_utm_m-m.west_utm_m,m.max_elevation_m-m.min_elevation_m,m.north_utm_m-m.south_utm_m)};
             data.SetHeights(0,0,heights);data.baseMapResolution=1024;data.SetDetailResolution(1024,16);
+            BuildProceduralTerrainLayers(data);
             GameObject go=Terrain.CreateTerrainGameObject(data);go.name="Copernicus GLO-30 - Western Ghats landscape";
             go.transform.SetParent(transform,false);
             go.transform.position=new Vector3((float)(m.west_utm_m-UtmX(OriginLon,OriginLat)),m.min_elevation_m,
@@ -41,6 +42,64 @@ namespace NammaYatra.Environment
             Terrain terrain=go.GetComponent<Terrain>();terrain.drawInstanced=true;terrain.heightmapPixelError=8f;terrain.basemapDistance=1500f;
             Debug.Log($"[Namma Yatra Terrain] Loaded {m.width}x{m.height} Copernicus GLO-30 ({m.source_type}).");
         }
+
+        private static void BuildProceduralTerrainLayers(TerrainData data)
+        {
+            Texture2D grass=CreateTerrainTexture(new Color(.17f,.25f,.11f),new Color(.31f,.34f,.18f),.075f);
+            Texture2D soil=CreateTerrainTexture(new Color(.22f,.16f,.10f),new Color(.39f,.29f,.18f),.055f);
+            Texture2D rock=CreateTerrainTexture(new Color(.25f,.25f,.23f),new Color(.48f,.45f,.39f),.09f);
+            TerrainLayer grassLayer=CreateLayer(grass,18f);
+            TerrainLayer soilLayer=CreateLayer(soil,14f);
+            TerrainLayer rockLayer=CreateLayer(rock,22f);
+            data.terrainLayers=new[]{grassLayer,soilLayer,rockLayer};
+            const int resolution=256;
+            data.alphamapResolution=resolution;
+            var maps=new float[resolution,resolution,3];
+            for(int y=0;y<resolution;y++)
+            for(int x=0;x<resolution;x++)
+            {
+                float u=x/(float)(resolution-1),v=y/(float)(resolution-1);
+                Vector3 normal=data.GetInterpolatedNormal(u,v);
+                float slope=1f-Mathf.Clamp01(normal.y);
+                float altitude=data.GetInterpolatedHeight(u,v)/Mathf.Max(1f,data.size.y);
+                float rockWeight=Mathf.Clamp01(Mathf.InverseLerp(.20f,.62f,slope)*.92f+
+                    Mathf.InverseLerp(.72f,.96f,altitude)*.18f);
+                float soilWeight=Mathf.Clamp01((1f-rockWeight)*(.16f+Mathf.InverseLerp(.32f,.78f,altitude)*.16f));
+                float grassWeight=Mathf.Max(.02f,1f-rockWeight-soilWeight);
+                float total=grassWeight+soilWeight+rockWeight;
+                maps[y,x,0]=grassWeight/total;
+                maps[y,x,1]=soilWeight/total;
+                maps[y,x,2]=rockWeight/total;
+            }
+            data.SetAlphamaps(0,0,maps);
+        }
+
+        private static TerrainLayer CreateLayer(Texture2D texture,float tileMetres)
+        {
+            var layer=ScriptableObject.CreateInstance<TerrainLayer>();
+            layer.diffuseTexture=texture;
+            layer.tileSize=new Vector2(tileMetres,tileMetres);
+            layer.tileOffset=Vector2.zero;
+            return layer;
+        }
+
+        private static Texture2D CreateTerrainTexture(Color dark,Color light,float scale)
+        {
+            const int size=256;
+            var texture=new Texture2D(size,size,TextureFormat.RGB24,true)
+            {name="NammaYatra procedural terrain layer",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Bilinear};
+            var pixels=new Color[size*size];
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                float n=Mathf.PerlinNoise(x*scale,y*scale)*.62f+
+                    Mathf.PerlinNoise(x*scale*.23f+19.1f,y*scale*.23f+7.7f)*.38f;
+                pixels[y*size+x]=Color.Lerp(dark,light,n);
+            }
+            texture.SetPixels(pixels);texture.Apply(true,true);
+            return texture;
+        }
+
         private static double UtmX(double lon,double lat)=>Utm(lon,lat).x;
         private static double UtmY(double lon,double lat)=>Utm(lon,lat).y;
         private static (double x,double y) Utm(double lon,double lat)
