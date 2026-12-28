@@ -121,6 +121,11 @@ namespace NammaYatra.Tests
                 .Count(c=>c && c.GetType().Name=="RouteTrafficVehicle");
             Assert.AreEqual(7,trafficCount,"Expected seven route-following traffic actors.");
 
+            GameObject pedestriansRoot=GameObject.Find("Namma Yatra - roadside pedestrian director");
+            Assert.IsNotNull(pedestriansRoot,"Roadside pedestrian director did not bootstrap.");
+            int pedestrianCount=pedestriansRoot.GetComponentsInChildren<RoutePedestrian>(true).Length;
+            Assert.GreaterOrEqual(pedestrianCount,6,"Expected route-aware roadside pedestrians to spawn.");
+
             Assert.IsTrue(Camera.main.depthTextureMode.HasFlag(DepthTextureMode.Depth),
                 "Depth texture is required for screen-space ambient occlusion.");
             Assert.IsTrue(Camera.main.GetComponents<MonoBehaviour>()
