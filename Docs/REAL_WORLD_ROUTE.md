@@ -63,3 +63,27 @@ The temple's mapped location is approximately 13.41611, 75.25134 (WGS84; verify 
 The temple coordinate above is a mapped feature point, not a surveyed vehicle entrance. The exact Someshwara start point must be selected from the OSM feature matching the Agumbe Ghat foothill settlement and checked against the approach road. Do not use coordinates for the Someshwara Wildlife Sanctuary or another Someshwara village by mistake.
 
 OpenStreetMap data is © OpenStreetMap contributors, licensed under ODbL: https://www.openstreetmap.org/copyright
+
+## Phase 2 route data imported — 28 December 2026
+
+The first playable geographic centreline has now been imported into the Unity project:
+
+- Asset: `Assets/Resources/RouteData/someshwara_agumbe_sringeri.json`
+- Geometry: two connected LineString features, Someshwara–Agumbe and Agumbe–Sringeri.
+- Total OSRM-routed distance: **36.276 km** (not a surveyed road-distance measurement).
+- Coordinates: 935 WGS84 route vertices, [longitude, latitude, elevation metres].
+- Start snapped to the mapped Thirthahalli–Udupi Highway near Someshwara: 75.067682 E, 13.490491 N.
+- Agumbe waypoint snapped to the mapped road near the Agumbe village centre: 75.096115 E, 13.508946 N.
+- Destination route snap: Bharati Street near Sri Sharadamba Temple: 75.251676 E, 13.416955 N.
+- Elevation: OpenTopoData SRTM90m samples at approximately 500m intervals, interpolated along the route. Imported profile range is approximately 136–699m. This is coarse terrain elevation, not surveyed road elevation.
+- Source/provenance and licence details are stored in the GeoJSON metadata. OSM attribution and ODbL obligations must be preserved.
+
+The runtime bootstrap now loads this TextAsset from Resources and generates the road ribbon and MeshCollider from its geographic coordinates. The rickshaw spawn is aligned to the start of the imported route. If the route asset is unavailable or parsing fails, the old temporary test track remains as a fallback.
+
+### Accuracy limitations still open
+
+1. The 4.2m Unity road width is a provisional gameplay width, not a measured width. It must be checked against Street View/ground imagery and should eventually vary by segment.
+2. The OSRM route is calculated on the current OSM road graph; it is not a direct survey trace. Inspect the ghat hairpins and Agumbe–Sringeri leg against Street View/video before calling it final.
+3. SRTM90m is too coarse to reproduce sharp road crossfall, retaining walls, cut slopes or individual embankments. A higher-quality DEM and terrain tiles are still required.
+4. Guardrails, crash barriers, culverts, bridges, road signs, buildings, forest edge and the temple approach are not yet modeled from measured references.
+5. The current route ribbon has a single provisional width and does not yet include a complete terrain mesh, road shoulders or drainage geometry.
