@@ -33,7 +33,7 @@
 - Agumbe Ghat, 13.491588 N, 75.076753 E: https://commons.wikimedia.org/wiki/File:Agumbe_ghat_(57090).jpg — Nativeplants garden, 21 May 2026, CC BY-SA 4.0. Used as a visual reference for a short guardrail vignette.
 - Agumbe Ghat, 13.494478 N, 75.078445 E: https://commons.wikimedia.org/wiki/File:Agumbe_ghat_(49719).jpg — Nativeplants garden, 21 May 2026, CC BY-SA 4.0. Used as a visual reference for a short concrete edge/retaining-wall vignette.
 - Someshwara Wildlife Sanctuary welcome sign, Agumbe Ghat top end: https://commons.wikimedia.org/wiki/File:Someshwara_WLS_welecom_sign,_Agumbe_Ghat_(top_end)_(16043204810).jpg — Dinesh Valke, 28 December 2014, CC BY-SA 2.0.
-- The photo GPS values are camera viewpoints, not surveyed object footprints. The sign/barrier model offsets and 8 m extents are approximate visual placement. The photographs themselves are not bundled in the game; only the source text/coordinates and procedural blockout models are used.
+- The photo GPS values are camera viewpoints, not surveyed object footprints. The sign/barrier model offsets and 8 m extents are approximate visual placement. One DEM-inferred uphill U-channel beside the wall is a conceptual drainage vignette, not a sourced real-world drain. The photographs themselves are not bundled in the game; only source text/coordinates and procedural blockout models are used.
 
 ## Visual reference footage
 - Public road videos are research references only. Do not redistribute video frames, audio or footage as game assets without separate permission.
