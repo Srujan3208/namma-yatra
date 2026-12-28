@@ -25,6 +25,20 @@
 ## Visual reference footage
 - Public road videos are used only as visual research references. Do not redistribute video frames, audio or footage as game assets without separate permission.
 
-## Future HDRI and third-party assets
-- No third-party HDRI or environment texture is currently bundled.
-- Before adding any external HDRI, texture, model, sound or vegetation pack, record its creator, source URL, licence and any required attribution here.
+## Copernicus terrain
+- Dataset: Copernicus DEM GLO-30, public AWS Open Data Cloud Optimized GeoTIFF tile N13_00_E075_00.
+- Source: https://registry.opendata.aws/copernicus-dem/
+- Tile listing: https://copernicus-dem-30m.s3.amazonaws.com/tileList.txt
+- Product documentation and licence: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+- The input is a digital surface model (DSM), not a bare-earth DTM. Vegetation/buildings may affect heights. The generated route tile is median-aligned to the route's SRTM90m elevations; this is not a survey adjustment.
+
+## HDRI
+- Asset: Rainforest Trail 1K HDRI, Poly Haven.
+- Authors: Dimitrios SavvaPhotography and Jarod GuestProcessing.
+- Source: https://polyhaven.com/a/rainforest_trail
+- Download: https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/rainforest_trail_1k.hdr
+- Licence: CC0.
+- The panorama supplies forest lighting/sky ambience only; it is not a photograph of the Someshwara–Agumbe–Sringeri route.
+
+## Future third-party assets
+- Before adding any external texture, model, sound or vegetation pack, record its creator, source URL, licence and any required attribution here.
