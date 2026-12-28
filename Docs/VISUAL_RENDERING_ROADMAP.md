@@ -34,7 +34,7 @@ A hardware-aware runtime controller chooses Low/Medium/High from reported RAM, g
 - Planar reflections use a dedicated Water layer excluded from reflection-camera rendering.
 - Custom shaders are loaded from Resources to avoid shader stripping.
 - Camera post-processing is a single Built-in OnRenderImage pass combining SSAO, camera-motion blur and color grade.
-- The WebGL static CI validates source/assets; GameCI Play Mode test workflow requires UNITY_LICENSE. A successful browser WebGL build and target-device profile are still required before release certification.
+- The WebGL static CI validates source/assets; GameCI Play Mode and WebGL build workflows are configured. They require Unity activation secrets (UNITY_LICENSE, or UNITY_EMAIL/UNITY_PASSWORD for Personal, plus UNITY_SERIAL for Pro). A successful browser run and target-device profile are still required before release certification.
 
 ## Verification boundary
 
