@@ -44,6 +44,23 @@ namespace NammaYatra.Tests
             Assert.Greater(roadFilter.sharedMesh.vertexCount,9000,
                 "Road should be densified to a smooth, collision-ready route mesh.");
 
+            // Verify the four procedural asphalt texture channels are actually bound to the road,
+            // not merely present as source code or unused assets.
+            Material asphaltMaterial=route.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.IsNotNull(asphaltMaterial,"Procedural asphalt material was not assigned to the real route.");
+            Assert.IsTrue(asphaltMaterial.HasProperty("_MainTex") &&
+                          asphaltMaterial.GetTexture("_MainTex")!=null,
+                "Procedural multi-scale asphalt albedo/noise texture is not bound.");
+            Assert.IsTrue(asphaltMaterial.HasProperty("_BumpMap") &&
+                          asphaltMaterial.GetTexture("_BumpMap")!=null,
+                "Tangent-space asphalt normal map is not bound.");
+            Assert.IsTrue(asphaltMaterial.HasProperty("_MetallicGlossMap") &&
+                          asphaltMaterial.GetTexture("_MetallicGlossMap")!=null,
+                "Roughness-derived smoothness map is not bound.");
+            Assert.IsTrue(asphaltMaterial.HasProperty("_OcclusionMap") &&
+                          asphaltMaterial.GetTexture("_OcclusionMap")!=null,
+                "Procedural material ambient-occlusion map is not bound.");
+
             // Sample the entire 36 km route at ~80 m intervals: every sample must hit the road
             // collider and remain above the Copernicus terrain cut.
             Vector3[] roadVertices=roadFilter.sharedMesh.vertices;
