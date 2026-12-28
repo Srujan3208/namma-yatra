@@ -34,6 +34,27 @@ namespace NammaYatra.Vehicle
             var mf=tyre.AddComponent<MeshFilter>(); var mr=tyre.AddComponent<MeshRenderer>();
             mf.sharedMesh=CreateTyreMesh(.31f,front?.105f:.125f,front?28:32,front?7:8);
             mr.sharedMaterial=Mat(Tyre,.12f);
+            // Raised shoulder and centre tread blocks provide a visible patterned contact surface.
+            Material treadMaterial=Mat(Rubber,.08f);
+            int treadCount=front?28:32;
+            for(int i=0;i<treadCount;i++)
+            {
+                float angle=i*Mathf.PI*2f/treadCount;
+                Vector3 radial=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle));
+                Quaternion treadRotation=Quaternion.Euler(0,angle*Mathf.Rad2Deg,0);
+                for(int row=-1;row<=1;row+=2)
+                {
+                    var block=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    block.name="Moulded tyre tread block";
+                    block.transform.SetParent(tyre.transform,false);
+                    block.transform.localPosition=radial*.309f+Vector3.up*(row*(front?.045f:.055f));
+                    block.transform.localRotation=treadRotation;
+                    block.transform.localScale=new Vector3(.045f,.042f,.012f);
+                    block.GetComponent<Renderer>().sharedMaterial=treadMaterial;
+                    Collider treadCollider=block.GetComponent<Collider>();
+                    if(treadCollider)Object.Destroy(treadCollider);
+                }
+            }
             AddCylinder(wheel,"Alloy wheel rim",.205f,front?.105f:.125f,Alloy,new Vector3(0,0,0),Quaternion.identity,24);
             AddCylinder(wheel,"Brake hub",.105f,front?.13f:.15f,DarkMetal,Vector3.zero,Quaternion.identity,20);
             for(int i=0;i<8;i++)
