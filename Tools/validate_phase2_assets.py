@@ -7,7 +7,7 @@ from pathlib import Path
 import tree_sitter
 import tree_sitter_c_sharp
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 def read_json(path: str):
     with (ROOT / path).open(encoding="utf-8") as f:
