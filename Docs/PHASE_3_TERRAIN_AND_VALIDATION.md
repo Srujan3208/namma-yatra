@@ -73,4 +73,4 @@ The project stays on Unity Built-in Render Pipeline because no verified URP migr
 
 ## Verification boundary
 
-The geospatial asset-generation workflow has passed previously. The new static and Unity Play Mode workflows must complete on the latest commit before claiming CI validation. Even a successful Play Mode smoke test is not a substitute for driving the full 36.28 km route manually and profiling actual WebGL browsers/devices. The current environment cannot launch the Unity Editor or CrazyGames Preview directly.
+The geospatial asset-generation workflow and static asset/C# syntax validation have passed on the current branch. GameCI Play Mode and WebGL build workflows were attempted but cannot activate Unity because the repository has no UNITY_LICENSE or UNITY_EMAIL/UNITY_PASSWORD secrets configured. See Docs/UNITY_CI_SETUP.md. After secrets are added, rerun both workflows. A successful Play Mode smoke test still does not replace full 36.28 km manual driving or browser/device profiling.
