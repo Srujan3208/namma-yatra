@@ -15,9 +15,9 @@ namespace NammaYatra.Environment
         [Serializable] private sealed class Feature
         {
             public string osmId, kind, name, reference, highway, surface, shoulder, bridge;
-            public string barrier, waterway, manMade, trafficSign, height;
+            public string barrier, waterway, manMade, trafficSign, height, natural, landuse;
             public float widthM, shoulderWidthM;
-            public Point[] geometry;
+            public Point[] geometry, vegetationPoints;
         }
         [Serializable] private sealed class Point { public double[] coordinates; public double lon, lat; }
 
@@ -61,6 +61,8 @@ namespace NammaYatra.Environment
                     case "bridge": BuildBridge(feature); built++; break;
                     case "sign": BuildSign(feature); built++; break;
                     case "landmark": BuildLandmark(feature); built++; break;
+                    case "forest": BuildForest(feature); built++; break;
+                    case "water": BuildWater(feature); built++; break;
                 }
             }
             Debug.Log($"[Namma Yatra OSM] Built {built} roadside features from OSM-tagged geometry. Untagged dimensions use visual placeholders.");
@@ -145,12 +147,187 @@ namespace NammaYatra.Environment
             label.color=new Color(.08f,.10f,.08f);
         }
 
-        private Vector3[] Positions(Feature f)
+        private void BuildForest(Feature f)
         {
-            var result=new Vector3[f.geometry.Length];
+            Vector3[] trees=Positions(f.vegetationPoints);
+            if(trees.Length==0) return;
+            var vertices=new System.Collections.Generic.List<Vector3>(trees.Length*24);
+            var bark=new System.Collections.Generic.List<int>(trees.Length*36);
+            var leaves=new System.Collections.Generic.List<int>(trees.Length*24);
+            foreach(Vector3 tree in trees)
+            {
+                AddTreeTrunk(tree,vertices,bark);
+                AddTreeCanopy(tree,vertices,leaves);
+            }
+            var mesh=new Mesh{name="OSM forest polygon procedural tree cluster"};
+            if(vertices.Count>65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(vertices);mesh.subMeshCount=2;
+            mesh.SetTriangles(bark,0);mesh.SetTriangles(leaves,1);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
+            var go=new GameObject("OSM mapped forest canopy "+f.osmId);
+            go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=go.AddComponent<MeshRenderer>();
+            Material barkMat=MakeMaterial(new Color(.20f,.12f,.07f),.12f);
+            Shader foliage=Shader.Find("NammaYatra/FoliageTransmission");
+            Material leafMat=foliage?new Material(foliage):MakeMaterial(new Color(.12f,.27f,.10f),.18f);
+            leafMat.SetColor("_Color",new Color(.17f,.32f,.13f,1));
+            if(leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.45f,.62f,.26f,1));
+            if(leafMat.HasProperty("_TransmissionStrength"))leafMat.SetFloat("_TransmissionStrength",.72f);
+            renderer.sharedMaterials=new[]{barkMat,leafMat};
+            if(trees.Length>12)BuildLightShaft(trees[trees.Length/2]);
+        }
+
+        private void BuildWater(Feature f)
+        {
+            Vector3[] points=Positions(f);
+            if(points.Length<4 || Vector3.Distance(points[0],points[points.Length-1])>2f) return;
+            int n=points.Length-1;
+            var vertices=new Vector3[n];
+            float level=0f;
+            for(int i=0;i<n;i++){vertices[i]=points[i];level+=points[i].y;}
+            level/=n;
+            for(int i=0;i<n;i++)vertices[i].y=level;
+            var triangles=Triangulate(vertices);
+            if(triangles.Length<3)return;
+            var mesh=new Mesh{name="OSM mapped water polygon"};
+            mesh.vertices=vertices;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();
+            var go=new GameObject("OSM mapped water surface "+f.osmId);
+            go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=go.AddComponent<MeshRenderer>();
+            Shader water=Shader.Find("NammaYatra/PlanarWater");
+            if(!water)return;
+            var material=new Material(water);
+            material.SetColor("_WaterColor",new Color(.07f,.19f,.21f,.72f));
+            material.SetFloat("_ReflectionStrength",.68f);
+            renderer.sharedMaterial=material;
+            go.AddComponent<NammaYatra.Rendering.PlanarReflectionSurface>();
+        }
+
+        private void BuildLightShaft(Vector3 position)
+        {
+            Shader shader=Shader.Find("NammaYatra/LightShaftVolume");
+            if(!shader || !shader.isSupported)return;
+            const int sides=10;
+            var vertices=new Vector3[sides*2];
+            var uv=new Vector2[sides*2];
+            var triangles=new int[sides*6];
+            for(int i=0;i<sides;i++)
+            {
+                float a=i*Mathf.PI*2f/sides;
+                float x=Mathf.Cos(a),z=Mathf.Sin(a);
+                vertices[i]=new Vector3(x*2.4f,0,z*2.4f);
+                vertices[sides+i]=new Vector3(x*.22f,7.5f,z*.22f);
+                uv[i]=new Vector2(i/(float)sides,0);uv[sides+i]=new Vector2(i/(float)sides,1);
+                int n=(i+1)%sides;
+                triangles[i*6]=i;triangles[i*6+1]=n;triangles[i*6+2]=sides+i;
+                triangles[i*6+3]=sides+i;triangles[i*6+4]=n;triangles[i*6+5]=sides+n;
+            }
+            var mesh=new Mesh{name="Low-cost forest light shaft"};mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;
+            mesh.RecalculateNormals();
+            var go=new GameObject("Atmospheric forest light shaft");
+            go.transform.SetParent(root,false);go.transform.position=position+Vector3.up*.2f;
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=go.AddComponent<MeshRenderer>();
+            var material=new Material(shader);material.SetColor("_ShaftColor",new Color(1f,.91f,.72f,.075f));
+            renderer.sharedMaterial=material;
+        }
+
+        private static void AddTreeTrunk(Vector3 origin,System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles)
+        {
+            const int sides=6;int start=vertices.Count;
+            for(int i=0;i<sides;i++)
+            {
+                float a=i*Mathf.PI*2f/sides;float x=Mathf.Cos(a),z=Mathf.Sin(a);
+                vertices.Add(origin+new Vector3(x*.17f,0,z*.17f));
+                vertices.Add(origin+new Vector3(x*.105f,3.6f,z*.105f));
+            }
+            for(int i=0;i<sides;i++)
+            {
+                int next=(i+1)%sides,b=start+i*2,t=b+1,bn=start+next*2,tn=bn+1;
+                triangles.Add(b);triangles.Add(t);triangles.Add(bn);
+                triangles.Add(bn);triangles.Add(t);triangles.Add(tn);
+            }
+        }
+
+        private static void AddTreeCanopy(Vector3 origin,System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles)
+        {
+            const int sides=8;int start=vertices.Count;
+            float radius=2.25f;
+            for(int i=0;i<sides;i++)
+            {
+                float a=i*Mathf.PI*2f/sides;
+                vertices.Add(origin+new Vector3(Mathf.Cos(a)*radius,3.2f,Mathf.Sin(a)*radius));
+            }
+            int apex=vertices.Count;vertices.Add(origin+Vector3.up*8.2f);
+            for(int i=0;i<sides;i++)
+            {
+                int next=(i+1)%sides;
+                triangles.Add(start+i);triangles.Add(start+next);triangles.Add(apex);
+            }
+        }
+
+        private static int[] Triangulate(Vector3[] p)
+        {
+            var remaining=new System.Collections.Generic.List<int>();
+            for(int i=0;i<p.Length;i++)remaining.Add(i);
+            float area=0;
+            for(int i=0;i<p.Length;i++){Vector3 a=p[i],b=p[(i+1)%p.Length];area+=a.x*b.z-b.x*a.z;}
+            float orientation=Mathf.Sign(area);
+            var result=new System.Collections.Generic.List<int>();
+            int guard=0;
+            while(remaining.Count>3 && guard++<p.Length*p.Length)
+            {
+                bool clipped=false;
+                for(int i=0;i<remaining.Count;i++)
+                {
+                    int ia=remaining[(i+remaining.Count-1)%remaining.Count],ib=remaining[i],ic=remaining[(i+1)%remaining.Count];
+                    Vector3 a=p[ia],b=p[ib],c=p[ic];
+                    float cross=(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+                    if(orientation*cross<=.001f)continue;
+                    bool contains=false;
+                    for(int k=0;k<remaining.Count;k++)
+                    {
+                        int test=remaining[k];if(test==ia||test==ib||test==ic)continue;
+                        if(PointInTriangleXZ(p[test],a,b,c)){contains=true;break;}
+                    }
+                    if(contains)continue;
+                    AddUpwardTriangle(result,p,ia,ib,ic);
+                    remaining.RemoveAt(i);clipped=true;break;
+                }
+                if(!clipped)break;
+            }
+            if(remaining.Count==3)AddUpwardTriangle(result,p,remaining[0],remaining[1],remaining[2]);
+            if(result.Count<3)
+            {
+                result.Clear();
+                for(int i=1;i<p.Length-1;i++)AddUpwardTriangle(result,p,0,i,i+1);
+            }
+            return result.ToArray();
+        }
+
+        private static bool PointInTriangleXZ(Vector3 p,Vector3 a,Vector3 b,Vector3 c)
+        {
+            float d1=Sign2D(p,a,b),d2=Sign2D(p,b,c),d3=Sign2D(p,c,a);
+            bool neg=d1<0||d2<0||d3<0, pos=d1>0||d2>0||d3>0;
+            return !(neg&&pos);
+        }
+        private static float Sign2D(Vector3 p1,Vector3 p2,Vector3 p3)
+            =>(p1.x-p3.x)*(p2.z-p3.z)-(p2.x-p3.x)*(p1.z-p3.z);
+        private static void AddUpwardTriangle(System.Collections.Generic.List<int> indices,Vector3[] p,int a,int b,int c)
+        {
+            if(Vector3.Cross(p[b]-p[a],p[c]-p[a]).y<0){int t=b;b=c;c=t;}
+            indices.Add(a);indices.Add(b);indices.Add(c);
+        }
+
+        private Vector3[] Positions(Feature f)=>Positions(f.geometry);
+
+        private Vector3[] Positions(Point[] source)
+        {
+            if(source==null)return new Vector3[0];
+            var result=new Vector3[source.Length];
             for(int i=0;i<result.Length;i++)
             {
-                Point q=f.geometry[i];
+                Point q=source[i];
                 double lon=q.lon,lat=q.lat;
                 if(q.coordinates!=null && q.coordinates.Length>=2){lon=q.coordinates[0];lat=q.coordinates[1];}
                 var projected=ProjectUtm43(lon,lat);
