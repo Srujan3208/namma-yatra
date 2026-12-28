@@ -29,7 +29,7 @@ The Copernicus DEM is a DSM, not a bare-earth survey. It cannot establish road-s
 - Tools/validate_phase2_assets.py validates geospatial data, binary heightmap, HDRI/shader assets and C# syntax.
 - .github/workflows/phase2-static-validation.yml runs on pushes and pull requests.
 - Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs is the Play Mode runtime smoke test.
-- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 via GameCI and requires a repository UNITY_LICENSE secret.
+- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 via GameCI.\n- .github/workflows/webgl-build-validation.yml builds the WebGL player.\n- GameCI requires either UNITY_LICENSE (.ulf) or UNITY_EMAIL + UNITY_PASSWORD (and UNITY_SERIAL for Pro) repository secrets.
 
 ## Open the prototype
 1. Open in Unity Hub using Unity 6000.6.12f1 with WebGL Build Support installed.
