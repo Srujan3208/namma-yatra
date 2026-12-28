@@ -209,6 +209,9 @@ namespace NammaYatra.Prototype
             vehicle = root.AddComponent<RickshawVehicleController>();
             vehicle.Configure(front, left, right, frontVisual, leftVisual, rightVisual, handlebar);
 
+            // Detailed mechanical/trim assemblies are parented to the animated wheel and chassis transforms.
+            RickshawVisualDetailBuilder.Build(root.transform, frontVisual, leftVisual, rightVisual);
+
             var lamps = new Light[2];
             for (int i = 0; i < 2; i++)
             {
