@@ -41,6 +41,11 @@ namespace NammaYatra.Environment
             // Wait briefly for the terrain loader; geometry remains tied to georeferenced OSM points.
             float wait=5f;
             while(!Terrain.activeTerrain && wait>0f) { wait-=Time.unscaledDeltaTime; yield return null; }
+            if(!Terrain.activeTerrain)
+            {
+                Debug.LogError("[Namma Yatra OSM] Terrain did not load; skipping roadside placement rather than inventing elevations.");
+                Destroy(gameObject);yield break;
+            }
             root=new GameObject("OSM source-tagged roadside features").transform;
             root.SetParent(transform,false);
             steel=MakeMaterial(new Color(.34f,.38f,.40f),.72f);
