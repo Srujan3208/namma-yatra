@@ -39,5 +39,20 @@ The runtime creates a short curved test road and basic geometric rickshaw so con
 8. Repeat driving controls using simultaneous touch presses on a touch device or browser emulator.
 9. Check Console for missing references, missing fonts, wheel setup or physics errors.
 
+## Test execution record
+
+| Test | Status | Evidence required |
+|---|---|---|
+| Repository/source structure and startup wiring | Static inspection only | Source checks; not a Unity compile |
+| Unity Editor compilation | NOT RUN | Unity 6000.6.12f1 Console with zero compile errors |
+| Vehicle settles on the road | NOT RUN | Play Mode observation; no falling, bouncing or sinking |
+| Forward/reverse and direction-change braking | NOT RUN | Play Mode observation and speed HUD |
+| Steering left/right and return-to-centre | NOT RUN | Play Mode observation |
+| Service brake and handbrake | NOT RUN | Play Mode observation |
+| Horn press/release | NOT RUN | Audible Play Mode check |
+| Headlights, camera, reset and pause/resume | NOT RUN | Play Mode observation |
+| Simultaneous multi-touch controls | NOT RUN | Touch device or browser device emulation |
+| WebGL build and browser test | NOT RUN | Successful WebGL build and browser session |
+
 ## Verification boundary
-Static source and repository wiring can be inspected here. A real Unity Play Mode physics test and WebGL browser test require the Unity Editor/WebGL toolchain; do not mark those tests passed until run there.
+The code-level fixes above are committed only after static source inspection. This environment does not contain the Unity Editor or Unity WebGL build toolchain, so it cannot honestly report an Editor compile or physics test as passed. Do not mark those tests passed until run in Unity 6000.6.12f1.
