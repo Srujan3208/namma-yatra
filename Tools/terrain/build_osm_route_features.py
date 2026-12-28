@@ -51,7 +51,7 @@ def main():
       way["natural"~"^(wood|water)$"]{bbox}; way["landuse"="forest"]{bbox};
       way["waterway"="riverbank"]{bbox};
       node["traffic_sign"]{bbox};
-      node["highway"~"^(stop|give_way|traffic_signals|crossing)$"]{bbox};
+      node["highway"~"^(stop|give_way|traffic_signals|crossing)$"]{bbox}; node["traffic_sign"]{bbox}; node["traffic_sign:forward"]{bbox};
       node["tourism"]{bbox}; node["historic"]{bbox};
       node["amenity"="place_of_worship"]{bbox};
     );out body geom;"""
@@ -123,7 +123,7 @@ def main():
             "shoulderWidthM":parse_width({"width":tags.get("shoulder:width:both",tags.get("shoulder:width",""))}),
             "bridge":tags.get("bridge",""),"barrier":tags.get("barrier",""),
             "waterway":tags.get("waterway",""),"manMade":tags.get("man_made",""),
-            "trafficSign":tags.get("traffic_sign",""),"height":tags.get("height",""),"tags":tags
+            "trafficSign":tags.get("traffic_sign") or tags.get("traffic_sign:forward",""),"height":tags.get("height",""),"tags":tags
         })
     result={"source":"OpenStreetMap via Overpass API","retrievedUtc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
       "license":"OpenStreetMap contributors, ODbL 1.0","bbox":[west,south,east,north],
