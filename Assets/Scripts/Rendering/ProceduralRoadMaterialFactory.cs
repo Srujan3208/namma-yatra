@@ -38,7 +38,7 @@ namespace NammaYatra.Rendering
                 basePixels[y * resolution + x] = new Color(tone + speckle, tone + speckle, tone * 1.025f + speckle, 1f);
                 float rough = Mathf.Clamp01(.78f + (grain - .5f) * .14f + (broad - .5f) * .08f);
                 float smoothness = 1f - rough;
-                roughPixels[y * resolution + x] = new Color(smoothness, smoothness, smoothness, smoothness);
+                roughPixels[y * resolution + x] = new Color(.04f, .04f, .04f, smoothness);
                 float ao = Mathf.Clamp01(.84f + (broad - .5f) * .12f + (fine - .5f) * .05f);
                 aoPixels[y * resolution + x] = new Color(ao, ao, ao, 1f);
             }
