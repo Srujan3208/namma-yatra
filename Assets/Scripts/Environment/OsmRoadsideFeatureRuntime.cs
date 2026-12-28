@@ -129,10 +129,24 @@ namespace NammaYatra.Environment
 
         private void BuildDrain(Feature f)
         {
-            Vector3[] p=Positions(f); if(p.Length<2) return;
+            Vector3[] p=Positions(f);
+            if(f.osmId.StartsWith("photo/",StringComparison.Ordinal))
+                p=BuildPhotoEvidenceSegment(p,2.2f,true);
+            if(p.Length<2)return;
             float width=f.widthM>0?Mathf.Clamp(f.widthM,.2f,3f):.45f;
             for(int i=0;i<p.Length-1;i++)
-                AddBeam("OSM drainage "+f.osmId,p[i]-Vector3.up*.08f,p[i+1]-Vector3.up*.08f,width,drain,.12f);
+            {
+                Vector3 forward=(p[i+1]-p[i]).normalized;
+                Vector3 side=Vector3.Cross(Vector3.up,forward).normalized;
+                // Concrete U-channel: recessed base and two low side lips.
+                AddBeam("OSM/inferred drainage channel base "+f.osmId,
+                    p[i]-Vector3.up*.045f,p[i+1]-Vector3.up*.045f,width,drain,.09f);
+                float offset=width*.5f-.03f;
+                AddBeam("OSM/inferred drainage channel left lip "+f.osmId,
+                    p[i]-side*offset+Vector3.up*.02f,p[i+1]-side*offset+Vector3.up*.02f,.06f,concrete,.18f);
+                AddBeam("OSM/inferred drainage channel right lip "+f.osmId,
+                    p[i]+side*offset+Vector3.up*.02f,p[i+1]+side*offset+Vector3.up*.02f,.06f,concrete,.18f);
+            }
         }
 
         private void BuildBridge(Feature f)
