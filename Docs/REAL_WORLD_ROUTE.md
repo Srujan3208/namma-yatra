@@ -28,16 +28,16 @@ A further road-trip account describes a direct, narrow, winding Agumbe–Sringer
 - https://www.team-bhp.com/forum/route-travel-queries/29949-bangalore-goa-route-queries-36.html
 - https://www.team-bhp.com/forum/route-travel-queries/91125-art-travelling-between-bangalore-mangalore-udupi-156.html
 
-The temple's mapped location is approximately 13.41611, 75.25134 (WGS84; verify against the current OSM feature before using as a game landmark):
+The temple's mapped location is approximately 13.41614, 75.25138 (WGS84). The imported route endpoint is snapped to the nearby road on Bharati Street, not the temple building centre:
 - https://www.openstreetmap.org/way/148050009
 
 ## Reconstruction rules — non-negotiable
 
 - Do not draw a generic spline and claim it is the real route.
-- Import the actual OSM road centerline geometry for the complete connected road corridor. Preserve road curvature, switchbacks, junctions and settlement order.
+- The initial OSM-derived routed centreline is imported at `Assets/Resources/RouteData/someshwara_agumbe_sringeri.json` and loaded by the runtime road builder. Preserve its curvature and junction order; validate it against independent road-level references before calling it final.
 - Verify the Someshwara–Agumbe Ghat section against the full-drive video; do not simplify the hairpins into a few broad curves.
 - Verify the Agumbe–Sringeri connection against current OSM geometry and additional road-level references. Some consumer maps may omit or misroute this narrow direct road.
-- Use elevation/DEM data to reconstruct the longitudinal grade and surrounding terrain. Road centerline alone does not provide accurate slope or crossfall.
+- An initial SRTM90m elevation profile is imported and interpolated along the road. Replace or refine it with a higher-resolution DEM for terrain mesh, longitudinal grade, road crossfall and cut/fill reconstruction. Road centreline alone does not provide accurate terrain.
 - Use orthophotos/satellite imagery and ground-level references to place streams, bridges, forest edges, buildings, fields and roadside landmarks.
 - The temple complex, town approach and Tunga river setting should be placed from georeferenced source data, not guessed.
 - Keep an explicit provenance field for every imported dataset: source, retrieval date, licence, coordinate reference system and processing steps.
