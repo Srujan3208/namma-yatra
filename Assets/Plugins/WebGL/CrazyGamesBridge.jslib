@@ -4,6 +4,7 @@ mergeInto(LibraryManager.library, {
     if (window.__nammaCrazySdkPromise) return;
     window.__nammaCrazySdkState = 0;
     window.__nammaCrazyAdState = 0;
+    window.__nammaCrazyMuted = false;
     window.__nammaCrazySdkPromise = new Promise(function (resolve, reject) {
       if (window.CrazyGames && window.CrazyGames.SDK) { resolve(); return; }
       var script = document.createElement("script");
@@ -16,6 +17,12 @@ mergeInto(LibraryManager.library, {
       return window.CrazyGames.SDK.init();
     }).then(function () {
       window.__nammaCrazySdkState = 1;
+      var game = window.CrazyGames.SDK.game;
+      var applySettings = function (settings) {
+        window.__nammaCrazyMuted = !!(settings && settings.muteAudio);
+      };
+      applySettings(game.settings);
+      if (game.addSettingsChangeListener) game.addSettingsChangeListener(applySettings);
     }).catch(function (error) {
       console.warn("[Namma Yatra] CrazyGames SDK unavailable:", error);
       window.__nammaCrazySdkState = -1;
@@ -24,6 +31,10 @@ mergeInto(LibraryManager.library, {
 
   CG_GetSdkState: function () {
     return window.__nammaCrazySdkState || 0;
+  },
+
+  CG_GetMuted: function () {
+    return window.__nammaCrazyMuted ? 1 : 0;
   },
 
   CG_GetAdState: function () {

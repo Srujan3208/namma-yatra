@@ -18,6 +18,7 @@ namespace NammaYatra.Platform
         [DllImport("__Internal")] private static extern void CG_Initialize();
         [DllImport("__Internal")] private static extern int CG_GetSdkState();
         [DllImport("__Internal")] private static extern int CG_GetAdState();
+        [DllImport("__Internal")] private static extern int CG_GetMuted();
         [DllImport("__Internal")] private static extern void CG_GameplayStart();
         [DllImport("__Internal")] private static extern void CG_GameplayStop();
         [DllImport("__Internal")] private static extern void CG_RequestAd(string type);
@@ -28,6 +29,7 @@ namespace NammaYatra.Platform
         private bool adInProgress;
         private bool gameplayActive;
         private bool gameplayReported;
+        private bool sdkMuted;
         private float previousTimeScale = 1f;
         private bool previousAudioPause;
 
@@ -69,6 +71,13 @@ namespace NammaYatra.Platform
                     else onSdkUnavailable?.Invoke();
                     Debug.Log("[Namma Yatra] CrazyGames SDK status: " + (sdkReady ? "ready" : "unavailable"));
                 }
+            }
+
+            bool muted = CG_GetMuted() != 0;
+            if (muted != sdkMuted)
+            {
+                sdkMuted = muted;
+                AudioListener.volume = sdkMuted ? 0f : 1f;
             }
 
             int adState = CG_GetAdState();
@@ -157,7 +166,9 @@ namespace NammaYatra.Platform
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            gameplayActive = false;
             RestoreAfterAd();
+            if (sdkMuted) AudioListener.volume = 1f;
         }
     }
 }
