@@ -165,8 +165,8 @@ namespace NammaYatra.Platform
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             gameplayActive = false;
+            if (Instance == this) Instance = null;
             RestoreAfterAd();
             if (sdkMuted) AudioListener.volume = 1f;
         }

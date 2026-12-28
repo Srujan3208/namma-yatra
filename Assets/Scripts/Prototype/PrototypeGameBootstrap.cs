@@ -278,7 +278,9 @@ namespace NammaYatra.Prototype
             Vector2 size, Vector2 anchorMin, Vector2 anchorMax, UnityEngine.Events.UnityAction action)
         {
             GameObject go = CreateButtonBase(parent, label, anchoredPosition, size, anchorMin, anchorMax);
-            go.AddComponent<Button>().onClick.AddListener(action);
+            Button button = go.AddComponent<Button>();
+            button.targetGraphic = go.GetComponent<Image>();
+            button.onClick.AddListener(action);
         }
 
         private GameObject CreateButtonBase(Transform parent, string label, Vector2 position,
@@ -359,12 +361,15 @@ namespace NammaYatra.Prototype
             bool uiReady = !createTouchHud || FindFirstObjectByType<EventSystem>() != null;
             int touchControls = FindObjectsByType<DriveTouchButton>(FindObjectsSortMode.None).Length;
             bool controlsReady = !createTouchHud || touchControls == 7;
+            int actionButtons = FindObjectsByType<Button>(FindObjectsSortMode.None).Length;
+            bool actionsReady = !createTouchHud || actionButtons == 5;
             Debug.Log("[Namma Yatra QA] Vehicle wheel rig: " + (vehicleReady ? "PASS" : "FAIL"));
             Debug.Log("[Namma Yatra QA] Input adapter: " + (inputReady ? "PASS" : "FAIL"));
             Debug.Log("[Namma Yatra QA] Chase/cockpit camera: " + (cameraReady ? "PASS" : "FAIL"));
             Debug.Log("[Namma Yatra QA] Touch HUD EventSystem: " + (uiReady ? "PASS" : "FAIL"));
             Debug.Log("[Namma Yatra QA] Seven held controls: " + (controlsReady ? "PASS" : "FAIL"));
-            if (!vehicleReady || !inputReady || !cameraReady || !uiReady || !controlsReady)
+            Debug.Log("[Namma Yatra QA] Five action buttons: " + (actionsReady ? "PASS" : "FAIL"));
+            if (!vehicleReady || !inputReady || !cameraReady || !uiReady || !controlsReady || !actionsReady)
                 Debug.LogError("[Namma Yatra QA] Prototype wiring check failed.");
             else
                 Debug.Log("[Namma Yatra QA] Wiring checks passed; real physics behavior still needs Play Mode testing.");
