@@ -42,7 +42,7 @@ namespace NammaYatra.Prototype
         private void BuildVehicle()
         {
             var root = new GameObject("Indian Auto Rickshaw - physics prototype");
-            root.transform.position = new Vector3(0f, 1.2f, 3f);
+            root.transform.position = new Vector3(0f, .05f, 3f);
             resetPoint = new GameObject("Vehicle reset point").transform;
             resetPoint.position = root.transform.position;
             resetPoint.rotation = root.transform.rotation;
@@ -103,6 +103,7 @@ namespace NammaYatra.Prototype
             var horn = hornObject.AddComponent<AudioSource>();
             horn.playOnAwake = false;
             horn.loop = true;
+            horn.clip = CreateHornClip();
             vehicle.ConfigureEffects(lamps, horn);
 
             input = root.AddComponent<RickshawInput>();
@@ -208,6 +209,7 @@ namespace NammaYatra.Prototype
                 new Vector2(.5f, 1f), new Vector2(.5f, 1f), () => input.ResetVehicle(resetPoint));
             CreateActionButton(canvas.transform, "PAUSE", new Vector2(-22f, -22f), new Vector2(105f, 48f),
                 new Vector2(1f, 1f), new Vector2(1f, 1f), TogglePause);
+            BuildPausePanel(canvas.transform);
         }
 
         private void Update()
@@ -224,6 +226,7 @@ namespace NammaYatra.Prototype
             paused = !paused;
             if (input) input.SetPaused(paused);
             if (pausePanel) pausePanel.SetActive(paused);
+            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(!paused);
         }
 
         private void CreateHeldButton(Transform parent, string label, Vector2 anchoredPosition,
@@ -253,7 +256,7 @@ namespace NammaYatra.Prototype
             rect.sizeDelta = size;
             go.GetComponent<Image>().color = new Color(.035f, .09f, .13f, .78f);
             CreateText(go.transform, "Label", label, 17, TextAnchor.MiddleCenter,
-                Vector2.zero, size, Vector2.zero, Vector2.one);
+                Vector2.zero, Vector2.zero, Vector2.zero, Vector2.one);
             return go;
         }
 
@@ -309,10 +312,51 @@ namespace NammaYatra.Prototype
             return new Material(shader) { color = color };
         }
 
+        private void BuildPausePanel(Transform parent)
+        {
+            pausePanel = new GameObject("Pause overlay", typeof(RectTransform), typeof(Image));
+            pausePanel.transform.SetParent(parent, false);
+            RectTransform rect = (RectTransform)pausePanel.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            pausePanel.GetComponent<Image>().color = new Color(.015f, .035f, .05f, .88f);
+            CreateText(pausePanel.transform, "Paused title", "PAUSED", 42, TextAnchor.MiddleCenter,
+                new Vector2(0f, 70f), new Vector2(0f, 80f), new Vector2(0f, .5f), Vector2.one);
+            CreateActionButton(pausePanel.transform, "RESUME", new Vector2(0f, -35f),
+                new Vector2(220f, 64f), new Vector2(.5f, .5f), new Vector2(.5f, .5f), TogglePause);
+            pausePanel.SetActive(false);
+        }
+
+        private static AudioClip CreateHornClip()
+        {
+            const int sampleRate = 44100;
+            const float duration = .8f;
+            int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+            float[] samples = new float[sampleCount];
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float time = i / (float)sampleRate;
+                float fade = Mathf.Min(1f, Mathf.Min(time / .025f, (duration - time) / .025f));
+                samples[i] = .22f * fade *
+                    (Mathf.Sin(2f * Mathf.PI * 440f * time) + Mathf.Sin(2f * Mathf.PI * 550f * time)) * .5f;
+            }
+            AudioClip clip = AudioClip.Create("Prototype rickshaw horn tone", sampleCount, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
         private void BuildPlatformBridge()
         {
-            if (!FindFirstObjectByType<CrazyGamesPlatform>())
+            if (!CrazyGamesPlatform.Instance)
                 new GameObject("CrazyGames Platform").AddComponent<CrazyGamesPlatform>();
+            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(true);
+        }
+
+        private void OnDestroy()
+        {
+            if (paused) Time.timeScale = 1f;
         }
     }
 }
