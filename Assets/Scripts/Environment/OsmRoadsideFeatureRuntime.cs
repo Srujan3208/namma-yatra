@@ -168,7 +168,8 @@ namespace NammaYatra.Environment
             go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
             Material barkMat=MakeMaterial(new Color(.20f,.12f,.07f),.12f);
-            Shader foliage=Shader.Find("NammaYatra/FoliageTransmission");
+            Shader foliage=Resources.Load<Shader>("Shaders/FoliageTransmission");
+            if(!foliage)foliage=Shader.Find("NammaYatra/FoliageTransmission");
             Material leafMat=foliage?new Material(foliage):MakeMaterial(new Color(.12f,.27f,.10f),.18f);
             leafMat.SetColor("_Color",new Color(.17f,.32f,.13f,1));
             if(leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.45f,.62f,.26f,1));
@@ -194,7 +195,8 @@ namespace NammaYatra.Environment
             var go=new GameObject("OSM mapped water surface "+f.osmId);
             go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
-            Shader water=Shader.Find("NammaYatra/PlanarWater");
+            Shader water=Resources.Load<Shader>("Shaders/PlanarWater");
+            if(!water)water=Shader.Find("NammaYatra/PlanarWater");
             if(!water)return;
             var material=new Material(water);
             material.SetColor("_WaterColor",new Color(.07f,.19f,.21f,.72f));
@@ -205,7 +207,8 @@ namespace NammaYatra.Environment
 
         private void BuildLightShaft(Vector3 position)
         {
-            Shader shader=Shader.Find("NammaYatra/LightShaftVolume");
+            Shader shader=Resources.Load<Shader>("Shaders/LightShaftVolume");
+            if(!shader)shader=Shader.Find("NammaYatra/LightShaftVolume");
             if(!shader || !shader.isSupported)return;
             const int sides=10;
             var vertices=new Vector3[sides*2];
