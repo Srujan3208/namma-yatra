@@ -37,10 +37,10 @@ jobs:
           from pathlib import Path
           p=Path("Assets/Resources/RouteData")
           m=json.loads((p/"copernicus_route_terrain.json").read_text())
-          h=p/"copernicus_route_terrain_513.bytes"
+          h=p/"copernicus_route_terrain_1025.bytes"
           osm=json.loads((p/"route_osm_features.json").read_text())
-          assert m["width"]==m["height"]==513
-          assert h.stat().st_size==513*513*2
+          assert m["width"]==m["height"]==1025
+          assert h.stat().st_size==1025*1025*2
           assert m["max_elevation_m"]>m["min_elevation_m"]
           assert osm["license"].startswith("OpenStreetMap")
           assert osm["featureCount"]==len(osm["features"])
@@ -50,7 +50,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Resources/RouteData/copernicus_route_terrain_513.bytes Assets/Resources/RouteData/copernicus_route_terrain.json Assets/Resources/RouteData/route_osm_features.json
+          git add Assets/Resources/RouteData/copernicus_route_terrain_1025.bytes Assets/Resources/RouteData/copernicus_route_terrain.json Assets/Resources/RouteData/route_osm_features.json
           if ! git diff --cached --quiet; then
             git commit -m "Add Copernicus terrain and OSM roadside data"
             git push origin "HEAD:${{ github.ref_name }}"

@@ -6,190 +6,241 @@ using NammaYatra.Rendering;
 
 namespace NammaYatra.Route
 {
-    /// <summary>Builds a metric road ribbon from WGS84 GeoJSON coordinates with optional elevation.</summary>
-    [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+    [RequireComponent(typeof(MeshFilter),typeof(MeshRenderer))]
     public sealed class GeoJsonRoadBuilder : MonoBehaviour
     {
         [SerializeField] private TextAsset geoJson;
-        [SerializeField] private double originLongitude;
-        [SerializeField] private double originLatitude;
-        [SerializeField, Min(2f)] private float roadWidthMetres = 4.2f;
-        [SerializeField] private bool addMeshCollider = true;
-        [SerializeField] private float verticalOffset = .03f;
+        [SerializeField] private double originLongitude,originLatitude;
+        [SerializeField,Min(2f)] private float roadWidthMetres=4.2f;
+        [SerializeField] private bool addMeshCollider=true;
+        [SerializeField] private float verticalOffset=.03f;
         [SerializeField] private Material roadMaterial;
-
         public bool IsBuilt { get; private set; }
         public Vector3 RouteStartPosition { get; private set; }
         public Vector3 RouteStartForward { get; private set; }
 
-        public void Configure(TextAsset source, double longitude, double latitude, float widthMetres)
+        [Serializable] private sealed class OSMRoot { public OSMFeature[] features; }
+        [Serializable] private sealed class OSMFeature
         {
-            geoJson = source;
-            originLongitude = longitude;
-            originLatitude = latitude;
-            roadWidthMetres = Mathf.Max(2f, widthMetres);
+            public string kind;
+            public float widthM,shoulderWidthM;
+            public GeoPoint[] geometry;
+        }
+        [Serializable] private sealed class GeoPoint { public double lon,lat; }
+        private struct WidthSegment { public Vector3 a,b; public float width,shoulder; }
+
+        public void Configure(TextAsset source,double longitude,double latitude,float widthMetres)
+        {
+            geoJson=source; originLongitude=longitude; originLatitude=latitude;
+            roadWidthMetres=Mathf.Max(2f,widthMetres);
         }
 
         [ContextMenu("Build road from GeoJSON")]
         public void Build()
         {
-            IsBuilt = false;
-            if (!geoJson) { Debug.LogError("Assign a GeoJSON TextAsset first.", this); return; }
-            List<Vector3> points = ReadPoints(geoJson.text);
-            if (points.Count < 2)
-            {
-                Debug.LogError("Expected GeoJSON LineString features with at least two coordinates.", this);
-                return;
-            }
+            IsBuilt=false;
+            if(!geoJson){Debug.LogError("Assign a GeoJSON TextAsset first.",this);return;}
+            List<Vector3> points=ReadPoints(geoJson.text);
+            if(points.Count<2){Debug.LogError("Expected GeoJSON LineString features with at least two coordinates.",this);return;}
+            RouteStartPosition=points[0];
+            Vector3 direction=Vector3.ProjectOnPlane(points[1]-points[0],Vector3.up);
+            RouteStartForward=direction.sqrMagnitude>.0001f?direction.normalized:Vector3.forward;
 
-            RouteStartPosition = points[0];
-            Vector3 direction = Vector3.ProjectOnPlane(points[1] - points[0], Vector3.up);
-            RouteStartForward = direction.sqrMagnitude > .0001f ? direction.normalized : Vector3.forward;
-            Mesh mesh = CreateRibbon(points, roadWidthMetres);
-            mesh.name = "OSM Someshwara–Agumbe–Sringeri road mesh";
-            GetComponent<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
-            if (roadMaterial) meshRenderer.sharedMaterial = roadMaterial;
-            else if (!meshRenderer.sharedMaterial) meshRenderer.sharedMaterial = ProceduralRoadMaterialFactory.Create();
-
-            if (addMeshCollider)
+            float[] widths,shoulders;
+            int measuredWidths,measuredShoulders;
+            BuildWidthProfiles(points,out widths,out shoulders,out measuredWidths,out measuredShoulders);
+            Mesh mesh=CreateRibbon(points,widths);
+            mesh.name="OSM Someshwara–Agumbe–Sringeri variable-width road mesh";
+            GetComponent<MeshFilter>().sharedMesh=mesh;
+            MeshRenderer mr=GetComponent<MeshRenderer>();
+            if(roadMaterial)mr.sharedMaterial=roadMaterial;
+            else if(!mr.sharedMaterial)mr.sharedMaterial=ProceduralRoadMaterialFactory.Create();
+            BuildShoulders(points,widths,shoulders);
+            if(addMeshCollider)
             {
-                MeshCollider collider = GetComponent<MeshCollider>();
-                if (!collider) collider = gameObject.AddComponent<MeshCollider>();
-                collider.sharedMesh = null;
-                collider.sharedMesh = mesh;
+                MeshCollider collider=GetComponent<MeshCollider>();
+                if(!collider)collider=gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh=null;collider.sharedMesh=mesh;
             }
-            IsBuilt = true;
-            Debug.Log($"[Namma Yatra Route] Built OSM-derived road ribbon: {points.Count} vertices, provisional width {roadWidthMetres:F1}m. Elevation is SRTM90m interpolated, not survey-grade.", this);
+            IsBuilt=true;
+            Debug.Log($"[Namma Yatra Route] Built {points.Count} road vertices; OSM numeric widths: {measuredWidths}, numeric shoulder widths: {measuredShoulders}; fallback width {roadWidthMetres:F1}m.",this);
+        }
+
+        private void BuildWidthProfiles(List<Vector3> points,out float[] widths,out float[] shoulders,out int widthCount,out int shoulderCount)
+        {
+            widths=new float[points.Count];shoulders=new float[points.Count];
+            for(int i=0;i<widths.Length;i++)widths[i]=roadWidthMetres;
+            widthCount=0;shoulderCount=0;
+            TextAsset asset=Resources.Load<TextAsset>("RouteData/route_osm_features");
+            if(!asset)return;
+            OSMRoot root;
+            try{root=JsonUtility.FromJson<OSMRoot>(asset.text);}catch(Exception e){Debug.LogWarning("[Namma Yatra Route] OSM width profile parse failed: "+e.Message);return;}
+            if(root==null||root.features==null)return;
+            var segments=new List<WidthSegment>();
+            foreach(OSMFeature feature in root.features)
+            {
+                if(feature.kind!="road"||feature.widthM<2f||feature.widthM>20f||feature.geometry==null||feature.geometry.Length<2)continue;
+                for(int j=0;j<feature.geometry.Length-1;j++)
+                {
+                    Vector3 a=ToLocalPosition(feature.geometry[j].lon,feature.geometry[j].lat,0);
+                    Vector3 b=ToLocalPosition(feature.geometry[j+1].lon,feature.geometry[j+1].lat,0);
+                    segments.Add(new WidthSegment{a=a,b=b,width=feature.widthM,shoulder=feature.shoulderWidthM>0?Mathf.Clamp(feature.shoulderWidthM,0,3):0});
+                }
+            }
+            if(segments.Count==0)return;
+            for(int i=0;i<points.Count;i++)
+            {
+                float best=10f;WidthSegment selected=default;
+                for(int j=0;j<segments.Count;j++)
+                {
+                    float d=DistanceToSegmentXZ(points[i],segments[j].a,segments[j].b);
+                    if(d<best){best=d;selected=segments[j];}
+                }
+                if(best<10f)
+                {
+                    widths[i]=selected.width;widthCount++;
+                    if(selected.shoulder>0){shoulders[i]=selected.shoulder;shoulderCount++;}
+                }
+            }
+        }
+
+        private void BuildShoulders(List<Vector3> points,float[] widths,float[] shoulders)
+        {
+            bool any=false;for(int i=0;i<shoulders.Length;i++)if(shoulders[i]>.02f){any=true;break;}
+            if(!any)return;
+            Mesh mesh=CreateShoulderRibbon(points,widths,shoulders);
+            var go=new GameObject("OSM tagged measured shoulder strips");
+            go.transform.SetParent(transform,false);
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=go.AddComponent<MeshRenderer>();
+            Shader shader=Shader.Find("Standard");
+            var material=new Material(shader){color=new Color(.20f,.19f,.16f)};
+            material.SetFloat("_Glossiness",.12f);
+            renderer.sharedMaterial=material;
         }
 
         private List<Vector3> ReadPoints(string json)
         {
-            var result = new List<Vector3>();
-            int searchFrom = 0;
-            while (searchFrom < json.Length)
+            var result=new List<Vector3>();int searchFrom=0;
+            while(searchFrom<json.Length)
             {
-                int key = json.IndexOf("\"coordinates\"", searchFrom, StringComparison.Ordinal);
-                if (key < 0) break;
-                int typeKey = json.LastIndexOf("\"type\"", key, StringComparison.Ordinal);
-                if (typeKey >= 0)
+                int key=json.IndexOf("\"coordinates\"",searchFrom,StringComparison.Ordinal);
+                if(key<0)break;
+                int typeKey=json.LastIndexOf("\"type\"",key,StringComparison.Ordinal);
+                if(typeKey>=0)
                 {
-                    int colon = json.IndexOf(':', typeKey);
-                    int firstQuote = colon >= 0 ? json.IndexOf('"', colon + 1) : -1;
-                    int secondQuote = firstQuote >= 0 ? json.IndexOf('"', firstQuote + 1) : -1;
-                    if (secondQuote > firstQuote)
+                    int colon=json.IndexOf(':',typeKey);
+                    int q1=colon>=0?json.IndexOf('"',colon+1):-1;
+                    int q2=q1>=0?json.IndexOf('"',q1+1):-1;
+                    if(q2>q1)
                     {
-                        string geometryType = json.Substring(firstQuote + 1, secondQuote - firstQuote - 1);
-                        if (geometryType != "LineString" && geometryType != "MultiLineString")
-                        {
-                            searchFrom = key + 13;
-                            continue;
-                        }
+                        string type=json.Substring(q1+1,q2-q1-1);
+                        if(type!="LineString"&&type!="MultiLineString"){searchFrom=key+13;continue;}
                     }
                 }
-                int arrayStart = json.IndexOf('[', key);
-                if (arrayStart < 0) break;
-                int cursor = arrayStart;
-                if (!ParseCoordinateArray(json, ref cursor, result))
-                {
-                    searchFrom = arrayStart + 1;
-                    continue;
-                }
-                searchFrom = cursor;
+                int start=json.IndexOf('[',key);if(start<0)break;
+                int cursor=start;
+                if(!ParseCoordinateArray(json,ref cursor,result)){searchFrom=start+1;continue;}
+                searchFrom=cursor;
             }
-            for (int i = result.Count - 1; i > 0; i--)
-                if ((result[i] - result[i - 1]).sqrMagnitude < .0025f)
-                    result.RemoveAt(i);
+            for(int i=result.Count-1;i>0;i--)if((result[i]-result[i-1]).sqrMagnitude<.0025f)result.RemoveAt(i);
             return result;
         }
 
-        private bool ParseCoordinateArray(string json, ref int index, List<Vector3> output)
+        private bool ParseCoordinateArray(string json,ref int index,List<Vector3> output)
         {
-            SkipWhitespace(json, ref index);
-            if (index >= json.Length || json[index] != '[') return false;
-            index++;
-            SkipWhitespace(json, ref index);
-            if (index < json.Length && json[index] == '[')
+            SkipWhitespace(json,ref index);if(index>=json.Length||json[index]!='[')return false;
+            index++;SkipWhitespace(json,ref index);
+            if(index<json.Length&&json[index]=='[')
             {
-                while (index < json.Length)
+                while(index<json.Length)
                 {
-                    SkipWhitespace(json, ref index);
-                    if (index >= json.Length || json[index] == ']') break;
-                    if (json[index] == ',') { index++; continue; }
-                    if (json[index] == '[') ParseCoordinateArray(json, ref index, output);
-                    else index++;
+                    SkipWhitespace(json,ref index);if(index>=json.Length||json[index]==']')break;
+                    if(json[index]==','){index++;continue;}
+                    if(json[index]=='[')ParseCoordinateArray(json,ref index,output);else index++;
                 }
-                if (index < json.Length && json[index] == ']') index++;
+                if(index<json.Length&&json[index]==']')index++;
                 return true;
             }
-            var values = new List<double>(4);
-            while (index < json.Length)
+            var values=new List<double>(4);
+            while(index<json.Length)
             {
-                SkipWhitespace(json, ref index);
-                if (index >= json.Length || json[index] == ']') break;
-                int numberStart = index;
-                while (index < json.Length && json[index] != ',' && json[index] != ']') index++;
-                string token = json.Substring(numberStart, index - numberStart).Trim();
-                if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-                    values.Add(value);
-                SkipWhitespace(json, ref index);
-                if (index < json.Length && json[index] == ',') index++;
+                SkipWhitespace(json,ref index);if(index>=json.Length||json[index]==']')break;
+                int begin=index;while(index<json.Length&&json[index]!=','&&json[index]!=']')index++;
+                string token=json.Substring(begin,index-begin).Trim();
+                if(double.TryParse(token,NumberStyles.Float,CultureInfo.InvariantCulture,out double v))values.Add(v);
+                SkipWhitespace(json,ref index);if(index<json.Length&&json[index]==',')index++;
             }
-            if (index < json.Length && json[index] == ']') index++;
-            if (values.Count >= 2)
+            if(index<json.Length&&json[index]==']')index++;
+            if(values.Count>=2)
             {
-                double elevation = values.Count >= 3 ? values[2] : 0d;
-                Vector3 point = ToLocalPosition(values[0], values[1], elevation);
-                if (output.Count == 0 || (output[output.Count - 1] - point).sqrMagnitude >= .0025f)
-                    output.Add(point);
+                double elevation=values.Count>=3?values[2]:0;
+                Vector3 p=ToLocalPosition(values[0],values[1],elevation);
+                if(output.Count==0||(output[output.Count-1]-p).sqrMagnitude>=.0025f)output.Add(p);
             }
             return true;
         }
 
-        private static void SkipWhitespace(string value, ref int index)
+        private static void SkipWhitespace(string s,ref int i){while(i<s.Length&&char.IsWhiteSpace(s[i]))i++;}
+
+        private Vector3 ToLocalPosition(double lon,double lat,double elevation)
         {
-            while (index < value.Length && char.IsWhiteSpace(value[index])) index++;
+            double x=(lon-originLongitude)*111320d*Math.Cos(originLatitude*Math.PI/180d);
+            double z=(lat-originLatitude)*110540d;
+            return new Vector3((float)x,(float)elevation+verticalOffset,(float)z);
         }
 
-        private Vector3 ToLocalPosition(double longitude, double latitude, double elevation)
+        private static float DistanceToSegmentXZ(Vector3 p,Vector3 a,Vector3 b)
         {
-            double x = (longitude - originLongitude) * 111320d *
-                Math.Cos(originLatitude * Math.PI / 180d);
-            double z = (latitude - originLatitude) * 110540d;
-            return new Vector3((float)x, (float)elevation + verticalOffset, (float)z);
+            Vector2 pp=new Vector2(p.x,p.z),aa=new Vector2(a.x,a.z),bb=new Vector2(b.x,b.z);
+            Vector2 ab=bb-aa;float t=ab.sqrMagnitude>.0001f?Mathf.Clamp01(Vector2.Dot(pp-aa,ab)/ab.sqrMagnitude):0;
+            return Vector2.Distance(pp,aa+ab*t);
         }
 
-        private static Mesh CreateRibbon(List<Vector3> points, float width)
+        private static Vector3[] Frame(List<Vector3> points,int i,out Vector3 side)
         {
-            int count = points.Count;
-            var vertices = new Vector3[count * 2];
-            var uv = new Vector2[count * 2];
-            var triangles = new int[(count - 1) * 6];
-            float distance = 0f;
-            for (int i = 0; i < count; i++)
+            Vector3 tangent=i==0?points[1]-points[0]:i==points.Count-1?points[i]-points[i-1]:points[i+1]-points[i-1];
+            tangent.y=0;if(tangent.sqrMagnitude<.0001f)tangent=Vector3.forward;
+            side=Vector3.Cross(Vector3.up,tangent.normalized);return new[]{tangent,side};
+        }
+
+        private static Mesh CreateRibbon(List<Vector3> points,float[] widths)
+        {
+            int n=points.Count;var vertices=new Vector3[n*2];var uv=new Vector2[n*2];var triangles=new int[(n-1)*6];float distance=0;
+            for(int i=0;i<n;i++)
             {
-                Vector3 tangent = i == 0 ? points[1] - points[0] :
-                    i == count - 1 ? points[i] - points[i - 1] : points[i + 1] - points[i - 1];
-                tangent.y = 0f;
-                if (tangent.sqrMagnitude < .0001f) tangent = Vector3.forward;
-                Vector3 side = Vector3.Cross(Vector3.up, tangent.normalized) * (width * .5f);
-                vertices[i * 2] = points[i] - side;
-                vertices[i * 2 + 1] = points[i] + side;
-                if (i > 0) distance += Vector3.Distance(points[i - 1], points[i]);
-                uv[i * 2] = new Vector2(0f, distance / 8f);
-                uv[i * 2 + 1] = new Vector2(1f, distance / 8f);
-                if (i < count - 1)
+                Frame(points,i,out Vector3 side);side*=widths[i]*.5f;
+                vertices[i*2]=points[i]-side;vertices[i*2+1]=points[i]+side;
+                if(i>0)distance+=Vector3.Distance(points[i-1],points[i]);
+                uv[i*2]=new Vector2(0,distance/8);uv[i*2+1]=new Vector2(1,distance/8);
+                if(i<n-1){int t=i*6,v=i*2;triangles[t]=v;triangles[t+1]=v+2;triangles[t+2]=v+1;triangles[t+3]=v+1;triangles[t+4]=v+2;triangles[t+5]=v+3;}
+            }
+            var mesh=new Mesh{indexFormat=n*2>65535?UnityEngine.Rendering.IndexFormat.UInt32:UnityEngine.Rendering.IndexFormat.UInt16};
+            mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
+        }
+
+        private static Mesh CreateShoulderRibbon(List<Vector3> points,float[] widths,float[] shoulder)
+        {
+            int n=points.Count;var vertices=new Vector3[n*4];var triangles=new int[(n-1)*12];var uv=new Vector2[n*4];
+            for(int i=0;i<n;i++)
+            {
+                Frame(points,i,out Vector3 side);float half=widths[i]*.5f,extra=shoulder[i];
+                vertices[i*4]=points[i]-side*(half+extra);
+                vertices[i*4+1]=points[i]-side*half;
+                vertices[i*4+2]=points[i]+side*half;
+                vertices[i*4+3]=points[i]+side*(half+extra);
+                uv[i*4]=new Vector2(0,i);uv[i*4+1]=new Vector2(1,i);uv[i*4+2]=new Vector2(0,i);uv[i*4+3]=new Vector2(1,i);
+                if(i<n-1)
                 {
-                    int t = i * 6, v = i * 2;
-                    triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
-                    triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+                    int t=i*12,v=i*4;
+                    triangles[t]=v;triangles[t+1]=v+4;triangles[t+2]=v+1;
+                    triangles[t+3]=v+1;triangles[t+4]=v+4;triangles[t+5]=v+5;
+                    triangles[t+6]=v+2;triangles[t+7]=v+6;triangles[t+8]=v+3;
+                    triangles[t+9]=v+3;triangles[t+10]=v+6;triangles[t+11]=v+7;
                 }
             }
-            var mesh = new Mesh { indexFormat = count * 2 > 65535 ?
-                UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
-            return mesh;
+            var mesh=new Mesh{indexFormat=n*4>65535?UnityEngine.Rendering.IndexFormat.UInt32:UnityEngine.Rendering.IndexFormat.UInt16};
+            mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
     }
 }
