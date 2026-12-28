@@ -1,0 +1,65 @@
+# Real-world route research: Someshwara → Agumbe → Sringeri
+
+## Route identity
+
+**Start:** Someshwara village at the western foothills of Agumbe Ghat, Hebri taluk, Udupi district, Karnataka. This is the Someshwara associated with the Agumbe Ghat approach, not another place with the same name.
+
+**Intermediate point:** Agumbe, Thirthahalli taluk, Shivamogga district.
+
+**Destination:** Sri Sharadamba Temple, Sringeri, Chikkamagaluru district, Karnataka.
+
+## Verified corridor
+
+The route to reconstruct is:
+
+1. Someshwara settlement / western foot of Agumbe Ghat
+2. Agumbe Ghat ascent — the real winding hill road and its sequence of hairpin bends
+3. Agumbe village / ghat summit
+4. Direct Agumbe–Sringeri rural road corridor
+5. Sringeri town and the approach to Sri Sharadamba Temple
+
+A Government of India Lok Sabha answer dated 12 February 2026 identifies the connected state-road corridor as **Kundapura–Koteshwara–Halady–Someshwara–Agumbe–Sringeri**. It also references the Agumbe–Sringeri section and its junctions. This is strong confirmation of the intended corridor:
+- https://sansad.in/getFile/lsapps/loksabhaquestions/annex/187/AU2126_0H3KCV.pdf
+
+A full-route Agumbe Ghat driving video documents the Someshwara-to-Agumbe ascent/descent and describes approximately 14 sharp hairpin bends:
+- https://www.youtube.com/watch?v=0I2dPyd2n_g
+
+A further road-trip account describes a direct, narrow, winding Agumbe–Sringeri connection (rather than forcing the route through Koppa):
+- https://www.team-bhp.com/forum/route-travel-queries/29949-bangalore-goa-route-queries-36.html
+- https://www.team-bhp.com/forum/route-travel-queries/91125-art-travelling-between-bangalore-mangalore-udupi-156.html
+
+The temple's mapped location is approximately 13.41611, 75.25134 (WGS84; verify against the current OSM feature before using as a game landmark):
+- https://www.openstreetmap.org/way/148050009
+
+## Reconstruction rules — non-negotiable
+
+- Do not draw a generic spline and claim it is the real route.
+- Import the actual OSM road centerline geometry for the complete connected road corridor. Preserve road curvature, switchbacks, junctions and settlement order.
+- Verify the Someshwara–Agumbe Ghat section against the full-drive video; do not simplify the hairpins into a few broad curves.
+- Verify the Agumbe–Sringeri connection against current OSM geometry and additional road-level references. Some consumer maps may omit or misroute this narrow direct road.
+- Use elevation/DEM data to reconstruct the longitudinal grade and surrounding terrain. Road centerline alone does not provide accurate slope or crossfall.
+- Use orthophotos/satellite imagery and ground-level references to place streams, bridges, forest edges, buildings, fields and roadside landmarks.
+- The temple complex, town approach and Tunga river setting should be placed from georeferenced source data, not guessed.
+- Keep an explicit provenance field for every imported dataset: source, retrieval date, licence, coordinate reference system and processing steps.
+- Preserve the OSM attribution and ODbL obligations if OSM-derived data is distributed.
+
+## Current confidence and remaining GIS work
+
+**Confirmed:** the intended Someshwara–Agumbe–Sringeri road corridor; the Agumbe Ghat is the mountain section; the ghat has a distinctive sequence of sharp hairpin bends; Sringeri temple is the destination.
+
+**Not yet measured/imported:** exact road polyline, complete list of OSM way IDs, surveyed road widths, exact hairpin coordinates, elevation profile, terrain mesh, roadside building footprints and current road condition. No exact route distance or travel time is asserted in this document.
+
+## Next GIS pipeline
+
+1. Query OpenStreetMap/Overpass for the connected drivable road geometry between the verified endpoints and save raw OSM JSON.
+2. Inspect the route graph for disconnected segments and alternate paths; manually validate the direct Agumbe–Sringeri link.
+3. Export a cleaned centerline to GeoJSON in WGS84 and a local metric CRS for Unity processing.
+4. Sample a suitable public DEM along and around the centerline; generate terrain tiles and a longitudinal elevation profile.
+5. Generate a road mesh from the centerline with widths derived from imagery/ground references, not guessed as a single constant for every segment.
+6. Validate the Unity road against OSM and reference video before adding decorative scenery.
+
+## Coordinate and licence notes
+
+The temple coordinate above is a mapped feature point, not a surveyed vehicle entrance. The exact Someshwara start point must be selected from the OSM feature matching the Agumbe Ghat foothill settlement and checked against the approach road. Do not use coordinates for the Someshwara Wildlife Sanctuary or another Someshwara village by mistake.
+
+OpenStreetMap data is © OpenStreetMap contributors, licensed under ODbL: https://www.openstreetmap.org/copyright
