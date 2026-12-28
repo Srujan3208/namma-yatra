@@ -24,9 +24,9 @@ def parse_width(tags):
 
 def classify(tags,is_node=False):
     if tags.get("bridge") in ("yes","viaduct","movable"): return "bridge"
-    if tags.get("barrier") in ("guard_rail","cable_barrier","fence"): return "guardrail"
-    if tags.get("barrier") in ("wall","retaining_wall") or tags.get("man_made")=="embankment": return "retaining_wall"
-    if tags.get("waterway") in ("ditch","drain","stream") or tags.get("man_made")=="drain": return "drainage"
+    if tags.get("barrier") in ("guard_rail","cable_barrier"): return "guardrail"
+    if tags.get("barrier")=="retaining_wall" or tags.get("man_made")=="retaining_wall": return "retaining_wall"
+    if tags.get("waterway") in ("ditch","drain","canal") or tags.get("man_made")=="drain": return "drainage"
     if is_node and ("traffic_sign" in tags or tags.get("highway") in ("stop","give_way","traffic_signals","crossing")): return "sign"
     if any(k in tags for k in ("tourism","historic")) or tags.get("amenity") in ("place_of_worship","school","hospital") or tags.get("building") in ("temple","church","mosque"): return "landmark"
     if "highway" in tags: return "road"
@@ -44,7 +44,7 @@ def main():
     bbox=f"({south},{west},{north},{east})"
     query=f"""[out:json][timeout:180];(
       way["highway"]{bbox}; way["barrier"]{bbox}; way["waterway"]{bbox};
-      way["man_made"="embankment"]{bbox};
+      way["man_made"="embankment"]{bbox}; way["man_made"="retaining_wall"]{bbox};
       node["traffic_sign"]{bbox};
       node["highway"~"^(stop|give_way|traffic_signals|crossing)$"]{bbox};
       node["tourism"]{bbox}; node["historic"]{bbox};
