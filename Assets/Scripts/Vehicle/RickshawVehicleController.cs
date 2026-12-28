@@ -26,9 +26,9 @@ namespace NammaYatra.Vehicle
         [SerializeField, Range(.2f, 1f)] private float highSpeedSteerFactor = .55f;
         [Header("Stability")]
         [SerializeField] private Vector3 centreOfMassOffset = new Vector3(0f, -.48f, -.08f);
-        [SerializeField, Range(0f, 12f)] private float uprightStrength = 5.5f;
-        [SerializeField, Range(0f, 8f)] private float angularDamping = 2.2f;
-        [SerializeField, Range(0f, 8f)] private float lateralDamping = 2.8f;
+        [SerializeField, Range(0f, 12f)] private float uprightStrength = 0f;
+        [SerializeField, Range(0f, 8f)] private float angularDamping = .45f;
+        [SerializeField, Range(0f, 8f)] private float lateralDamping = .45f;
         [Header("Vehicle effects")]
         [SerializeField] private Light[] headlamps;
         [SerializeField] private AudioSource hornAudio;
