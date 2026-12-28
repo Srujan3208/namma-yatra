@@ -25,7 +25,7 @@ def parse_width(tags):
 
 def classify(tags,is_node=False):
     if tags.get("natural")=="water" or tags.get("waterway")=="riverbank": return "water"
-    if tags.get("natural") in ("wood","scrub") or tags.get("landuse")=="forest": return "forest"
+    if tags.get("natural")=="wood" or tags.get("landuse")=="forest": return "forest"
     if tags.get("bridge") in ("yes","viaduct","movable"): return "bridge"
     if tags.get("barrier") in ("guard_rail","cable_barrier"): return "guardrail"
     if tags.get("barrier")=="retaining_wall" or tags.get("man_made")=="retaining_wall": return "retaining_wall"
@@ -48,7 +48,7 @@ def main():
     query=f"""[out:json][timeout:180];(
       way["highway"]{bbox}; way["barrier"]{bbox}; way["waterway"]{bbox};
       way["man_made"="embankment"]{bbox}; way["man_made"="retaining_wall"]{bbox};
-      way["natural"~"^(wood|scrub|water)$"]{bbox}; way["landuse"="forest"]{bbox};
+      way["natural"~"^(wood|water)$"]{bbox}; way["landuse"="forest"]{bbox};
       way["waterway"="riverbank"]{bbox};
       node["traffic_sign"]{bbox};
       node["highway"~"^(stop|give_way|traffic_signals|crossing)$"]{bbox};
