@@ -115,15 +115,15 @@ namespace NammaYatra.Environment
             Vector3 side=Vector3.Cross(Vector3.up,forward).normalized;
             if(chooseUphillSide && Terrain.activeTerrain)
             {
-                float rightHeight=Terrain.activeTerrain.SampleHeight(source[0]+side*4f);
-                float leftHeight=Terrain.activeTerrain.SampleHeight(source[0]-side*4f);
+                float rightHeight=Terrain.activeTerrain.SampleHeight(source[0]+side*4f)+Terrain.activeTerrain.transform.position.y;
+                float leftHeight=Terrain.activeTerrain.SampleHeight(source[0]-side*4f)+Terrain.activeTerrain.transform.position.y;
                 if(leftHeight>rightHeight)side=-side;
             }
             Vector3 centre=source[0]+side*offset;
             Vector3[] segment={centre-forward*4f,centre+forward*4f};
             if(Terrain.activeTerrain)
                 for(int i=0;i<segment.Length;i++)
-                    segment[i].y=Terrain.activeTerrain.SampleHeight(segment[i])+.025f;
+                    segment[i].y=Terrain.activeTerrain.SampleHeight(segment[i])+Terrain.activeTerrain.transform.position.y+.025f;
             return segment;
         }
 
@@ -474,7 +474,7 @@ namespace NammaYatra.Environment
                 var origin=ProjectUtm43(OriginLon,OriginLat);
                 Vector3 world=new Vector3((float)(projected.x-origin.x),0,(float)(projected.y-origin.y));
                 if(Terrain.activeTerrain)
-                    world.y=Terrain.activeTerrain.SampleHeight(world)+.025f;
+                    world.y=Terrain.activeTerrain.SampleHeight(world)+Terrain.activeTerrain.transform.position.y+.025f;
                 result[i]=world;
             }
             return result;
