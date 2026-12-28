@@ -103,3 +103,13 @@ For visual reference, use the available full-drive footage and ground photograph
 - Agumbe Ghat driver-view footage: https://www.youtube.com/watch?v=OMtvpg7qkIU
 
 A 2026 report describes narrow stretches, dense fog, faded road markings and missing safety barriers on parts of Agumbe Ghat. Therefore, do not place continuous guardrails or fresh road markings along the whole route without section-specific evidence.
+### Geotagged road-level photo references
+
+Google Maps Street View did not return usable imagery at the sampled points, so geotagged ground-level photographs near the imported route were inspected as an alternative:
+
+- **13.491588 N, 75.076753 E** — 21 May 2026 photo: narrow asphalt carriageway, white edge line visible on the left, a steel guardrail on the right, dense tropical canopy and a steep vegetated cut slope. No centreline marking is visible in this frame.
+  - https://commons.wikimedia.org/wiki/File:Agumbe_ghat_(57090).jpg
+- **13.494478 N, 75.078445 E** — 21 May 2026 photo: tight asphalt bend, low concrete retaining/edge wall on the inside, dense broadleaf vegetation close to the road and no guardrail visible in the photographed frame.
+  - https://commons.wikimedia.org/wiki/File:Agumbe_ghat_(49719).jpg
+
+These two nearby references demonstrate that roadside protection varies by section: steel guardrail in one view, a low concrete wall in another. Do not model a continuous identical guardrail. Use the images to guide material/shape studies only; do not bundle or trace the photographs as game textures without complying with their CC BY-SA 4.0 licence and attribution requirements. The images are dated 2026-05-21 and are useful references, not a substitute for a full current road survey.
