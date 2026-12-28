@@ -31,6 +31,12 @@ jobs:
       - name: Extract source-tagged OSM roadside geometry
         continue-on-error: true
         run: python Tools/terrain/build_osm_route_features.py
+      - name: Download CC0 rainforest HDRI (1K)
+        continue-on-error: true
+        run: |
+          mkdir -p Assets/Resources/Rendering
+          curl -L --fail --retry 3 --retry-delay 3 "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/rainforest_trail_1k.hdr" -o Assets/Resources/Rendering/rainforest_trail_1k.hdr
+          echo "ebcbfe5296d5a53c618086d0d4e24135  Assets/Resources/Rendering/rainforest_trail_1k.hdr" | md5sum -c -
       - name: Validate generated assets
         run: |
           python - <<'PY'
@@ -43,6 +49,12 @@ jobs:
           assert h.stat().st_size==1025*1025*2
           assert m["max_elevation_m"]>m["min_elevation_m"]
           print("Copernicus terrain validation passed:",h.stat().st_size,"bytes")
+          hdri=Path("Assets/Resources/Rendering/rainforest_trail_1k.hdr")
+          if hdri.exists():
+              assert hdri.stat().st_size > 1000000
+              print("Poly Haven HDRI validation passed:",hdri.stat().st_size,"bytes")
+          else:
+              print("HDRI download unavailable; procedural skybox fallback remains.")
           osm_file=p/"route_osm_features.json"
           if osm_file.exists():
               osm=json.loads(osm_file.read_text())
@@ -59,6 +71,9 @@ jobs:
           git add Assets/Resources/RouteData/copernicus_route_terrain_1025.bytes Assets/Resources/RouteData/copernicus_route_terrain.json
           if [ -f Assets/Resources/RouteData/route_osm_features.json ]; then
             git add Assets/Resources/RouteData/route_osm_features.json
+          fi
+          if [ -f Assets/Resources/Rendering/rainforest_trail_1k.hdr ]; then
+            git add Assets/Resources/Rendering/rainforest_trail_1k.hdr
           fi
           if ! git diff --cached --quiet; then
             git commit -m "Add Copernicus terrain and OSM roadside data"
