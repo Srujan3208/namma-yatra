@@ -21,6 +21,13 @@ namespace NammaYatra.Vehicle
 
         private void Update()
         {
+            if (paused)
+            {
+                vehicle.SetDriveInput(0f, 0f, false, false);
+                vehicle.SetHorn(false);
+                return;
+            }
+
             float keyThrottle = 0f;
             float keySteer = 0f;
             bool keyBrake = false;
@@ -65,7 +72,11 @@ namespace NammaYatra.Vehicle
         public void ClearTouch()
         {
             accelerate = reverse = left = right = brake = handbrake = horn = false;
-            if (vehicle) vehicle.SetDriveInput(0f, 0f, false, false);
+            if (vehicle)
+            {
+                vehicle.SetDriveInput(0f, 0f, false, false);
+                vehicle.SetHorn(false);
+            }
         }
 
         public void ToggleHeadlights() { if (vehicle) vehicle.ToggleHeadlights(); }
