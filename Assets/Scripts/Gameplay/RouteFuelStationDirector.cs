@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace NammaYatra.Gameplay
 {
@@ -120,6 +121,16 @@ namespace NammaYatra.Gameplay
 
         private void BuildInteractionHud()
         {
+            // GraphicRaycaster needs an EventSystem to dispatch mouse and touch input.
+            if (!EventSystem.current)
+            {
+                GameObject eventSystemObject = new GameObject(
+                    "Namma Yatra UI EventSystem",
+                    typeof(EventSystem),
+                    typeof(StandaloneInputModule));
+                eventSystemObject.GetComponent<StandaloneInputModule>().forceModuleActive = true;
+            }
+
             GameObject canvasObject = new GameObject("Fuel station interaction HUD",
                 typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             Canvas canvas = canvasObject.GetComponent<Canvas>();
