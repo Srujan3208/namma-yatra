@@ -1,0 +1,61 @@
+using System.Collections;
+using UnityEngine;
+
+namespace NammaYatra.Rendering
+{
+    /// <summary>Applies conservative, hardware-aware quality tiers for browser and desktop builds.</summary>
+    public sealed class WebGLQualityConfigurator : MonoBehaviour
+    {
+        private enum Tier { Low, Medium, High }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Create() => new GameObject("Namma Yatra - WebGL quality configuration")
+            .AddComponent<WebGLQualityConfigurator>();
+
+        private IEnumerator Start()
+        {
+            // Let the route, terrain, camera and OSM environment finish their runtime setup.
+            yield return new WaitForSecondsRealtime(2f);
+            Tier tier=ChooseTier();
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=60;
+            QualitySettings.shadows= tier==Tier.Low ? ShadowQuality.HardOnly : ShadowQuality.SoftOnly;
+            QualitySettings.shadowResolution= tier==Tier.High ? ShadowResolution.VeryHigh :
+                tier==Tier.Medium ? ShadowResolution.Medium : ShadowResolution.Low;
+            QualitySettings.shadowDistance= tier==Tier.High ? 90f : tier==Tier.Medium ? 55f : 28f;
+            QualitySettings.shadowCascades=tier==Tier.Low?0:2;
+            QualitySettings.antiAliasing=tier==Tier.High?2:0;
+            QualitySettings.softParticles=tier!=Tier.Low;
+            RenderSettings.reflectionIntensity=tier==Tier.High?.72f:tier==Tier.Medium?.5f:.25f;
+
+            float blur=tier==Tier.High?.055f:tier==Tier.Medium?.025f:0f;
+            foreach(WebGlCameraEffects effect in FindObjectsOfType<WebGlCameraEffects>())
+                effect.SetMotionBlur(blur);
+
+            float reflectionScale=tier==Tier.High?.22f:tier==Tier.Medium?.15f:.1f;
+            float reflectionInterval=tier==Tier.High?.15f:tier==Tier.Medium?.28f:.5f;
+            foreach(PlanarReflectionSurface reflection in FindObjectsOfType<PlanarReflectionSurface>())
+            {
+                reflection.ConfigureQuality(reflectionScale,reflectionInterval);
+                reflection.enabled=tier!=Tier.Low;
+            }
+
+            foreach(MeshRenderer renderer in FindObjectsOfType<MeshRenderer>())
+                if(renderer.gameObject.name.StartsWith("Atmospheric forest light shaft"))
+                    renderer.enabled=tier!=Tier.Low;
+
+            Debug.Log($"[Namma Yatra WebGL] Adaptive quality tier: {tier}; target frame rate 60; shadow distance {QualitySettings.shadowDistance:0}m.");
+            Destroy(gameObject);
+        }
+
+        private static Tier ChooseTier()
+        {
+            int ram=SystemInfo.systemMemorySize;
+            int gpu=SystemInfo.graphicsMemorySize;
+            int cores=SystemInfo.processorCount;
+            if(ram<=4096 || gpu<=1024 || cores<=4) return Tier.Low;
+            if(ram>=8192 && gpu>=2048 && cores>=8) return Tier.High;
+            return Tier.Medium;
+        }
+    }
+}
