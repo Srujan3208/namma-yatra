@@ -44,6 +44,7 @@ namespace NammaYatra.Vehicle
         public float SignedSpeedKph => body ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
         public bool HeadlightsOn => headlightsOn;
         public Rigidbody Body => body;
+        public bool IsConfigured => body != null && frontWheel != null && rearLeftWheel != null && rearRightWheel != null && frontWheelVisual != null && rearLeftWheelVisual != null && rearRightWheelVisual != null;
 
         private void Awake()
         {
@@ -103,7 +104,7 @@ namespace NammaYatra.Vehicle
             Transform point = resetPoint ? resetPoint : transform;
             body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
-            body.position = point.position + Vector3.up * .35f;
+            body.position = point.position + Vector3.up * .12f;
             body.rotation = Quaternion.Euler(0f, point.eulerAngles.y, 0f);
             SetDriveInput(0f, 0f, false, false);
             SetHorn(false);

@@ -16,7 +16,7 @@ namespace NammaYatra.Prototype
                 float t = i / 120f;
                 float z = t * 420f;
                 float x = Mathf.Sin(t * Mathf.PI * 2f) * 18f + Mathf.Sin(t * Mathf.PI * 5f) * 3f;
-                float y = Mathf.Sin(t * Mathf.PI * 2f) * 1.2f;
+                float y = Mathf.Sin(t * Mathf.PI * 2f) * .22f;
                 points.Add(new Vector3(x, y, z));
             }
 
@@ -55,7 +55,7 @@ namespace NammaYatra.Prototype
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Temporary test ground";
             ground.transform.SetParent(root.transform, false);
-            ground.transform.position = new Vector3(0f, -1.8f, 210f);
+            ground.transform.position = new Vector3(0f, -.32f, 210f);
             ground.transform.localScale = new Vector3(55f, 1f, 55f);
             ground.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(.20f, .27f, .17f));
             return root;

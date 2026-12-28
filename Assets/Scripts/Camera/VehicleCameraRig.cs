@@ -18,6 +18,7 @@ namespace NammaYatra.CameraSystem
         private Camera cam;
 
         public bool IsCockpit => cockpit;
+        public bool IsConfigured => target != null && cam != null;
 
         private void Awake() => cam = GetComponent<Camera>();
         public void SetTarget(Transform value) => target = value;

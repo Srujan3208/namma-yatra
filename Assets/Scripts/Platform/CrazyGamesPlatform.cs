@@ -26,6 +26,8 @@ namespace NammaYatra.Platform
         private bool sdkReady;
         private bool sdkResolved;
         private bool adInProgress;
+        private bool gameplayActive;
+        private bool gameplayReported;
         private float previousTimeScale = 1f;
         private bool previousAudioPause;
 
@@ -59,7 +61,11 @@ namespace NammaYatra.Platform
                 {
                     sdkResolved = true;
                     sdkReady = state == 1;
-                    if (sdkReady) onSdkReady?.Invoke();
+                    if (sdkReady)
+                    {
+                        onSdkReady?.Invoke();
+                        if (gameplayActive) ReportGameplayStart();
+                    }
                     else onSdkUnavailable?.Invoke();
                     Debug.Log("[Namma Yatra] CrazyGames SDK status: " + (sdkReady ? "ready" : "unavailable"));
                 }
@@ -72,17 +78,31 @@ namespace NammaYatra.Platform
 #endif
         }
 
-        public void GameplayStart()
+        public void SetGameplayActive(bool active)
         {
+            gameplayActive = active;
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (sdkReady) CG_GameplayStart();
+            if (!sdkReady) return;
+            if (active) ReportGameplayStart();
+            else if (gameplayReported)
+            {
+                CG_GameplayStop();
+                gameplayReported = false;
+            }
 #endif
         }
 
-        public void GameplayStop()
+        public void GameplayStart() => SetGameplayActive(true);
+        public void GameplayStop() => SetGameplayActive(false);
+
+        private void ReportGameplayStart()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (sdkReady) CG_GameplayStop();
+            if (sdkReady && gameplayActive && !gameplayReported)
+            {
+                CG_GameplayStart();
+                gameplayReported = true;
+            }
 #endif
         }
 
@@ -104,6 +124,9 @@ namespace NammaYatra.Platform
         {
             if (adInProgress) return;
             adInProgress = true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (gameplayReported) { CG_GameplayStop(); gameplayReported = false; }
+#endif
             previousTimeScale = Time.timeScale;
             previousAudioPause = AudioListener.pause;
             Time.timeScale = 0f;
@@ -128,6 +151,7 @@ namespace NammaYatra.Platform
             Time.timeScale = previousTimeScale;
             AudioListener.pause = previousAudioPause;
             adInProgress = false;
+            ReportGameplayStart();
         }
 
         private void OnDestroy()
