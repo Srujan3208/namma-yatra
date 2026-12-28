@@ -310,6 +310,10 @@ namespace NammaYatra.Prototype
 
             speedText = CreateText(canvas.transform, "Speed", "0 km/h", 26, TextAnchor.UpperLeft,
                 new Vector2(22f, -18f), new Vector2(230f, 52f), new Vector2(0f, 1f), new Vector2(0f, 1f));
+            CreateText(canvas.transform, "Map data attribution",
+                "Map data © OpenStreetMap contributors (ODbL) · openstreetmap.org/copyright",
+                11, TextAnchor.LowerCenter, new Vector2(0f, 5f), new Vector2(560f, 18f),
+                new Vector2(.5f, 0f), new Vector2(.5f, 0f));
 
             CreateHeldButton(canvas.transform, "LEFT", new Vector2(28f, 28f), new Vector2(105f, 80f),
                 RickshawInput.TouchControl.SteerLeft, new Vector2(0f, 0f), new Vector2(0f, 0f));
