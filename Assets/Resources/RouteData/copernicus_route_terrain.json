@@ -16,6 +16,8 @@
   "vertical_alignment_median_offset_m": 2.7869995117187045,
   "vertical_alignment_note": "Median match to route SRTM90m elevations; not a geodetic survey.",
   "smoothing_sigma_pixels": 0.8,
+  "road_corridor_cut_radius_m": 12.0,
+  "road_corridor_blend_distance_m": 45.0,
   "retrieved_utc": "workflow-run",
   "route_vertices_used": 935
 }
