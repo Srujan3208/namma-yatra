@@ -1,0 +1,37 @@
+name: Namma Yatra Unity Play Mode validation
+
+on:
+  push:
+    branches: [phase-3/terrain-roadside-webgl]
+  pull_request:
+    branches: [phase-3/terrain-roadside-webgl]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unity-playmode:
+    name: Unity 6000.6.12f1 Play Mode integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run Unity Play Mode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: .
+          unityVersion: 6000.6.12f1
+          testMode: PlayMode
+          artifactsPath: artifacts
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload Unity test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: namma-yatra-unity-playmode-results
+          path: artifacts
+          if-no-files-found: warn
