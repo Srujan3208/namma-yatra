@@ -27,4 +27,4 @@ The OSM extract contains 3 mapped water polygons and 1 mapped woodland polygon. 
 
 ## Validation
 
-The static validation workflow checks asset presence, route/OSM geometry, heightmap byte length, shader inclusion and C# syntax. The Play Mode integration test checks actual runtime bootstrap and component presence when GameCI has a valid UNITY_LICENSE secret. Browser shader compatibility, frame time, memory, mobile performance and CrazyGames Preview remain separate release gates.
+The static validation workflow checks asset presence, route/OSM geometry, heightmap byte length, shader inclusion and C# syntax. The Play Mode integration test and WebGL build workflows use GameCI and require Unity activation secrets: UNITY_LICENSE (.ulf), or UNITY_EMAIL + UNITY_PASSWORD for Personal, or those plus UNITY_SERIAL for Pro. Browser runtime compatibility, frame time, memory, mobile performance and CrazyGames Preview remain separate release gates.
