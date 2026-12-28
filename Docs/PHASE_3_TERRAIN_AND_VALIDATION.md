@@ -15,7 +15,7 @@ Sources:
 - https://registry.opendata.aws/copernicus-dem/
 - https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
 
-The generated heightmap and metadata are committed under Assets/Resources/RouteData. The runtime creates a Unity Terrain from these files. Terrain/road contact still needs Editor inspection; the DSM cannot establish road-scale crown, crossfall, shoulders, drainage or retaining-wall dimensions.
+The generated heightmap and metadata are committed under Assets/Resources/RouteData. The runtime creates a Unity Terrain from these files and applies slope-aware procedural grass/soil/rock texture layers. Terrain/road contact still needs Editor inspection; the DSM cannot establish road-scale crown, crossfall, shoulders, drainage or retaining-wall dimensions.
 
 ## OSM roadside data — generated
 
@@ -40,7 +40,7 @@ The width-profile system is ready to consume tagged measurements when present; i
 
 The project declares no URP package or pipeline asset. The Built-in Render Pipeline is retained as the stable baseline. The runtime loads a Poly Haven Rainforest Trail 1K CC0 HDRI, with procedural sky fallback; captures an environment cubemap; and applies camera color grade and subtle history blur. OSM water polygons receive planar reflections. OSM woodland polygons receive low-poly foliage with a transmission/SSS approximation and low-cost light shafts. Mist particles and soft shadows remain configured.
 
-These are source implementations, not a verified WebGL pipeline. No Unity Editor import, shader compilation, Play Mode visual inspection or WebGL build has run in this environment.
+A hardware-aware runtime quality controller applies Low/Medium/High shadow, reflection, antialiasing and blur settings. These are source implementations, not a verified WebGL pipeline. No Unity Editor import, shader compilation, Play Mode visual inspection or WebGL build has run in this environment.
 
 ## Required verification
 
