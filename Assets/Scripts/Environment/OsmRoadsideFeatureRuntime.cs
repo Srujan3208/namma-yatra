@@ -202,6 +202,8 @@ namespace NammaYatra.Environment
             material.SetColor("_WaterColor",new Color(.07f,.19f,.21f,.72f));
             material.SetFloat("_ReflectionStrength",.68f);
             renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
             go.AddComponent<NammaYatra.Rendering.PlanarReflectionSurface>();
         }
 
@@ -226,13 +228,15 @@ namespace NammaYatra.Environment
                 triangles[i*6+3]=sides+i;triangles[i*6+4]=n;triangles[i*6+5]=sides+n;
             }
             var mesh=new Mesh{name="Low-cost forest light shaft"};mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;
-            mesh.RecalculateNormals();
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
             var go=new GameObject("Atmospheric forest light shaft");
             go.transform.SetParent(root,false);go.transform.position=position+Vector3.up*.2f;
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
             var material=new Material(shader);material.SetColor("_ShaftColor",new Color(1f,.91f,.72f,.075f));
             renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
         }
 
         private static void AddTreeTrunk(Vector3 origin,System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles)
