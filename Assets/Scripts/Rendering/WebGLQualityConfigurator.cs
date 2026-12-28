@@ -30,7 +30,7 @@ namespace NammaYatra.Rendering
             Tier tier=ChooseTier();
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=60;
-            QualitySettings.shadows= tier==Tier.Low ? ShadowQuality.HardOnly : ShadowQuality.SoftOnly;
+            QualitySettings.shadows=ShadowQuality.SoftOnly;
             QualitySettings.shadowResolution= tier==Tier.High ? ShadowResolution.VeryHigh :
                 tier==Tier.Medium ? ShadowResolution.Medium : ShadowResolution.Low;
             QualitySettings.shadowDistance= tier==Tier.High ? 90f : tier==Tier.Medium ? 55f : 28f;
@@ -40,7 +40,7 @@ namespace NammaYatra.Rendering
             QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
             RenderSettings.reflectionIntensity=tier==Tier.High ? .72f : tier==Tier.Medium ? .5f : .25f;
 
-            float blur=tier==Tier.High ? .38f : tier==Tier.Medium ? .18f : 0f;
+            float blur=tier==Tier.High ? .38f : tier==Tier.Medium ? .18f : .08f;
             float ao=tier==Tier.High ? .42f : tier==Tier.Medium ? .28f : .16f;
             foreach(WebGlCameraEffects effect in FindObjectsOfType<WebGlCameraEffects>())
             {
@@ -53,12 +53,12 @@ namespace NammaYatra.Rendering
             foreach(PlanarReflectionSurface reflection in FindObjectsOfType<PlanarReflectionSurface>())
             {
                 reflection.ConfigureQuality(reflectionScale,reflectionInterval);
-                reflection.enabled=tier!=Tier.Low;
+                reflection.enabled=true;
             }
 
             foreach(MeshRenderer renderer in FindObjectsOfType<MeshRenderer>())
                 if(renderer.gameObject.name.StartsWith("Atmospheric forest light shaft"))
-                    renderer.enabled=tier!=Tier.Low;
+                    renderer.enabled=true;
 
             Debug.Log($"[Namma Yatra WebGL] Adaptive quality tier: {tier}; target frame rate 60; shadow distance {QualitySettings.shadowDistance:0}m.");
             Destroy(gameObject);
