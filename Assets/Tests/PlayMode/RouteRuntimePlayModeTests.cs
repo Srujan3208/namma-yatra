@@ -79,7 +79,8 @@ namespace NammaYatra.Tests
             Assert.IsTrue(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
                 .Any(r=>r && r.gameObject.name.Contains("retaining wall photo/wikimedia-49719")),
                 "Photo-evidenced retaining-wall section is missing.");
-            Assert.IsTrue(GameObject.FindObjectsByType<PlanarReflectionSurface>(FindObjectsSortMode.None).Length>=1,
+            Assert.IsTrue(GameObject.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
+                .Any(c=>c && c.GetType().Name=="PlanarReflectionSurface"),
                 "Mapped water reflection surfaces are missing.");
             Assert.IsTrue(GameObject.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Length>=1,
                 "Atmospheric mist particle system is missing.");
