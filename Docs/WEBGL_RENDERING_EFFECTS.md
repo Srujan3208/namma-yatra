@@ -12,6 +12,7 @@ The project remains on Unity's Built-in Render Pipeline. The checked-in project 
 - **Foliage transmission / SSS approximation:** OSM woodland polygons receive deterministic low-poly tree clusters with a backlight transmission shader. This is a lightweight approximation, not physically based SSS.
 - **Volumetric light approximation:** mapped woodland clusters receive a small number of transparent light-shaft volumes. This is not full volumetric fog or raymarched lighting.
 - **Atmosphere:** low-count mist particles and soft directional shadows are configured by the runtime prototype bootstrap.
+- **Adaptive quality:** a runtime hardware-aware tier controller sets shadow distance/resolution, antialiasing, target frame rate, motion blur, planar-reflection resolution/update interval and light-shaft visibility.
 
 ## WebGL quality policy
 
