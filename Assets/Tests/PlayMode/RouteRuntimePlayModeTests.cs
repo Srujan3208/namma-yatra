@@ -79,6 +79,9 @@ namespace NammaYatra.Tests
             Assert.IsTrue(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
                 .Any(r=>r && r.gameObject.name.Contains("retaining wall photo/wikimedia-49719")),
                 "Photo-evidenced retaining-wall section is missing.");
+            Assert.IsTrue(GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                .Any(r=>r && r.gameObject.name.Contains("drainage channel base photo/terrain-inferred-agumbe-uphill-drain")),
+                "Terrain-inferred uphill drainage channel vignette is missing.");
             Assert.IsTrue(GameObject.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
                 .Any(c=>c && c.GetType().Name=="PlanarReflectionSurface"),
                 "Mapped water reflection surfaces are missing.");
