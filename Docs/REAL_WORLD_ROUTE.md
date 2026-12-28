@@ -113,3 +113,18 @@ Google Maps Street View did not return usable imagery at the sampled points, so 
   - https://commons.wikimedia.org/wiki/File:Agumbe_ghat_(49719).jpg
 
 These two nearby references demonstrate that roadside protection varies by section: steel guardrail in one view, a low concrete wall in another. Do not model a continuous identical guardrail. Use the images to guide material/shape studies only; do not bundle or trace the photographs as game textures without complying with their CC BY-SA 4.0 licence and attribution requirements. The images are dated 2026-05-21 and are useful references, not a substitute for a full current road survey.
+
+
+## Phase 3 geospatial extraction — 28 December 2026
+
+The first Copernicus/OSM roadside asset pass is generated and committed on branch phase-3/terrain-roadside-webgl.
+
+- Copernicus DEM GLO-30 tile N13_00_E075_00 produced a 1025×1025 heightmap over a 24 km square in UTM zone 43N. It is a DSM, not a bare-earth DTM; 30 m source data cannot provide road-scale shoulder/ditch/wall geometry.
+- Overpass extract contains 86 road ways, 2 OSM-tagged bridge ways, 3 water polygons, 1 mapped woodland polygon and 21 named landmarks.
+- Two bridge ways are tagged bridge=yes and reference SH27 / SH65. Their widths are not tagged, so the visual deck width remains provisional.
+- Current extract has no guardrail, retaining-wall or traffic-sign feature tags; no dedicated drainage feature is modeled.
+- No road way has a numeric width tag; one road way has shoulder=both but no numeric shoulder width. Thus the 4.2 m road mesh width remains provisional and no shoulder strips are generated from measurements.
+- Three OSM water polygons are used for planar reflection surfaces. One mapped woodland polygon provides a constrained procedural tree cluster and low-cost foliage/shaft effects.
+- Twenty-one OSM-named landmarks are represented by georeferenced labels/markers, not detailed photogrammetric models.
+
+These counts describe the current OSM extract, not the real-world absence of untagged features. Missing widths, guardrails, walls, drains and signs require independent road-edge imagery, official asset data or field survey before precise reconstruction.
