@@ -34,9 +34,9 @@ def main():
     dst_transform=from_bounds(left,bottom,right,top,SIZE,SIZE)
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif"):
       with rasterio.open(DEM_URL) as src:
-        west,south,east,north=transform("EPSG:32643","EPSG:4326",
+        xs,ys=transform("EPSG:32643","EPSG:4326",
           [left,right,right,left],[bottom,bottom,top,top])
-        bounds=(min(west),min(south),max(east),max(north))
+        bounds=(min(xs),min(ys),max(xs),max(ys))
         window=window_from_bounds(*bounds,transform=src.transform).round_offsets().round_lengths()
         window=window.intersection(rasterio.windows.Window(0,0,src.width,src.height))
         source=src.read(1,window=window).astype(np.float32)
