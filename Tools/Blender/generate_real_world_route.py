@@ -173,19 +173,16 @@ for i,p in enumerate(route_points):
     half=widths[i]*.5; sh=shoulders[i]
     for frac in (-1,1):
         q=Vector(p)+side*(half*frac); road_v.append((q.x,q.y,q.z))
-    if sh>0:
-        for frac in (-1,1):
-            q=Vector(p)+side*((half+sh)*frac); shoulder_v.append((q.x,q.y,q.z-.035))
+    for frac in (-1,1):
+        q=Vector(p)+side*((half+sh)*frac); shoulder_v.append((q.x,q.y,q.z-.035))
     if i:
         j=2*i; road_f.append((j-2,j-1,j+1,j))
-        if sh>0 and shoulders[i-1]>0:
-            k=2*i
-            shoulder_f.append((k-2,k-1,k+1,k))
+        shoulder_f.append((j-2,j-1,j+1,j))
 road=mesh_obj("Someshwara–Agumbe–Sringeri | OSM centreline asphalt",road_v,road_f,ASPHALT,C_ROAD)
 road["route_source"]="OSRM route over OpenStreetMap road graph"
 road["distance_km"]=route.get("metadata",{}).get("route_distance_km",36.276)
 road["osm_attribution"]="© OpenStreetMap contributors, ODbL 1.0"
-if shoulder_f: mesh_obj("OSM-tagged road shoulders only",shoulder_v,shoulder_f,SHOULDER,C_ROAD)
+if any(v>0.01 for v in shoulders): mesh_obj("OSM-tagged road shoulders only",shoulder_v,shoulder_f,SHOULDER,C_ROAD)
 
 # Continuous edge strips and selectively dashed centreline on mapped two-lane stretches.
 def curve_poly(name,points,bevel,mat,col):
