@@ -170,6 +170,140 @@ for side in (-1,1):
     cube("Trim | door handle",(side*.755,.35,1.34),(.025,.13,.035),CHROME,.012,3)
     cube("Trim | lower sill",(side*.75,-.72,.78),(.035,.38,.08),BLACK2,.025,3)
 
+
+# ---------------------------------------------------------------------------
+# Detailed driver cockpit: steering wheel, column, instrument cluster, pedals.
+# Driver sits facing -Y; steering wheel plane faces the driver (normal along Y).
+# ---------------------------------------------------------------------------
+COCKPIT=mat("Interior | satin black cockpit polymer",(.025,.031,.034),.18,.42)
+DIAL=mat("Instruments | deep smoked dial glass",(.006,.012,.016),.28,.18)
+TICK=mat("Instruments | warm ivory markings",(.92,.88,.73),.05,.34)
+NEEDLE=mat("Instruments | signal red needles",(.86,.035,.018),.12,.28)
+RUBBER_GRIP=mat("Controls | textured steering grip",(.018,.021,.022),.0,.72)
+PEDAL=mat("Controls | brushed aluminium pedal faces",(.32,.36,.37),.72,.3)
+LED_GREEN=mat("Indicators | green telltale",(.025,.8,.12),.1,.2)
+LED_AMBER=mat("Indicators | amber telltale",(1,.32,.015),.1,.2)
+
+# Sculpted instrument binnacle with three analogue dials.
+cube("Cockpit | instrument binnacle hood",(0,-.865,1.355),(.82,.31,.19),COCKPIT,.075,6)
+cube("Cockpit | instrument fascia",(0,-.99,1.34),(.72,.035,.145),BLACK2,.035,5)
+for idx,(x,r) in enumerate([(-.235,.052),(0,.066),(.235,.052)]):
+    cylinder("Cockpit | gauge bezel %02d"%(idx+1),(x,-1.014,1.35),r,.022,CHROME,rotation=(math.pi/2,0,0),vertices=48)
+    cylinder("Cockpit | gauge glass %02d"%(idx+1),(x,-1.03,1.35),r*.84,.009,DIAL,rotation=(math.pi/2,0,0),vertices=48)
+    # radial graduations and fine needle geometry on the gauge face
+    for tick in range(9):
+        a=math.radians(-135+tick*33.75)
+        p1=(x+math.sin(a)*r*.52,-1.037,1.35+math.cos(a)*r*.52)
+        p2=(x+math.sin(a)*r*.72,-1.037,1.35+math.cos(a)*r*.72)
+        beam("Cockpit | gauge graduation",p1,p2,.0025,TICK,6)
+    beam("Cockpit | gauge needle",(x,-1.041,1.35),(x+r*.48,-1.041,1.35+r*.13),.0035,NEEDLE,8)
+    uv_sphere("Cockpit | gauge pivot",(x,-1.044,1.35),(.009,.004,.009),CHROME,12,8)
+
+# Steering column and authentic three-spoke steering wheel.
+beam("Cockpit | steering column",(0,-.80,1.31),(0,-.48,1.51),.043,CHROME,20)
+uv_sphere("Cockpit | steering column shroud",(0,-.48,1.51),(.095,.085,.10),COCKPIT)
+wheel_torus=bpy.ops.mesh.primitive_torus_add(major_radius=.205,minor_radius=.025,
+    major_segments=64,minor_segments=12,location=(0,-.43,1.54),rotation=(math.pi/2,0,0))
+steer=bpy.context.object;steer.name="Cockpit | steering wheel padded rim";steer.data.materials.append(RUBBER_GRIP)
+for poly in steer.data.polygons:poly.use_smooth=True
+uv_sphere("Cockpit | steering horn hub",(0,-.455,1.54),(.065,.025,.065),BLACK2)
+cylinder("Cockpit | horn centre badge",(0,-.482,1.54),.035,.012,YELLOW,rotation=(math.pi/2,0,0),vertices=32)
+for i,angle in enumerate([0,120,240]):
+    a=math.radians(angle)
+    beam("Cockpit | steering wheel spoke %d"%(i+1),
+         (0,-.45,1.54),
+         (math.sin(a)*.185,-.45,1.54+math.cos(a)*.185),.012,CHROME,12)
+
+# Column-mounted indicator and wiper stalks with end knobs.
+for side,label in [(-1,"indicator"),(1,"wiper")]:
+    beam("Cockpit | "+label+" stalk",(side*.035,-.51,1.49),(side*.17,-.55,1.43),.009,BLACK2,10)
+    uv_sphere("Cockpit | "+label+" stalk knob",(side*.17,-.55,1.43),(.018,.018,.018),CHROME,12,8)
+
+# Accelerator, service brake and clutch-style left foot plate in driver footwell.
+cube("Cockpit | driver footwell",(0,-.34,.87),(.86,.55,.075),BLACK2,.035,4)
+for idx,(x,z,w,h,label) in enumerate([(-.25,.94,.12,.20,"clutch footrest"),(0,.94,.12,.20,"service brake pedal"),(.25,.94,.12,.20,"accelerator pedal")]):
+    pedal=cube("Cockpit | "+label,(x,-.48,z),(w,.045,h),PEDAL,.025,4)
+    for k in range(4):
+        cube("Cockpit | pedal anti-slip rib",(x,-.507,z-h*.32+k*h*.21),(w*.78,.012,.012),BLACK,.004,2)
+beam("Cockpit | pedal linkage brake",(0,-.27,.91),(0,-.39,.98),.012,CHROME,8)
+beam("Cockpit | pedal linkage throttle",(.25,-.27,.91),(.25,-.39,.98),.012,CHROME,8)
+
+# Gear selector, handbrake and tactile switch bank.
+beam("Cockpit | gear selector shaft",(.37,-.42,.92),(.37,-.62,1.10),.018,CHROME,10)
+uv_sphere("Cockpit | gear selector knob",(.37,-.62,1.10),(.045,.045,.045),BLACK2,20,12)
+beam("Cockpit | handbrake lever",(-.34,-.28,.91),(-.34,-.48,1.12),.018,CHROME,10)
+uv_sphere("Cockpit | handbrake grip",(-.34,-.48,1.12),(.025,.055,.025),RUBBER_GRIP,16,10)
+for i,(x,material) in enumerate([(-.22,LED_GREEN),(0,LED_AMBER),(.22,LED_GREEN)]):
+    uv_sphere("Cockpit | warning telltale %02d"%(i+1),(x,-1.02,1.245),(.014,.008,.014),material,12,8)
+
+# Body finishing: layered wheel-arch lips, door seams, window seals and protective trim.
+for side in (-1,1):
+    for y in (-.82,.78):
+        # Arch lip sits above the independent Unity wheel collider visual.
+        beam("Body | wheel arch front lip",(side*.70,y-.25,.67),(side*.70,y+.25,.67),.025,BLACK2,12)
+    beam("Body | side waist chrome pinstripe",(side*.755,-.98,1.115),(side*.755,.98,1.115),.009,CHROME,8)
+    cube("Body | lower door seam",(side*.752,.42,.91),(.012,.012,.30),GLASS_EDGE,.004,2)
+    cube("Body | side reflector",(side*.77,.98,.88),(.018,.11,.045),LAMP_AMBER,.012,3)
+    cube("Body | rear quarter protective trim",(side*.76,1.03,.72),(.045,.25,.07),BLACK2,.02,3)
+
+# Front grille, ventilation perforations, wiper arms and cabin interior finishing.
+cube("Front | lower ventilation grille",(0,-1.31,.78),(.48,.025,.105),BLACK2,.018,3)
+for i in range(9):
+    x=-.20+i*.05
+    cube("Front | grille vertical slot",(x,-1.328,.78),(.009,.008,.075),CHROME,.003,2)
+for side in (-1,1):
+    beam("Cabin | windshield wiper arm",(side*.20,-1.096,1.30),(side*.38,-1.096,1.30),.008,BLACK2,8)
+# Upholstery piping and stitched seat divisions.
+for side in (-1,1):
+    beam("Interior | seat piping",(side*.49,.38,1.13),(side*.49,.79,1.13),.009,CHROME,8)
+for i in range(5):
+    cube("Interior | seat stitch",(0,.42+i*.075,1.119),(.78,.006,.004),BLACK2,.002,2)
+
+# Physically based colour response: warm yellow enamel, graphite clearcoat,
+# rubber roughness, neutral glass, satin alloy and restrained warm highlights.
+for material in bpy.data.materials:
+    if not material.use_nodes: continue
+    bs=material.node_tree.nodes.get("Principled BSDF")
+    if not bs: continue
+    if "Bodywork | deep graphite" in material.name:
+        bs.inputs["Coat Weight"].default_value=.32
+        bs.inputs["Coat Roughness"].default_value=.22
+    if "Livery | rich commercial" in material.name:
+        bs.inputs["Coat Weight"].default_value=.24
+        bs.inputs["Coat Roughness"].default_value=.2
+    if "Glazing | dark smoked" in material.name:
+        bs.inputs["IOR"].default_value=1.47
+        bs.inputs["Transmission Weight"].default_value=.08
+    if "Tyres | black rubber" in material.name:
+        bs.inputs["Roughness"].default_value=.88
+
+# Save an editable native Blender master and configure a clean studio preview.
+scene=bpy.context.scene
+scene.render.engine="BLENDER_EEVEE_NEXT"
+scene.render.resolution_x=1600
+scene.render.resolution_y=1200
+scene.render.resolution_percentage=100
+scene.render.image_settings.file_format="PNG"
+scene.view_settings.view_transform="AgX"
+scene.view_settings.look="AgX - Medium High Contrast"
+scene.view_settings.exposure=0.0
+scene.view_settings.gamma=1.0
+scene.world.color=(.18,.18,.18)
+bpy.ops.object.light_add(type="AREA",location=(4,-5,5))
+key=bpy.context.object;key.name="Studio | large softbox key";key.data.energy=850;key.data.shape="DISK";key.data.size=5
+key.rotation_euler=(math.radians(25),0,math.radians(25))
+bpy.ops.object.light_add(type="AREA",location=(-4,1,3.5))
+fill=bpy.context.object;fill.name="Studio | cool soft fill";fill.data.energy=500;fill.data.size=4
+fill.rotation_euler=(math.radians(20),0,math.radians(-125))
+bpy.ops.object.light_add(type="AREA",location=(1,4,4))
+rim=bpy.context.object;rim.name="Studio | warm rim";rim.data.energy=700;rim.data.size=3
+rim.rotation_euler=(math.radians(35),0,math.radians(165))
+bpy.ops.object.camera_add(location=(4.8,-6.8,3.7))
+studio=bpy.context.object;studio.name="Studio | rickshaw three-quarter hero camera";studio.data.lens=52
+studio.rotation_euler=(Vector((0,0,1.15))-studio.location).to_track_quat("-Z","Y").to_euler()
+scene.camera=studio
+scene.render.filepath="//NammaYatra_Rickshaw_Studio.png"
+
 # Convert remaining modifiers to stable meshes and export all authored parts.
 bpy.ops.object.select_all(action="SELECT")
 for o in bpy.context.selected_objects:
@@ -178,6 +312,8 @@ for o in bpy.context.selected_objects:
         for mod in list(o.modifiers):
             try:bpy.ops.object.modifier_apply(modifier=mod.name)
             except Exception:pass
+bpy.ops.wm.save_as_mainfile(filepath="NammaYatra_Rickshaw_Body.blend")
+bpy.ops.object.select_all(action="SELECT")
 bpy.ops.wm.obj_export(filepath="NammaYatra_Rickshaw_Body.obj",export_selected_objects=True,
     export_materials=True,export_uv=True,export_normals=True,
     forward_axis="NEGATIVE_Z",up_axis="Y")
