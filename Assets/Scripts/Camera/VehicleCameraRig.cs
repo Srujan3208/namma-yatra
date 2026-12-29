@@ -1,4 +1,5 @@
-using UnityEngine;\nusing NammaYatra.Vehicle;
+using UnityEngine;
+using NammaYatra.Vehicle;
 
 namespace NammaYatra.CameraSystem
 {
