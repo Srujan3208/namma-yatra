@@ -95,6 +95,12 @@ namespace NammaYatra.Tests
             GameObject vehicle=GameObject.Find("Indian Auto Rickshaw - physics prototype");
             Assert.IsNotNull(vehicle,"Rickshaw vehicle did not spawn.");
             Assert.IsNotNull(vehicle.GetComponent<Rigidbody>());
+            Transform blenderBody=vehicle.transform.Find("Blender production rickshaw body shell");
+            Assert.IsNotNull(blenderBody,"The generated Blender OBJ body must replace the prototype shell at runtime.");
+            Assert.Greater(blenderBody.GetComponentsInChildren<MeshRenderer>(true).Length,0,
+                "The imported Blender rickshaw model must contain visible renderable meshes.");
+            Assert.IsNotNull(Resources.Load<GameObject>("Generated/Blender/NammaYatra_Rickshaw_Body"),
+                "The Blender rickshaw OBJ must be included in Unity Resources for WebGL.");
             WheelCollider[] wheels=vehicle.GetComponentsInChildren<WheelCollider>();
             Assert.AreEqual(3,wheels.Length,"The three-wheel physics rig is incomplete.");
             Transform vehicleParts=vehicle.transform;
@@ -110,6 +116,19 @@ namespace NammaYatra.Tests
                 .Any(t=>t.name=="Front steering stem"),"Front steering assembly is missing.");
             Assert.IsTrue(vehicleParts.GetComponentsInChildren<Transform>(true)
                 .Any(t=>t.name=="Left rear shock absorber"),"Rear suspension assembly is missing.");
+
+            // Wait for the separately imported georeferenced Blender temple model.
+            float templeTimeout=20f;
+            GameObject temple=null;
+            while(templeTimeout>0f && !temple)
+            {
+                temple=GameObject.Find("Blender georeferenced Sringeri temple architectural study");
+                templeTimeout-=Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsNotNull(temple,"The Blender Sringeri temple model was not integrated at the route destination.");
+            Assert.Greater(temple.GetComponentsInChildren<MeshRenderer>(true).Length,0,
+                "The imported temple model has no visible mesh renderers.");
 
             // Allow the wheel suspension and OSM roadside feature runtime to settle.
             yield return new WaitForSecondsRealtime(8f);
