@@ -43,7 +43,8 @@ namespace NammaYatra.World
             }
             if (p) player = p.transform;
             else Debug.LogWarning("[Namma Yatra Weather] Player not found; weather volume remains at world origin.");
-            sun = FindFirstObjectByType<Light>();
+            sun = GameObject.Find("Prototype daylight")?.GetComponent<Light>();
+            if (!sun) sun = FindFirstObjectByType<Light>();
             CreateRain();
             CreateLeafDrift();
             SetWeather(WeatherState.HumidCloud);
@@ -70,10 +71,19 @@ namespace NammaYatra.World
                 main.startSize = Mathf.Lerp(.025f, .055f, weatherBlend);
                 rain.transform.position = (player ? player.position : Vector3.zero) + Vector3.up * 11f;
             }
+            // Weather may cool the sunlight and increase atmospheric haze, but it must not
+            // lower the scene's key light below the daylight readability floor. Always bind
+            // to the named gameplay sun rather than caching an arbitrary auxiliary light.
+            Light canonicalSun = GameObject.Find("Prototype daylight")?.GetComponent<Light>();
+            if (canonicalSun) sun = canonicalSun;
             if (sun)
             {
-                sun.intensity = Mathf.Lerp(1.15f, .62f, weatherBlend);
-                sun.color = Color.Lerp(new Color(1f,.96f,.86f), new Color(.72f,.79f,.88f), weatherBlend);
+                sun.enabled = true;
+                sun.type = LightType.Directional;
+                sun.intensity = Mathf.Max(2.2f, Mathf.Lerp(2.35f, 2.2f, weatherBlend));
+                sun.color = Color.Lerp(new Color(1f,.96f,.86f), new Color(.82f,.88f,.96f), weatherBlend);
+                sun.shadows = LightShadows.Soft;
+                sun.shadowStrength = .28f;
             }
             RenderSettings.fogDensity = Mathf.Lerp(.0012f, .0045f, weatherBlend);
             RenderSettings.fogColor = Color.Lerp(new Color(.57f,.65f,.63f), new Color(.43f,.51f,.57f), weatherBlend);
