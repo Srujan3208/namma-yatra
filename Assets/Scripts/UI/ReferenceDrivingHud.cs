@@ -219,6 +219,12 @@ namespace NammaYatra.UI
             var go=CreateSurface(parent,name,min,max,color);go.GetComponent<Image>().sprite=RoundedSprite();go.GetComponent<Image>().type=Image.Type.Sliced;
         }
 
+        private static Image RectImage(Transform parent,string name,Vector2 min,Vector2 max,Color color)
+        {
+            var go=CreateSurface(parent,name,min,max,color);
+            return go.GetComponent<Image>();
+        }
+
         private static Sprite CircleSprite()
         {
             if(circleSprite)return circleSprite;
