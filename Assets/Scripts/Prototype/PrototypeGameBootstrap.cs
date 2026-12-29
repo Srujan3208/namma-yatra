@@ -124,6 +124,7 @@ namespace NammaYatra.Prototype
             mistObject.transform.SetParent(vehicleRoot, false);
             mistObject.transform.localPosition = new Vector3(0f, 3f, 0f);
             var particles = mistObject.AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particles.main;
             main.duration = 8f;
             main.loop = true;
@@ -413,8 +414,7 @@ namespace NammaYatra.Prototype
             rect.sizeDelta = dimensions;
             var text = go.GetComponent<Text>();
             text.text = value;
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if (!text.font) text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = size;
             text.alignment = alignment;
             text.color = Color.white;
