@@ -76,8 +76,13 @@ function ribbon(offsetA,offsetB,y,material,repeat=1){
 const wetRoadMat=new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
 wetRoadMat.map=texture(256,'color',3,35);wetRoadMat.normalMap=texture(256,'normal',3,35);wetRoadMat.normalScale.set(.22,.22);wetRoadMat.roughnessMap=texture(256,'rough',3,35);wetRoadMat.aoMap=texture(256,'ao',3,35);wetRoadMat.aoMapIntensity=.75;
 // Broad, visibly distinct gravel shoulders, slightly raised above the terrain.
-const shoulderMat=new THREE.MeshBasicMaterial({color:0xb7ad91,side:THREE.DoubleSide,map:texture(256,'color',2,30)});
-ribbon(-roadWidth/2-1.55,-roadWidth/2,.062,shoulderMat,35);ribbon(roadWidth/2,roadWidth/2+1.55,.062,shoulderMat,35);
+const shoulderMat=new THREE.MeshBasicMaterial({color:0xc3b894,side:THREE.DoubleSide,map:texture(256,'color',2,30)});
+const shoulderSegments=[];
+for(const sideSign of [-1,1]){
+ const shoulder=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,.045,2.4),shoulderMat,180),dummy=new THREE.Object3D();
+ for(let i=0;i<180;i++){const t=(i+.5)/180,p=curve.getPoint(t),tan=curve.getTangent(t),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();dummy.position.copy(p).addScaledVector(n,sideSign*(roadWidth/2+.78));dummy.position.y=.085;dummy.rotation.set(0,Math.atan2(tan.x,tan.z),0);dummy.updateMatrix();shoulder.setMatrixAt(i,dummy.matrix)}
+ shoulder.instanceMatrix.needsUpdate=true;shoulder.receiveShadow=true;roadGroup.add(shoulder);shoulderSegments.push(shoulder);
+}
 ribbon(-roadWidth/2,roadWidth/2,.035,wetRoadMat,35);
 const whitePaint=new THREE.MeshStandardMaterial({color:0xfff8df,roughness:.52,metalness:.02,emissive:0x4b493d,emissiveIntensity:.22});
 const yellowPaint=new THREE.MeshStandardMaterial({color:0xffd52e,roughness:.48,emissive:0x6b4a08,emissiveIntensity:.25});
@@ -119,7 +124,7 @@ for(const side of [-1,1]){
 const hillMats=[0x35553d,0x426748,0x52764b,0x294735].map(c=>mat(c));for(let i=0;i<75;i++){const side=i%2?1:-1,z=-20-Math.random()*360,x=side*(18+Math.random()*90),h=18+Math.random()*55;const hill=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*25,h,9),hillMats[i%4]);hill.position.set(x,h*.42-2,z);hill.scale.z=1.8;scene.add(hill)}
 // 8 leaf transmission / SSS approximation
 const leafMats=[0x244c34,0x356a45,0x527a4d,0x1d3a2c,0x688252].map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.88,side:THREE.DoubleSide,transmission:.16,thickness:.45,attenuationColor:new THREE.Color(c),attenuationDistance:2.2,emissive:c,emissiveIntensity:.12}));
-const trees=[];for(let i=0;i<420;i++){const side=i%2?1:-1,z=-5-Math.random()*370,x=side*(6.2+Math.random()*16),h=5.5+Math.random()*9,g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.34,h*.52,9),mat(0x58422c));trunk.position.y=h*.26;trunk.castShadow=true;g.add(trunk);for(let j=0;j<4;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry(2.8-j*.42,h*.42,10),leafMats[(i+j)%5]);crown.position.y=h*.48+j*h*.12;crown.castShadow=true;g.add(crown)}g.position.set(x,0,z);scene.add(g);trees.push(g)}
+const trees=[];for(let i=0;i<420;i++){const side=i%2?1:-1,z=-4-Math.random()*370,x=side*(5.8+Math.random()*11),h=7+Math.random()*10,g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.34,h*.52,9),mat(0x58422c));trunk.position.y=h*.26;trunk.castShadow=true;g.add(trunk);for(let j=0;j<4;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry(2.8-j*.42,h*.42,10),leafMats[(i+j)%5]);crown.position.y=h*.48+j*h*.12;crown.castShadow=true;g.add(crown)}g.position.set(x,0,z);scene.add(g);trees.push(g)}
 // Dense understory: broad-leaf shrubs, ferns and mossy boulders close to the road verge.
 const understory=[];
 const shrubMats=[0x1c4b30,0x2b633d,0x477647,0x6d8750].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.96,side:THREE.DoubleSide}));
