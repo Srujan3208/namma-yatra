@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using NammaYatra.Rendering;
+using NammaYatra.Environment;
 
 namespace NammaYatra.Route
 {
@@ -277,8 +278,14 @@ namespace NammaYatra.Route
         private Vector3 ToLocalPosition(double lon,double lat,double elevation)
         {
             var projected=ProjectUtm43(lon,lat);
-            return new Vector3((float)(projected.x-originUtmX),(float)elevation+verticalOffset,
-                (float)(projected.y-originUtmY));
+            float x=(float)(projected.x-originUtmX), z=(float)(projected.y-originUtmY);
+            float y=(float)elevation+verticalOffset;
+            if(CopernicusTerrainRuntime.IsReady)
+            {
+                Vector3 world=transform.TransformPoint(new Vector3(x,0f,z));
+                y=CopernicusTerrainRuntime.SampleWorldHeight(world)-transform.position.y+verticalOffset;
+            }
+            return new Vector3(x,y,z);
         }
 
         private void SetOriginUtm()
