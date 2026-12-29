@@ -19,7 +19,7 @@ namespace NammaYatra.UI
         private Transform resetPoint;
         private Canvas canvas, prototypeCanvas;
         private Text speedLabel, gearLabel, distanceLabel, fuelLabel;
-        private Image speedArc, fuelArc;
+        private Image speedArc, fuelArc, routeProgress;
         private bool paused;
         private GameObject pauseShade;
         private const float Gold = .98f;
@@ -72,7 +72,9 @@ namespace NammaYatra.UI
             Pill(root.transform,"Route capsule",new Vector2(.355f,.925f),new Vector2(.645f,.988f),new Color(.025f,.035f,.038f,.72f));
             Label(root.transform,"Route stops","SOMESHWARA     •     AGUMBE     •     SRINGERI",16,new Vector2(.365f,.955f),new Vector2(.635f,.985f),TextAnchor.MiddleCenter,Color.white,true);
             RectImage(root.transform,"Route track",new Vector2(.385f,.939f),new Vector2(.615f,.944f),new Color(1f,1f,1f,.45f));
-            RectImage(root.transform,"Route progress",new Vector2(.385f,.939f),new Vector2(.50f,.944f),new Color(1f,.72f,.05f,1f));
+            routeProgress=RectImage(root.transform,"Route progress",new Vector2(.385f,.939f),new Vector2(.615f,.944f),new Color(1f,.72f,.05f,1f));
+            routeProgress.type=Image.Type.Filled;routeProgress.fillMethod=Image.FillMethod.Horizontal;
+            routeProgress.fillOrigin=(int)Image.OriginHorizontal.Left;routeProgress.fillAmount=0f;
             distanceLabel=Label(root.transform,"Route distance","0.0 km  /  36.3 km",12,new Vector2(.40f,.916f),new Vector2(.60f,.94f),TextAnchor.MiddleCenter,new Color(.94f,.95f,.92f),true);
             Pill(root.transform,"Pause capsule",new Vector2(.945f,.918f),new Vector2(.985f,.985f),new Color(.025f,.035f,.038f,.75f));
             ActionButton(root.transform,"Ⅱ",new Vector2(.948f,.922f),new Vector2(.982f,.981f),TogglePause,31);
@@ -109,6 +111,8 @@ namespace NammaYatra.UI
             gearLabel=Label(root.transform,"Gear indicator","D",23,new Vector2(.565f,.07f),new Vector2(.60f,.145f),TextAnchor.MiddleCenter,new Color(.45f,1f,.30f),true);
             fuelLabel=Label(root.transform,"Fuel status","FUEL",10,new Vector2(.397f,.055f),new Vector2(.435f,.10f),TextAnchor.MiddleCenter,new Color(.82f,.87f,.84f),true);
             fuelArc=RectImage(root.transform,"Fuel gauge",new Vector2(.397f,.04f),new Vector2(.433f,.052f),new Color(.25f,.85f,.30f,1));
+            fuelArc.type=Image.Type.Filled;fuelArc.fillMethod=Image.FillMethod.Horizontal;
+            fuelArc.fillOrigin=(int)Image.OriginHorizontal.Left;fuelArc.fillAmount=1f;
             Label(root.transform,"Odometer","WESTERN GHATS  •  DRIVE SAFE",10,new Vector2(.43f,.018f),new Vector2(.57f,.043f),TextAnchor.MiddleCenter,new Color(.70f,.76f,.74f),true);
 
             pauseShade=CreateSurface(root.transform,"Pause shade",Vector2.zero,Vector2.one,new Color(.01f,.018f,.02f,.62f));
@@ -120,9 +124,15 @@ namespace NammaYatra.UI
         private void Update()
         {
             if(speedLabel&&vehicle) speedLabel.text=Mathf.RoundToInt(vehicle.SpeedKph).ToString();
-            if(gearLabel&&vehicle) gearLabel.text=vehicle.CurrentThrottleInput < -.05f ? "R" : "D";
-            if(distanceLabel) distanceLabel.text="36.3 KM  •  WESTERN GHATS";
-            if(fuelArc) fuelArc.fillAmount=.82f;
+            if(speedArc&&vehicle) speedArc.fillAmount=Mathf.Clamp01(vehicle.SpeedKph/55f);
+            if(gearLabel&&vehicle) gearLabel.text=vehicle.SignedSpeedKph < -.5f ? "R" : "D";
+            if(distanceLabel&&vehicle)
+            {
+                float travelledKm=vehicle.DistanceTravelledMetres/1000f;
+                distanceLabel.text=travelledKm.ToString("F1")+" km  /  36.3 km";
+            }
+            if(routeProgress&&vehicle) routeProgress.fillAmount=Mathf.Clamp01(vehicle.DistanceTravelledMetres/36300f);
+            if(fuelArc&&vehicle) fuelArc.fillAmount=vehicle.FuelPercent/100f;
             if(Input.GetKeyDown(KeyCode.Escape)) TogglePause();
         }
 
