@@ -21,6 +21,7 @@ namespace NammaYatra.Prototype
         private Text speedText;
         private GameObject pausePanel;
         private bool paused;
+        private string startupFailure;
         private Vector3 vehicleSpawnPosition = new Vector3(0f, .05f, 3f);
         private Quaternion vehicleSpawnRotation = Quaternion.identity;
 
@@ -35,6 +36,9 @@ namespace NammaYatra.Prototype
         private void Start()
         {
             Application.targetFrameRate = 60;
+            // Establish a renderable camera before any procedural world/vehicle construction.
+            // A later setup exception must never leave WebGL with a camera-less black canvas.
+            EnsureEmergencyCamera();
             // Do not force browser orientation at startup. Mobile browsers require a user gesture/fullscreen
             // before orientation lock; forcing it here throws "TypeError: Permissions check failed" in WebGL.
             // The responsive WebGL template handles portrait and landscape layouts without a permission prompt.
@@ -55,9 +59,9 @@ namespace NammaYatra.Prototype
             }
 
             try { BuildVehicle(); }
-            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Vehicle setup failed: " + ex); Debug.LogException(ex); return; }
+            catch (System.Exception ex) { startupFailure = "Vehicle setup failed: " + ex.Message; Debug.LogError("[Namma Yatra Bootstrap] " + startupFailure); Debug.LogException(ex); return; }
             try { BuildCamera(); }
-            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Camera setup failed: " + ex); Debug.LogException(ex); return; }
+            catch (System.Exception ex) { startupFailure = "Camera setup failed: " + ex.Message; Debug.LogError("[Namma Yatra Bootstrap] " + startupFailure); Debug.LogException(ex); return; }
             if (createTouchHud)
             {
                 try { BuildHud(); }
@@ -233,7 +237,8 @@ namespace NammaYatra.Prototype
             vehicle.Configure(front, left, right, frontVisual, leftVisual, rightVisual, handlebar);
 
             // Detailed mechanical/trim assemblies are parented to the animated wheel and chassis transforms.
-            RickshawVisualDetailBuilder.Build(root.transform, frontVisual, leftVisual, rightVisual);
+            try { RickshawVisualDetailBuilder.Build(root.transform, frontVisual, leftVisual, rightVisual); }
+            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Optional vehicle detailing failed; retaining base rickshaw: " + ex); }
 
             var lamps = new Light[2];
             for (int i = 0; i < 2; i++)
@@ -309,19 +314,42 @@ namespace NammaYatra.Prototype
             return wheel.transform;
         }
 
+        private void EnsureEmergencyCamera()
+        {
+            Camera existing = Camera.main;
+            if (!existing) existing = FindFirstObjectByType<Camera>();
+            if (existing) return;
+
+            var cameraObject = new GameObject("Main Camera - startup safety fallback");
+            cameraObject.tag = "MainCamera";
+            cameraObject.transform.position = new Vector3(0f, 6f, -12f);
+            cameraObject.transform.rotation = Quaternion.Euler(18f, 0f, 0f);
+            var fallback = cameraObject.AddComponent<Camera>();
+            fallback.clearFlags = CameraClearFlags.Skybox;
+            fallback.backgroundColor = new Color(.20f, .32f, .42f);
+            fallback.nearClipPlane = .08f;
+            fallback.farClipPlane = 1000f;
+            cameraObject.AddComponent<AudioListener>();
+            Debug.LogWarning("[Namma Yatra Bootstrap] Emergency camera created before gameplay initialization.");
+        }
+
         private void BuildCamera()
         {
-            var cameraObject = new GameObject("Main Camera");
+            Camera existing = Camera.main;
+            if (!existing) existing = FindFirstObjectByType<Camera>();
+            GameObject cameraObject = existing ? existing.gameObject : new GameObject("Main Camera");
+            cameraObject.name = "Main Camera";
             cameraObject.tag = "MainCamera";
-            var cam = cameraObject.AddComponent<Camera>();
+            var cam = existing ? existing : cameraObject.AddComponent<Camera>();
             cam.fieldOfView = 65f;
             cam.nearClipPlane = .08f;
             cam.farClipPlane = 650f;
-            cameraObject.AddComponent<AudioListener>();
+            if (!cameraObject.GetComponent<AudioListener>()) cameraObject.AddComponent<AudioListener>();
             // Required post-processing stack: depth-based AO, camera-motion blur and cinematic grade.
             // Keep this on the primary camera so the same effects apply in chase and cockpit modes.
-            cameraObject.AddComponent<WebGlCameraEffects>();
-            cameraRig = cameraObject.AddComponent<VehicleCameraRig>();
+            if (!cameraObject.GetComponent<WebGlCameraEffects>()) cameraObject.AddComponent<WebGlCameraEffects>();
+            cameraRig = cameraObject.GetComponent<VehicleCameraRig>();
+            if (!cameraRig) cameraRig = cameraObject.AddComponent<VehicleCameraRig>();
             cameraRig.SetTarget(vehicle.transform);
             cameraObject.transform.position = vehicle.transform.position + new Vector3(0f, 3f, -7f);
         }
@@ -546,6 +574,17 @@ namespace NammaYatra.Prototype
             if (!CrazyGamesPlatform.Instance)
                 new GameObject("CrazyGames Platform").AddComponent<CrazyGamesPlatform>();
             if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(false);
+        }
+
+        private void OnGUI()
+        {
+            if (string.IsNullOrEmpty(startupFailure)) return;
+            GUI.depth = -1000;
+            GUILayout.BeginArea(new Rect(12f, 12f, Mathf.Max(280f, Screen.width - 24f), 150f), GUI.skin.box);
+            GUILayout.Label("NAMMA YATRA STARTUP ERROR");
+            GUILayout.Label(startupFailure);
+            GUILayout.Label("Check the Unity WebGL player log for the full exception.");
+            GUILayout.EndArea();
         }
 
         private void OnDestroy()
