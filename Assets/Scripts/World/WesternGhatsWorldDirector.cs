@@ -110,8 +110,10 @@ namespace NammaYatra.World
             var shape = rain.shape; shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(42f, 1f, 58f);
             var velocity = rain.velocityOverLifetime; velocity.enabled = true;
+            // Unity requires all enabled velocity axes to use the same curve mode.
             velocity.x = new ParticleSystem.MinMaxCurve(-1.8f, 1.8f);
             velocity.y = new ParticleSystem.MinMaxCurve(-15f, -10f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             var shader = Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default");
             if (shader) renderer.sharedMaterial = new Material(shader);
@@ -130,7 +132,11 @@ namespace NammaYatra.World
             var shape = leafDrift.shape; shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(35f, 9f, 45f);
             var velocity = leafDrift.velocityOverLifetime; velocity.enabled = true;
+            // Keep X/Y/Z in TwoConstants mode; changing only X at runtime otherwise
+            // produces a Unity error because the default Y/Z curves are Constant.
+            velocity.x = new ParticleSystem.MinMaxCurve(-windStrength, windStrength);
             velocity.y = new ParticleSystem.MinMaxCurve(-.15f,.12f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             var shader = Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default");
             if (shader) renderer.sharedMaterial = new Material(shader);
