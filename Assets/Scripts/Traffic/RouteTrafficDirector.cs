@@ -320,6 +320,7 @@ namespace NammaYatra.Traffic
                 if(routeDirection.sqrMagnitude>.001f)
                 {
                     Quaternion desiredRotation=Quaternion.LookRotation(routeDirection.normalized,Vector3.up);
+                    steeringVisual = Mathf.Clamp(Vector3.SignedAngle(transform.forward,routeDirection.normalized,Vector3.up)/35f,-1f,1f);
                     transform.rotation=Quaternion.Slerp(transform.rotation,desiredRotation,1f-Mathf.Exp(-4.5f*Time.deltaTime));
                 }
             }
