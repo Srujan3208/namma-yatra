@@ -302,7 +302,7 @@ namespace NammaYatra.Environment
             if(!foliage)foliage=Shader.Find("NammaYatra/FoliageTransmission");
             bool hasTransmission=foliage && foliage.isSupported;
             Material leafMat=hasTransmission?new Material(foliage):MakeMaterial(new Color(.12f,.27f,.10f),.18f);
-            leafMat.SetColor("_Color",new Color(.17f,.32f,.13f,1));
+            leafMat.SetColor("_Color",new Color(.22f,.42f,.14f,1));
             if(hasTransmission && leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.45f,.62f,.26f,1));
             if(hasTransmission && leafMat.HasProperty("_TransmissionStrength"))leafMat.SetFloat("_TransmissionStrength",.72f);
             renderer.sharedMaterials=new[]{barkMat,leafMat};
@@ -310,7 +310,7 @@ namespace NammaYatra.Environment
         }
 
         /// <summary>
-        /// Adds deterministic, batched evergreen-inspired vegetation along the mapped route corridor.
+        /// Adds deterministic, batched broadleaf rainforest vegetation along the mapped route corridor.
         /// These are biome dressing assets, not claims that individual trees were surveyed or mapped.
         /// Two staggered rows preserve a clear roadside safety envelope and avoid per-tree GameObjects.
         /// </summary>
@@ -350,7 +350,7 @@ namespace NammaYatra.Environment
                         Vector3 at = centre + side * offset + forward * ((float)random.NextDouble() * 12f - 6f);
                         at.y = Terrain.activeTerrain.SampleHeight(at) + Terrain.activeTerrain.transform.position.y + .02f;
 
-                        // Keep tall crowns varied while maintaining a plausible tropical evergreen silhouette.
+                        // Keep tall crowns varied while maintaining a plausible tropical broadleaf silhouette.
                         float scale = .72f + (float)random.NextDouble() * .62f;
                         int first = vertices.Count;
                         AddTreeTrunk(at, vertices, bark);
