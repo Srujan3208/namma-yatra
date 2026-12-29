@@ -133,8 +133,7 @@ namespace NammaYatra.Gameplay
             labelRect.anchoredPosition = new Vector2(0f,-110f);
             labelRect.sizeDelta = new Vector2(460f,44f);
             prompt = label.GetComponent<Text>();
-            prompt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if (!prompt.font) prompt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            prompt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             prompt.fontSize = 20;
             prompt.alignment = TextAnchor.MiddleCenter;
             prompt.color = Color.white;
