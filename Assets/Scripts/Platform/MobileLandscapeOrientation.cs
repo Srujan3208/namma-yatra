@@ -15,7 +15,7 @@ namespace NammaYatra.Platform
             Screen.autorotateToPortraitUpsideDown = false;
             Screen.autorotateToLandscapeLeft = true;
             Screen.autorotateToLandscapeRight = true;
-            Screen.orientation = ScreenOrientation.AutoRotation;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
 #else
             // Browser orientation lock is requested only from the player's Drive button gesture.
 #endif
