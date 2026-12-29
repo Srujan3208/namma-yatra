@@ -63,6 +63,21 @@ jobs:
           cp NammaYatra_RealWorld_Route.fbx Assets/Generated/Blender/
           ls -lh Assets/Generated/Blender/NammaYatra_RealWorld_Route.*
 
+      - name: Upload Blender source and Unity interchange package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NammaYatra-Blender-Production-Assets
+          if-no-files-found: error
+          path: |
+            NammaYatra_RealWorld_Route.blend
+            NammaYatra_RealWorld_Route.fbx
+            NammaYatra_Greybox_Kit.blend
+            NammaYatra_Greybox_Kit.obj
+            NammaYatra_Rickshaw_Body.obj
+            Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend
+            Assets/Generated/Blender/NammaYatra_RealWorld_Route.fbx
+            Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj
+
       - name: Commit generated assets to the development branch
         run: |
           git config user.name "github-actions[bot]"
@@ -72,7 +87,9 @@ jobs:
             echo "Generated Blender assets are unchanged."
             exit 0
           fi
-          git commit -m "Generate Namma Yatra modular greybox 3D asset kit"
+          git commit -m "Generate Namma Yatra Blender production asset kit"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Summarise generated assets
