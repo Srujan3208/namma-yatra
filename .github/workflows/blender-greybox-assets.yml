@@ -1,4 +1,4 @@
-name: Namma Yatra Blender greybox asset generation
+name: Namma Yatra Blender production asset generation
 
 on:
   push:
@@ -41,11 +41,19 @@ jobs:
           cp NammaYatra_Greybox_Kit.fbx Assets/Generated/Blender/
           ls -lh Assets/Generated/Blender/
 
+      - name: Generate detailed black-and-yellow rickshaw body
+        run: |
+          blender --background --factory-startup --python Tools/Blender/generate_rickshaw_body.py
+          test -s NammaYatra_Rickshaw_Body.fbx
+          mkdir -p Assets/Resources/Generated/Blender
+          cp NammaYatra_Rickshaw_Body.fbx Assets/Resources/Generated/Blender/
+          ls -lh Assets/Resources/Generated/Blender/
+
       - name: Commit generated assets to the development branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.fbx
+          git add Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.fbx Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.fbx
           if git diff --cached --quiet; then
             echo "Generated Blender assets are unchanged."
             exit 0
@@ -59,7 +67,7 @@ jobs:
             echo "## Blender asset generation succeeded"
             echo "- Blender was installed in the GitHub Actions runner."
             echo "- Editable source: Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend"
-            echo "- Unity interchange: Assets/Generated/Blender/NammaYatra_Greybox_Kit.fbx"
+            echo "- Unity interchange: Assets/Generated/Blender/NammaYatra_Greybox_Kit.fbx\n            echo "- Production rickshaw body: Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.fbx""
             echo "- Contents: modular road pieces, hairpin and S-curve, bridge, guardrail, terrain blockout, trees, rocks, rickshaw, traffic vehicles and temple massing."
             echo "- These are first-pass greybox models, not final photorealistic assets or surveyed route geometry."
           } >> "$GITHUB_STEP_SUMMARY"
