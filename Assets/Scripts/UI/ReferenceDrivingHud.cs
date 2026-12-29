@@ -69,18 +69,18 @@ namespace NammaYatra.UI
             scaler.matchWidthOrHeight = .5f;
 
             // Brand and route strip.
-            Panel(root.transform,"Brand capsule",new Vector2(.018f,.885f),new Vector2(.245f,.985f),new Color(.015f,.025f,.028f,.76f),18);
+            // Floating labels replace heavy HUD panels so the real-world scene remains visible.
             Label(root.transform,"Brand","NAMMA YATRA",30,new Vector2(.035f,.915f),new Vector2(.22f,.965f),TextAnchor.MiddleLeft);
             Label(root.transform,"Brand route","SOMESHWARA  •  AGUMBE  •  SRINGERI",12,new Vector2(.035f,.89f),new Vector2(.23f,.918f),TextAnchor.MiddleLeft);
 
-            Panel(root.transform,"Route progress capsule",new Vector2(.34f,.885f),new Vector2(.66f,.985f),new Color(.015f,.025f,.028f,.78f),24);
+            
             Label(root.transform,"Route stops","SOMESHWARA     ➜     AGUMBE     ➜     SRINGERI",19,
                 new Vector2(.35f,.925f),new Vector2(.65f,.972f),TextAnchor.MiddleCenter);
             Image routeLine=RectImage(root.transform,"Route progress line",new Vector2(.37f,.902f),new Vector2(.63f,.908f),new Color(.95f,.68f,.10f,.95f),4);
             Label(root.transform,"Route distance","WESTERN GHATS  |  KARNATAKA",11,
                 new Vector2(.37f,.885f),new Vector2(.63f,.906f),TextAnchor.MiddleCenter);
 
-            Panel(root.transform,"World status capsule",new Vector2(.77f,.90f),new Vector2(.96f,.98f),new Color(.015f,.025f,.028f,.78f),22);
+            
             Label(root.transform,"World status","WESTERN GHATS  •  DRIVE SAFE",13,
                 new Vector2(.78f,.915f),new Vector2(.95f,.966f),TextAnchor.MiddleCenter);
             ActionButton(root.transform,"PAUSE",new Vector2(.965f,.90f),new Vector2(.995f,.98f),TogglePause,18);
@@ -89,11 +89,12 @@ namespace NammaYatra.UI
             ActionButton(root.transform,"HORN",new Vector2(.018f,.56f),new Vector2(.085f,.68f),null,60,RickshawInput.TouchControl.Horn);
             ActionButton(root.transform,"LIGHTS",new Vector2(.018f,.42f),new Vector2(.085f,.54f),()=>input.ToggleHeadlights(),60);
             ActionButton(root.transform,"CAMERA",new Vector2(.915f,.56f),new Vector2(.982f,.68f),()=>cameraRig.ToggleMode(),60);
+            ActionButton(root.transform,"RESET",new Vector2(.915f,.41f),new Vector2(.982f,.53f),()=>input.ResetVehicle(null),42);
 
             // Steering wheel ring and touch sectors.
-            Circle(root.transform,"Steering wheel outer",new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(.015f,.02f,.023f,.94f));
-            Circle(root.transform,"Steering wheel inner",new Vector2(.065f,.105f),new Vector2(.175f,.265f),new Color(.12f,.14f,.15f,.98f));
-            Spoke(root.transform,new Vector2(.113f,.10f),new Vector2(.127f,.245f),new Color(.38f,.40f,.40f,.95f),0f);
+            Circle(root.transform,"Steering wheel outer",new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(.12f,.16f,.17f,.28f));
+            Circle(root.transform,"Steering wheel inner",new Vector2(.065f,.105f),new Vector2(.175f,.265f),new Color(.28f,.32f,.32f,.35f));
+            Spoke(root.transform,new Vector2(.113f,.10f),new Vector2(.127f,.245f),new Color(.72f,.76f,.74f,.85f),0f);
             Spoke(root.transform,new Vector2(.067f,.145f),new Vector2(.116f,.16f),new Color(.38f,.40f,.40f,.95f),-25f);
             Spoke(root.transform,new Vector2(.124f,.145f),new Vector2(.174f,.16f),new Color(.38f,.40f,.40f,.95f),25f);
             Label(root.transform,"Steering hub","NY",20,new Vector2(.103f,.16f),new Vector2(.137f,.21f),TextAnchor.MiddleCenter);
@@ -102,17 +103,18 @@ namespace NammaYatra.UI
 
             // Accelerator and brake pedals.
             HeldButton(root.transform,"BRAKE",new Vector2(.80f,.075f),new Vector2(.89f,.205f),RickshawInput.TouchControl.Brake,42);
+            HeldButton(root.transform,"HANDBRAKE",new Vector2(.80f,.225f),new Vector2(.89f,.305f),RickshawInput.TouchControl.Handbrake,12);
             HeldButton(root.transform,"ACCELERATE",new Vector2(.90f,.075f),new Vector2(.985f,.28f),RickshawInput.TouchControl.Accelerate,42);
             HeldButton(root.transform,"REVERSE",new Vector2(.80f,.025f),new Vector2(.89f,.07f),RickshawInput.TouchControl.Reverse,12);
 
             // Central instrument cluster.
-            Panel(root.transform,"Instrument cluster",new Vector2(.39f,.025f),new Vector2(.61f,.17f),new Color(.012f,.018f,.021f,.91f),70);
+            // Minimal unboxed speed readout; avoid a dark panel over the road.
             speedLabel=Label(root.transform,"Speed readout","0",42,new Vector2(.435f,.055f),new Vector2(.565f,.145f),TextAnchor.MiddleCenter);
             Label(root.transform,"Speed unit","km/h",14,new Vector2(.45f,.025f),new Vector2(.55f,.075f),TextAnchor.MiddleCenter);
             gearLabel=Label(root.transform,"Gear indicator","D",20,new Vector2(.57f,.055f),new Vector2(.60f,.13f),TextAnchor.MiddleCenter);
             Label(root.transform,"Fuel status","FUEL  ━━━━━━━━━",11,new Vector2(.405f,.025f),new Vector2(.48f,.06f),TextAnchor.MiddleLeft);
 
-            pauseShade=CreateSurface(root.transform,"Pause shade",new Vector2(0,0),new Vector2(1,1),new Color(.005f,.012f,.016f,.82f),0);
+            pauseShade=CreateSurface(root.transform,"Pause shade",new Vector2(0,0),new Vector2(1,1),new Color(.025f,.04f,.045f,.55f),0);
             Label(pauseShade.transform,"Paused title","JOURNEY PAUSED",38,new Vector2(.25f,.54f),new Vector2(.75f,.66f),TextAnchor.MiddleCenter);
             ActionButton(pauseShade.transform,"RESUME",new Vector2(.40f,.36f),new Vector2(.60f,.46f),TogglePause,24);
             pauseShade.SetActive(false);
@@ -142,7 +144,7 @@ namespace NammaYatra.UI
         private void HeldButton(Transform parent,string title,Vector2 min,Vector2 max,RickshawInput.TouchControl control,int font)
         {
             bool steering=title.StartsWith("STEER");
-            var go=CreateSurface(parent,title,min,max,steering?new Color(.01f,.015f,.02f,.035f):new Color(.025f,.04f,.045f,.72f),48);
+            var go=CreateSurface(parent,title,min,max,steering?new Color(.01f,.015f,.02f,.035f):new Color(.42f,.48f,.48f,.22f),48);
             go.AddComponent<DriveTouchButton>().Configure(input,control);
             if(!steering) Label(go.transform,"Control label",title,font==0?15:font,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter);
         }
@@ -150,7 +152,7 @@ namespace NammaYatra.UI
         private void ActionButton(Transform parent,string title,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action,int font,
             RickshawInput.TouchControl? held=null)
         {
-            var go=CreateSurface(parent,title,min,max,new Color(.025f,.04f,.045f,.82f),48);
+            var go=CreateSurface(parent,title,min,max,new Color(.42f,.48f,.48f,.28f),48);
             if(held.HasValue)go.AddComponent<DriveTouchButton>().Configure(input,held.Value);
             else
             {
