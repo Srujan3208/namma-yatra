@@ -18,9 +18,9 @@ def material(name, color, metallic=0.0, roughness=0.55, transmission=0.0):
     if "Transmission" in bs.inputs: bs.inputs["Transmission"].default_value=transmission
     return m
 
-BLACK=material("Auto | satin black painted metal",(0.018,0.026,0.03),.48,.28)
+BLACK=material("Auto | satin black painted metal",(0.065,0.078,0.085),.38,.34)
 YELLOW=material("Auto | safety yellow enamel",(1.0,.57,.012),.32,.3)
-GLASS=material("Auto | smoked laminated glass",(.045,.12,.16),.22,.12,.18)
+GLASS=material("Auto | smoked laminated glass",(.075,.18,.23),.16,.18,.10)
 RUBBER=material("Auto | textured rubber",(.012,.014,.016),.02,.82)
 CHROME=material("Auto | brushed stainless steel",(.48,.54,.56),.82,.23)
 LAMP=material("Auto | warm headlamp lens",(.95,.82,.52),.1,.16)
