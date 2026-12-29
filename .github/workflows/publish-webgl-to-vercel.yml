@@ -22,8 +22,9 @@ jobs:
       - name: Download successful Unity WebGL artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: "52498560095"
+          RUN_ID: "52523415014"
         run: |
+          gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-artifact
           test -f /tmp/namma-yatra-artifact/NammaYatra/index.html
 
