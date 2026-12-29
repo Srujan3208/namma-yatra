@@ -51,7 +51,29 @@ namespace NammaYatra.Editor
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.WebGL.maximumMemorySize = 1024;
 
+            IncludeRuntimeShaders();
             AssetDatabase.SaveAssets();
         }
-    }
-}
+
+        // Scripts load these only through Shader.Find, so Unity would strip them from the player.
+        private static void IncludeRuntimeShaders()
+        {
+            var settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0];
+            var serialized = new SerializedObject(settings);
+            var list = serialized.FindProperty("m_AlwaysIncludedShaders");
+            string[] names = { "Standard", "Sprites/Default", "Particles/Standard Unlit",
+                "Skybox/Procedural", "Skybox/Panoramic", "Unlit/Texture", "Legacy Shaders/Diffuse" };
+            foreach (var name in names)
+            {
+                var shader = Shader.Find(name);
+                if (!shader) { Debug.LogWarning("[Namma Yatra WebGL] Shader not found: " + name); continue; }
+                bool present = false;
+                for (int i = 0; i < list.arraySize; i++)
+                    if (list.GetArrayElementAtIndex(i).objectReferenceValue == shader) present = true;
+                if (present) continue;
+                list.arraySize++;
+                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = shader;
+            }
+            serialized.ApplyModifiedProperties();
+        }
+
