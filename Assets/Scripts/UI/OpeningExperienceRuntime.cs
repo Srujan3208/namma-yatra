@@ -57,6 +57,7 @@ namespace NammaYatra.UI
             }
 
             input.SetPaused(true);
+            cameraRig.SetMenuPresentation(true);
             drivingCanvas.enabled = false;
             BuildMenu();
             ShowPanel(mainPanel);
@@ -66,6 +67,7 @@ namespace NammaYatra.UI
 
         private void BuildMenu()
         {
+            if (PlayerPrefs.HasKey("NY_Quality")) QualitySettings.SetQualityLevel(Mathf.Clamp(PlayerPrefs.GetInt("NY_Quality"), 0, QualitySettings.names.Length - 1), true);
             if (!EventSystem.current)
             {
                 var es = new GameObject("Namma Yatra UI EventSystem");
@@ -99,7 +101,8 @@ namespace NammaYatra.UI
             ButtonAt(mainPanel.transform, "ROUTE  &  MAP", new Vector2(.07f, .29f), new Vector2(.41f, .10f), () => ShowPanel(routePanel));
             ButtonAt(mainPanel.transform, "GARAGE", new Vector2(.52f, .29f), new Vector2(.41f, .10f), () => ShowPanel(garagePanel));
             ButtonAt(mainPanel.transform, "SETTINGS", new Vector2(.07f, .15f), new Vector2(.41f, .10f), () => ShowPanel(settingsPanel));
-            ButtonAt(mainPanel.transform, "CONTINUE", new Vector2(.52f, .15f), new Vector2(.41f, .10f), ContinueDriving);
+            Button continueButton = ButtonAt(mainPanel.transform, "CONTINUE (COMING SOON)", new Vector2(.52f, .15f), new Vector2(.41f, .10f), ContinueDriving);
+            continueButton.interactable = false;
             Label(mainPanel.transform, "Build status", "EARLY ACCESS PROTOTYPE  •  ROUTE & VEHICLE IN DEVELOPMENT",
                 11, new Vector2(.07f, .04f), new Vector2(.86f, .07f), TextAnchor.MiddleLeft);
 
@@ -131,8 +134,9 @@ namespace NammaYatra.UI
             ButtonAt(settingsPanel.transform, "HIGH", new Vector2(.65f, .55f), new Vector2(.25f, .09f), () => SetQuality(2));
             Label(settingsPanel.transform, "Audio label", "MASTER VOLUME", 16, new Vector2(.07f, .40f), new Vector2(.40f, .08f), TextAnchor.MiddleLeft);
             Slider volume = SliderAt(settingsPanel.transform, new Vector2(.48f, .40f), new Vector2(.43f, .07f));
-            volume.value = AudioListener.volume;
-            volume.onValueChanged.AddListener(v => { masterVolume = v; AudioListener.volume = v; });
+            volume.value = PlayerPrefs.GetFloat("NY_MasterVolume", 1f);
+            AudioListener.volume = volume.value;
+            volume.onValueChanged.AddListener(v => { masterVolume = v; AudioListener.volume = v; PlayerPrefs.SetFloat("NY_MasterVolume", v); });
             Label(settingsPanel.transform, "Camera label", "CAMERA VIEW", 16, new Vector2(.07f, .27f), new Vector2(.40f, .08f), TextAnchor.MiddleLeft);
             ButtonAt(settingsPanel.transform, "CHASE / COCKPIT TOGGLE", new Vector2(.48f, .25f), new Vector2(.43f, .09f), () => cameraRig.ToggleMode());
             ButtonAt(settingsPanel.transform, "RESTORE DEFAULTS", new Vector2(.07f, .10f), new Vector2(.40f, .10f), RestoreSettings);
@@ -182,6 +186,7 @@ namespace NammaYatra.UI
         {
             if (Screen.height > Screen.width) return;
             driving = true;
+            if (cameraRig) cameraRig.SetMenuPresentation(false);
             if (menuCanvas) menuCanvas.enabled = false;
             if (drivingCanvas) drivingCanvas.enabled = true;
             if (input) input.SetPaused(false);
@@ -193,8 +198,10 @@ namespace NammaYatra.UI
 
         private void RestoreSettings()
         {
-            QualitySettings.SetQualityLevel(1, true);
+            QualitySettings.SetQualityLevel(Mathf.Min(1, QualitySettings.names.Length - 1), true);
+            PlayerPrefs.SetInt("NY_Quality", QualitySettings.GetQualityLevel());
             masterVolume = 1f;
+            PlayerPrefs.SetFloat("NY_MasterVolume", masterVolume);
             AudioListener.volume = masterVolume;
             if (statusText) statusText.text = "DEFAULT SETTINGS RESTORED";
         }
@@ -202,6 +209,7 @@ namespace NammaYatra.UI
         private void SetQuality(int index)
         {
             QualitySettings.SetQualityLevel(Mathf.Clamp(index, 0, QualitySettings.names.Length - 1), true);
+            PlayerPrefs.SetInt("NY_Quality", QualitySettings.GetQualityLevel());
             if (statusText) statusText.text = "GRAPHICS: " + QualitySettings.names[QualitySettings.GetQualityLevel()].ToUpperInvariant();
         }
 
@@ -231,7 +239,7 @@ namespace NammaYatra.UI
             return text;
         }
 
-        private static void ButtonAt(Transform parent, string label, Vector2 min, Vector2 max, UnityEngine.Events.UnityAction action)
+        private static Button ButtonAt(Transform parent, string label, Vector2 min, Vector2 max, UnityEngine.Events.UnityAction action)
         {
             var go = new GameObject(label + " button", typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -241,6 +249,7 @@ namespace NammaYatra.UI
             image.color = new Color(.72f, .42f, .12f, .96f);
             var button = go.GetComponent<Button>(); button.targetGraphic = image; button.onClick.AddListener(action);
             Label(go.transform, "Button label", label, 17, Vector2.zero, Vector2.one, TextAnchor.MiddleCenter);
+            return button;
         }
 
         private static Slider SliderAt(Transform parent, Vector2 min, Vector2 max)
