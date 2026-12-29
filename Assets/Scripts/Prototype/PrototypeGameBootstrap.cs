@@ -224,6 +224,16 @@ namespace NammaYatra.Prototype
                 new Vector3(.58f, .68f, .55f), new Color(.08f, .08f, .08f));
             CreateBox("Rear passenger bench", root.transform, new Vector3(0f, .9f, -.85f),
                 new Vector3(1.1f, .22f, .55f), new Color(.10f, .10f, .10f));
+            // Kerala/Karnataka-style black and yellow commercial auto livery.
+            Color safetyYellow = new Color(.98f, .67f, .035f);
+            CreateBox("Left yellow cabin waist stripe", root.transform, new Vector3(-.738f, .83f, -.34f),
+                new Vector3(.028f, .17f, 1.30f), safetyYellow);
+            CreateBox("Right yellow cabin waist stripe", root.transform, new Vector3(.738f, .83f, -.34f),
+                new Vector3(.028f, .17f, 1.30f), safetyYellow);
+            CreateBox("Rear yellow cabin waist stripe", root.transform, new Vector3(0f, .83f, -1.145f),
+                new Vector3(1.34f, .17f, .028f), safetyYellow);
+            CreateBox("Front yellow fascia", root.transform, new Vector3(0f, .91f, 1.205f),
+                new Vector3(1.12f, .12f, .045f), safetyYellow);
 
             WheelCollider front = CreateWheelCollider(root.transform, "Front wheel collider",
                 new Vector3(0f, .36f, 1.05f), .31f);
