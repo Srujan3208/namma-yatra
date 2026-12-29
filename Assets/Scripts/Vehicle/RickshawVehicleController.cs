@@ -40,6 +40,8 @@ namespace NammaYatra.Vehicle
         private Rigidbody body;
         private float throttleInput;
         private float steeringInput;
+        private float filteredThrottle;
+        private float filteredSteering;
         private bool serviceBrakeInput;
         private bool handbrakeInput;
         private bool hornHeld;
@@ -143,24 +145,27 @@ namespace NammaYatra.Vehicle
         {
             if (!frontWheel || !rearLeftWheel || !rearRightWheel) return;
 
+            // Real control response: power and steering build smoothly; brakes remain immediate for safety.
+            filteredThrottle = Mathf.MoveTowards(filteredThrottle, throttleInput, Time.fixedDeltaTime * 2.8f);
+            filteredSteering = Mathf.MoveTowards(filteredSteering, steeringInput, Time.fixedDeltaTime * 4.5f);
             float speed = SignedSpeedKph;
             float activeSpeedLimit = speed < 0f ? maxReverseSpeedKph : maxForwardSpeedKph;
             float speed01 = Mathf.Clamp01(Mathf.Abs(speed) / Mathf.Max(1f, activeSpeedLimit));
-            frontWheel.steerAngle = steeringInput * maxSteerAngle *
+            frontWheel.steerAngle = filteredSteering * maxSteerAngle *
                 Mathf.Lerp(1f, highSpeedSteerFactor, speed01);
 
-            bool wantsOpposite = (throttleInput > .05f && speed < -1f) ||
-                                 (throttleInput < -.05f && speed > 1f);
-            bool forwardLimitReached = throttleInput > 0f && speed >= maxForwardSpeedKph;
-            bool reverseLimitReached = throttleInput < 0f && speed <= -maxReverseSpeedKph;
+            bool wantsOpposite = (filteredThrottle > .05f && speed < -1f) ||
+                                 (filteredThrottle < -.05f && speed > 1f);
+            bool forwardLimitReached = filteredThrottle > 0f && speed >= maxForwardSpeedKph;
+            bool reverseLimitReached = filteredThrottle < 0f && speed <= -maxReverseSpeedKph;
 
             float motor = 0f;
             if (!wantsOpposite && !forwardLimitReached && !reverseLimitReached)
             {
-                if (throttleInput > 0f)
-                    motor = throttleInput * driveTorque;
-                else if (throttleInput < 0f)
-                    motor = throttleInput * reverseTorque;
+                if (filteredThrottle > 0f)
+                    motor = filteredThrottle * driveTorque;
+                else if (filteredThrottle < 0f)
+                    motor = filteredThrottle * reverseTorque;
             }
 
             rearLeftWheel.motorTorque = motor * .5f;
