@@ -6,7 +6,6 @@ using UnityEngine.EventSystems;
 
 namespace NammaYatra.Gameplay
 {
-    /// <summary>Route-side fuel stops with proximity interaction and wallet-backed refuelling.</summary>
     public sealed class RouteFuelStationDirector : MonoBehaviour
     {
         private readonly List<Transform> stations = new List<Transform>();
@@ -41,13 +40,11 @@ namespace NammaYatra.Gameplay
                 timeout -= Time.unscaledDeltaTime;
                 yield return null;
             }
-
             if (!road || !vehicle || !economy)
             {
                 Debug.LogWarning("[Namma Yatra Fuel] Route, vehicle or economy system unavailable.");
                 yield break;
             }
-
             player = vehicle.transform;
             playerBody = vehicle.GetComponent<Rigidbody>();
             BuildStations(road);
@@ -60,32 +57,18 @@ namespace NammaYatra.Gameplay
             var centreline = new List<Vector3>();
             for (int i = 1; i < vertices.Length; i += 3)
                 centreline.Add(road.transform.TransformPoint(vertices[i]));
-
             float[] routeFractions = { .22f, .48f, .73f, .91f };
             for (int i = 0; i < routeFractions.Length; i++)
             {
-                int index = Mathf.Clamp(Mathf.RoundToInt(routeFractions[i] * (centreline.Count - 1)),
-                    2, centreline.Count - 3);
+                int index = Mathf.Clamp(Mathf.RoundToInt(routeFractions[i] * (centreline.Count - 1)), 2, centreline.Count - 3);
                 Vector3 tangent = (centreline[index + 1] - centreline[index - 1]).normalized;
                 Vector3 side = Vector3.Cross(Vector3.up, tangent).normalized;
-
-                // Keep the forecourt outside the actual variable-width carriageway rather
-                // than assuming every road section is exactly 4.2 metres wide.
                 int vertex = index * 3;
-                float halfRoadWidth = vertex + 2 < vertices.Length
-                    ? Vector3.Distance(vertices[vertex], vertices[vertex + 2]) * .5f
-                    : 2.1f;
+                float halfRoadWidth = vertex + 2 < vertices.Length ? Vector3.Distance(vertices[vertex], vertices[vertex + 2]) * .5f : 2.1f;
                 float shoulderOffset = Mathf.Max(7f, halfRoadWidth + 5f);
-                Vector3 position = centreline[index] +
-                    side * (i % 2 == 0 ? shoulderOffset : -shoulderOffset);
-
-                // Fuel stations must sit on the DEM surface at their offset position;
-                // reusing the road centreline elevation can leave them floating or buried
-                // on the steep Western Ghats terrain.
+                Vector3 position = centreline[index] + side * (i % 2 == 0 ? shoulderOffset : -shoulderOffset);
                 Terrain terrain = Terrain.activeTerrain;
-                if (terrain)
-                    position.y = terrain.SampleHeight(position) + terrain.transform.position.y + .12f;
-
+                if (terrain) position.y = terrain.SampleHeight(position) + terrain.transform.position.y + .12f;
                 GameObject station = new GameObject("Route fuel station " + (i + 1));
                 station.transform.SetParent(transform, true);
                 station.transform.position = position;
@@ -99,25 +82,17 @@ namespace NammaYatra.Gameplay
         private static void BuildStationVisual(Transform root, int index)
         {
             Color canopy = index % 2 == 0 ? new Color(.82f,.16f,.08f) : new Color(.12f,.27f,.52f);
-            AddBox(root, "Fuel station forecourt", new Vector3(0f,.08f,0f),
-                new Vector3(9f,.16f,8f), new Color(.28f,.29f,.27f));
-            AddBox(root, "Fuel station canopy", new Vector3(0f,3.4f,1.2f),
-                new Vector3(7f,.25f,4f), canopy);
+            AddBox(root, "Fuel station forecourt", new Vector3(0f,.08f,0f), new Vector3(9f,.16f,8f), new Color(.28f,.29f,.27f));
+            AddBox(root, "Fuel station canopy", new Vector3(0f,3.4f,1.2f), new Vector3(7f,.25f,4f), canopy);
             for (int side=-1;side<=1;side+=2)
-                AddBox(root, "Canopy pillar", new Vector3(side*3f,1.7f,2.4f),
-                    new Vector3(.18f,3.4f,.18f), new Color(.72f,.72f,.67f));
-            AddBox(root, "Fuel pump", new Vector3(0f,1.05f,-1.1f),
-                new Vector3(.85f,2.1f,.7f), new Color(.82f,.82f,.76f));
-            AddBox(root, "Pump display", new Vector3(0f,1.45f,-.72f),
-                new Vector3(.56f,.48f,.035f), new Color(.025f,.07f,.075f));
-            AddBox(root, "Fuel pump hose", new Vector3(.52f,.95f,-1.1f),
-                new Vector3(.06f,1.2f,.06f), new Color(.035f,.035f,.035f));
-            AddBox(root, "Fuel station sign", new Vector3(0f,4.2f,3.25f),
-                new Vector3(4.4f,.8f,.12f), new Color(.08f,.1f,.1f));
+                AddBox(root, "Canopy pillar", new Vector3(side*3f,1.7f,2.4f), new Vector3(.18f,3.4f,.18f), new Color(.72f,.72f,.67f));
+            AddBox(root, "Fuel pump", new Vector3(0f,1.05f,-1.1f), new Vector3(.85f,2.1f,.7f), new Color(.82f,.82f,.76f));
+            AddBox(root, "Pump display", new Vector3(0f,1.45f,-.72f), new Vector3(.56f,.48f,.035f), new Color(.025f,.07f,.075f));
+            AddBox(root, "Fuel pump hose", new Vector3(.52f,.95f,-1.1f), new Vector3(.06f,1.2f,.06f), new Color(.035f,.035f,.035f));
+            AddBox(root, "Fuel station sign", new Vector3(0f,4.2f,3.25f), new Vector3(4.4f,.8f,.12f), new Color(.08f,.1f,.1f));
         }
 
-        private static void AddBox(Transform parent, string name, Vector3 localPosition,
-            Vector3 scale, Color color)
+        private static void AddBox(Transform parent, string name, Vector3 localPosition, Vector3 scale, Color color)
         {
             GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
             part.name = name;
@@ -138,18 +113,12 @@ namespace NammaYatra.Gameplay
 
         private void BuildInteractionHud()
         {
-            // GraphicRaycaster needs an EventSystem to dispatch mouse and touch input.
+            // Unity 6 removed StandaloneInputModule.forceModuleActive. The module is
+            // enabled by default and dispatches pointer/touch events through EventSystem.
             if (!EventSystem.current)
-            {
-                GameObject eventSystemObject = new GameObject(
-                    "Namma Yatra UI EventSystem",
-                    typeof(EventSystem),
-                    typeof(StandaloneInputModule));
-                eventSystemObject.GetComponent<StandaloneInputModule>().forceModuleActive = true;
-            }
+                new GameObject("Namma Yatra UI EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
-            GameObject canvasObject = new GameObject("Fuel station interaction HUD",
-                typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            GameObject canvasObject = new GameObject("Fuel station interaction HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             Canvas canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
@@ -171,8 +140,7 @@ namespace NammaYatra.Gameplay
             prompt.color = Color.white;
             prompt.text = "";
 
-            GameObject buttonObject = new GameObject("Refuel button",
-                typeof(RectTransform), typeof(Image), typeof(Button));
+            GameObject buttonObject = new GameObject("Refuel button", typeof(RectTransform), typeof(Image), typeof(Button));
             buttonObject.transform.SetParent(canvas.transform, false);
             RectTransform rect = buttonObject.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(.5f,0f);
@@ -207,22 +175,16 @@ namespace NammaYatra.Gameplay
                 float distance = Vector3.Distance(player.position, stations[i].position);
                 if (distance < nearest) { nearest = distance; activeStation = i; }
             }
-
             bool stopped = !playerBody || playerBody.linearVelocity.magnitude < 1.8f;
             bool inRange = activeStation >= 0;
-            bool canRefuel = inRange && stopped && economy.FuelLitres < economy.FuelCapacityLitres &&
-                             economy.WalletRupees >= PricePerLitre;
+            bool canRefuel = inRange && stopped && economy.FuelLitres < economy.FuelCapacityLitres && economy.WalletRupees >= PricePerLitre;
             if (refuelButton) refuelButton.gameObject.SetActive(inRange);
             if (prompt)
-                prompt.text = !inRange ? "" : stopped
-                    ? "Fuel station " + (activeStation + 1) + "  ·  ₹" + PricePerLitre.ToString("0") + "/L"
-                    : "Stop near the pump to refuel";
+                prompt.text = !inRange ? "" : stopped ? "Fuel station " + (activeStation + 1) + "  ·  ₹" + PricePerLitre.ToString("0") + "/L" : "Stop near the pump to refuel";
             if (buttonText)
             {
-                float available = Mathf.Min(economy.FuelCapacityLitres - economy.FuelLitres,
-                    economy.WalletRupees / PricePerLitre);
-                buttonText.text = canRefuel ? "REFUEL  +" + available.ToString("0.0") + " L" :
-                    economy.FuelLitres >= economy.FuelCapacityLitres ? "TANK FULL" : "STOP TO REFUEL";
+                float available = Mathf.Min(economy.FuelCapacityLitres - economy.FuelLitres, economy.WalletRupees / PricePerLitre);
+                buttonText.text = canRefuel ? "REFUEL  +" + available.ToString("0.0") + " L" : economy.FuelLitres >= economy.FuelCapacityLitres ? "TANK FULL" : "STOP TO REFUEL";
             }
             if (Input.GetKeyDown(KeyCode.E) && canRefuel) Refuel();
             if (refuelButton) refuelButton.interactable = canRefuel;
