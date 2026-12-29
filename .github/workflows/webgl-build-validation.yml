@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 75
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Check Unity license configuration
         id: license
         shell: bash
@@ -40,7 +40,7 @@ jobs:
           fi
       - name: Build WebGL player
         if: steps.license.outputs.configured == 'true'
-        uses: game-ci/unity-builder@v4
+        uses: game-ci/unity-builder@v5.0.1
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -67,7 +67,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload WebGL build
         if: success() && steps.license.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: NammaYatra-WebGL
           path: builds/WebGL
