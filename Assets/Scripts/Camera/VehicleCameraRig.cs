@@ -8,16 +8,16 @@ namespace NammaYatra.CameraSystem
     public sealed class VehicleCameraRig : MonoBehaviour
     {
         [SerializeField] private Transform target;
-        [SerializeField] private Vector3 chaseOffset = new Vector3(0f, 3.2f, -7f);
-        [SerializeField] private Vector3 cockpitOffset = new Vector3(0f, 1.65f, .32f);
-        [SerializeField, Min(.05f)] private float smoothTime = .18f;
+        [SerializeField] private Vector3 chaseOffset = new Vector3(0f, 3.55f, -8.4f);
+        [SerializeField] private Vector3 cockpitOffset = new Vector3(0f, 1.72f, .38f);
+        [SerializeField, Min(.05f)] private float smoothTime = .22f;
         [SerializeField, Min(.1f)] private float rotationSpeed = 7f;
         [SerializeField, Min(.1f)] private float collisionRadius = .2f;
         [Header("Driving camera behaviour")]
-        [SerializeField, Range(0f, 2f)] private float lookAheadAtSpeed = .65f;
-        [SerializeField, Range(0f, 12f)] private float speedOffset = 3.5f;
-        [SerializeField, Range(55f, 82f)] private float chaseFieldOfView = 66f;
-        [SerializeField, Range(55f, 82f)] private float maxFieldOfView = 74f;
+        [SerializeField, Range(0f, 2f)] private float lookAheadAtSpeed = .85f;
+        [SerializeField, Range(0f, 12f)] private float speedOffset = 2.4f;
+        [SerializeField, Range(55f, 82f)] private float chaseFieldOfView = 62f;
+        [SerializeField, Range(55f, 82f)] private float maxFieldOfView = 70f;
         [SerializeField, Min(.1f)] private float fieldOfViewResponse = 3f;
         [SerializeField, Range(0f, 1f)] private float cornerLean = .18f;
         private RickshawVehicleController vehicle;
@@ -60,14 +60,14 @@ namespace NammaYatra.CameraSystem
             if (menuPresentation)
             {
                 menuOrbitAngle += Time.unscaledDeltaTime * 1.8f;
-                Vector3 focusPoint = target.position + Vector3.up * 1.2f;
-                Vector3 orbit = Quaternion.Euler(0f, menuOrbitAngle, 0f) * new Vector3(0f, 2.8f, -7.5f);
+                Vector3 focusPoint = target.position + Vector3.up * 1.38f;
+                Vector3 orbit = Quaternion.Euler(0f, menuOrbitAngle, 0f) * new Vector3(0f, 3.15f, -8.2f);
                 Vector3 menuPosition = target.position + orbit;
                 transform.position = Vector3.SmoothDamp(transform.position, menuPosition,
                     ref positionVelocity, .45f, Mathf.Infinity, Time.unscaledDeltaTime);
                 Quaternion menuLook = Quaternion.LookRotation(focusPoint - transform.position, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, menuLook,
-                    1f - Mathf.Exp(-2.5f * Time.unscaledDeltaTime));
+                    1f - Mathf.Exp(-2.1f * Time.unscaledDeltaTime));
                 if (cam) cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 58f, 1f - Mathf.Exp(-2f * Time.unscaledDeltaTime));
                 return;
             }
