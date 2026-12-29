@@ -53,11 +53,11 @@ namespace NammaYatra.Vehicle
             Bounds combined = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) combined.Encapsulate(renderers[i].bounds);
             Vector3 size = combined.size;
-            if (size.x < .5f || size.x > 3.5f || size.y < .5f || size.y > 3.5f ||
+            if (size.x < .5f || size.x > 3.8f || size.y < .5f || size.y > 3.5f ||
                 size.z < .5f || size.z > 4.5f)
             {
                 Object.Destroy(instance);
-                Debug.LogError("[Namma Yatra Blender] Imported OBJ dimensions are outside the expected rickshaw envelope: " + size);
+                Debug.LogError("[Namma Yatra Blender] Imported OBJ dimensions are outside the expected rickshaw envelope (including mirrors): " + size);
                 return false;
             }
 
