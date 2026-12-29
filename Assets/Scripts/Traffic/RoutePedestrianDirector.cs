@@ -168,6 +168,8 @@ namespace NammaYatra.Traffic
 
         private void Update()
         {
+            // Configure runs before the procedural character parts are attached; resolve the animator lazily.
+            if (!animator) animator = GetComponent<RoutePedestrianAnimator>();
             if (path == null || path.Count < 2) return;
             if (player && (player.position - transform.position).sqrMagnitude > 180f * 180f)
             {
