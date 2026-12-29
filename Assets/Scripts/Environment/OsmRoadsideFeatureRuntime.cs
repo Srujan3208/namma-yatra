@@ -73,6 +73,7 @@ namespace NammaYatra.Environment
                 }
             }
             BuildRouteForestDressing();
+            BuildRouteRockOutcrops();
             Debug.Log($"[Namma Yatra OSM] Built {built} source-tagged roadside features plus deterministic route-corridor forest dressing. Untagged dimensions use visual placeholders.");
         }
 
@@ -364,6 +365,99 @@ namespace NammaYatra.Environment
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.receiveShadows = true;
             Debug.Log($"[Namma Yatra Biome] Batched {treeCount} procedural evergreen-inspired trees along the route corridor; individual tree positions are generated dressing, not mapped survey data.");
+        }
+
+        /// <summary>
+        /// Batches low-poly rock outcrops at terrain transitions beside the mapped road.
+        /// Rock placement is derived from DEM slope samples; it is not represented as a surveyed inventory.
+        /// </summary>
+        private void BuildRouteRockOutcrops()
+        {
+            GameObject road = GameObject.Find("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
+            MeshFilter filter = road ? road.GetComponent<MeshFilter>() : null;
+            Terrain terrain = Terrain.activeTerrain;
+            if (!filter || !filter.sharedMesh || !terrain) return;
+
+            Vector3[] route = filter.sharedMesh.vertices;
+            var vertices = new System.Collections.Generic.List<Vector3>(18000);
+            var triangles = new System.Collections.Generic.List<int>(36000);
+            var random = new System.Random(92741);
+            int rockCount = 0;
+            int samples = route.Length / 3;
+
+            // DEM is queried away from the road edge to locate actual steep terrain transitions.
+            for (int i = 8; i < samples - 8; i += 12)
+            {
+                Vector3 centre = road.transform.TransformPoint(route[i * 3 + 1]);
+                Vector3 tangent = Vector3.ProjectOnPlane(
+                    road.transform.TransformPoint(route[(i + 2) * 3 + 1]) -
+                    road.transform.TransformPoint(route[(i - 2) * 3 + 1]), Vector3.up).normalized;
+                if (tangent.sqrMagnitude < .5f) continue;
+                Vector3 side = Vector3.Cross(Vector3.up, tangent).normalized;
+
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    Vector3 near = centre + side * (sign * 10f);
+                    Vector3 far = centre + side * (sign * 24f);
+                    float nearY = terrain.SampleHeight(near) + terrain.transform.position.y;
+                    float farY = terrain.SampleHeight(far) + terrain.transform.position.y;
+                    float rise = farY - nearY;
+                    if (Mathf.Abs(rise) < 2.4f) continue;
+
+                    // Put a small, irregular outcrop at the foot of the measured slope.
+                    Vector3 foot = rise > 0f ? near : far;
+                    foot.y = terrain.SampleHeight(foot) + terrain.transform.position.y + .05f;
+                    int cluster = 1 + random.Next(3);
+                    for (int rock = 0; rock < cluster; rock++)
+                    {
+                        Vector3 position = foot + tangent * ((float)random.NextDouble() * 5f - 2.5f) +
+                            side * ((float)random.NextDouble() * 2.4f - 1.2f);
+                        position.y = terrain.SampleHeight(position) + terrain.transform.position.y;
+                        float radius = .45f + (float)random.NextDouble() * 1.15f;
+                        float height = radius * (.55f + (float)random.NextDouble() * .75f);
+                        AddLowPolyRock(position, radius, height, random, vertices, triangles);
+                        rockCount++;
+                    }
+                }
+            }
+
+            if (rockCount == 0) return;
+            var mesh = new Mesh { name = "DEM slope-derived low-poly rock outcrops" };
+            if (vertices.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject("DEM slope-derived roadside rock outcrops (procedural dressing)");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = MakeMaterial(new Color(.27f,.265f,.245f), .16f);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            renderer.receiveShadows = true;
+            Debug.Log($"[Namma Yatra Terrain] Generated {rockCount} batched low-poly rock outcrops at DEM-derived slope transitions.");
+        }
+
+        private static void AddLowPolyRock(Vector3 centre, float radius, float height,
+            System.Random random, System.Collections.Generic.List<Vector3> vertices,
+            System.Collections.Generic.List<int> triangles)
+        {
+            int start = vertices.Count;
+            float[] jitter = new float[6];
+            for (int i = 0; i < jitter.Length; i++)
+                jitter[i] = .72f + (float)random.NextDouble() * .56f;
+            vertices.Add(centre + new Vector3(0, height * jitter[0], 0));
+            vertices.Add(centre + new Vector3(0, -height * .12f, 0));
+            vertices.Add(centre + new Vector3(radius * jitter[2], 0, 0));
+            vertices.Add(centre + new Vector3(-radius * jitter[3], 0, 0));
+            vertices.Add(centre + new Vector3(0, 0, radius * jitter[4]));
+            vertices.Add(centre + new Vector3(0, 0, -radius * jitter[5]));
+
+            int[] faces = {
+                0,2,4, 0,4,3, 0,3,5, 0,5,2,
+                1,4,2, 1,3,4, 1,5,3, 1,2,5
+            };
+            for (int i = 0; i < faces.Length; i++) triangles.Add(start + faces[i]);
         }
 
         private void BuildWater(Feature f)
