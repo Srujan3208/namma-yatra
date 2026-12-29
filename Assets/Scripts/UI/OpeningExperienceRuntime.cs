@@ -198,6 +198,7 @@ namespace NammaYatra.UI
             if (Screen.height > Screen.width) return;
             driving = true;
             if (cameraRig) cameraRig.SetMenuPresentation(false);
+            ReferenceDrivingHud.SetDrivingMode(true);
             if (menuCanvas) menuCanvas.enabled = false;
             if (drivingCanvas) drivingCanvas.enabled = true;
             if (input) { input.SetPaused(false); input.SetInputLocked(false); }
@@ -213,6 +214,7 @@ namespace NammaYatra.UI
             driving = false;
             if (input) input.SetInputLocked(true);
             if (drivingCanvas) drivingCanvas.enabled = false;
+            ReferenceDrivingHud.SetDrivingMode(false);
             if (menuCanvas) menuCanvas.enabled = true;
             if (cameraRig) cameraRig.SetMenuPresentation(true);
             ShowPanel(settingsPanel);
@@ -225,6 +227,7 @@ namespace NammaYatra.UI
             if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.GameplayStop();
             if (input) { input.SetPaused(false); input.SetInputLocked(true); }
             if (drivingCanvas) drivingCanvas.enabled = false;
+            ReferenceDrivingHud.SetDrivingMode(false);
             if (menuCanvas) menuCanvas.enabled = true;
             if (cameraRig) cameraRig.SetMenuPresentation(true);
             ShowPanel(mainPanel);
@@ -236,6 +239,7 @@ namespace NammaYatra.UI
             returnToPause = false;
             if (menuCanvas) menuCanvas.enabled = false;
             if (drivingCanvas) drivingCanvas.enabled = true;
+            ReferenceDrivingHud.SetDrivingMode(true);
             if (cameraRig) cameraRig.SetMenuPresentation(false);
             if (input) input.SetPaused(true);
         }
