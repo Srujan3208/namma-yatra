@@ -1,4 +1,5 @@
 using UnityEngine;
+using NammaYatra.World;
 
 namespace NammaYatra.Vehicle
 {
@@ -29,7 +30,6 @@ namespace NammaYatra.Vehicle
         [SerializeField, Range(0f, 12f)] private float uprightStrength = 0f;
         [SerializeField, Range(0f, 8f)] private float angularDamping = .45f;
         [SerializeField, Range(0f, 8f)] private float lateralDamping = .45f;
-        [SerializeField, Range(0f, 12000f)] private float frontAntiRoll = 3200f;
         [SerializeField, Range(0f, 12000f)] private float rearAntiRoll = 4600f;
         [SerializeField, Range(.1f, 2f)] private float forwardGrip = 1.15f;
         [SerializeField, Range(.1f, 2f)] private float sidewaysGrip = 1.35f;
@@ -173,9 +173,30 @@ namespace NammaYatra.Vehicle
             rearLeftWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
             rearRightWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
 
-            ApplyAntiRoll(frontWheel, null, frontAntiRoll);
             ApplyAntiRoll(rearLeftWheel, rearRightWheel, rearAntiRoll);
+            ApplyWetSurfaceGrip();
             ApplyStability();
+        }
+
+        private void ApplyWetSurfaceGrip()
+        {
+            // Rain progressively reduces available tyre grip; the change is smoothed by
+            // the world weather director and applied to all three wheel colliders.
+            float wetGripScale = Mathf.Lerp(1f, .68f, WesternGhatsWorldDirector.SurfaceWetness);
+            ApplyWheelGrip(frontWheel, wetGripScale);
+            ApplyWheelGrip(rearLeftWheel, wetGripScale);
+            ApplyWheelGrip(rearRightWheel, wetGripScale);
+        }
+
+        private void ApplyWheelGrip(WheelCollider wheel, float wetGripScale)
+        {
+            if (!wheel) return;
+            WheelFrictionCurve forward = wheel.forwardFriction;
+            forward.stiffness = forwardGrip * wetGripScale;
+            wheel.forwardFriction = forward;
+            WheelFrictionCurve sideways = wheel.sidewaysFriction;
+            sideways.stiffness = sidewaysGrip * wetGripScale;
+            wheel.sidewaysFriction = sideways;
         }
 
         private void ApplyAntiRoll(WheelCollider left, WheelCollider right, float force)
