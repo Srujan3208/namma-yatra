@@ -5,7 +5,7 @@ using NammaYatra.Vehicle;
 namespace NammaYatra.UI
 {
     /// <summary>Continuous horizontal drag steering for the on-screen rickshaw wheel.</summary>
-    public sealed class SteeringWheelTouchControl : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler, IPointerExitHandler
+    public sealed class SteeringWheelTouchControl : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         [SerializeField] private RickshawInput input;
         [SerializeField, Range(.25f, 1f)] private float steeringSensitivity = .82f;
@@ -16,7 +16,6 @@ namespace NammaYatra.UI
         public void OnPointerDown(PointerEventData eventData) => UpdateSteering(eventData);
         public void OnDrag(PointerEventData eventData) => UpdateSteering(eventData);
         public void OnPointerUp(PointerEventData eventData) => Release();
-        public void OnPointerExit(PointerEventData eventData) => Release();
         private void OnDisable() => Release();
 
         private void UpdateSteering(PointerEventData eventData)
