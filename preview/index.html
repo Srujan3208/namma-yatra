@@ -123,12 +123,14 @@ for(const side of [-1,1]){
 // Hills and Western Ghats forest
 const hillMats=[0x35553d,0x426748,0x52764b,0x294735].map(c=>mat(c));for(let i=0;i<75;i++){const side=i%2?1:-1,z=-20-Math.random()*360,x=side*(18+Math.random()*90),h=18+Math.random()*55;const hill=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*25,h,9),hillMats[i%4]);hill.position.set(x,h*.42-2,z);hill.scale.z=1.8;scene.add(hill)}
 // 8 leaf transmission / SSS approximation
-const leafMats=[0x244c34,0x356a45,0x527a4d,0x1d3a2c,0x688252].map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.88,side:THREE.DoubleSide,transmission:.16,thickness:.45,attenuationColor:new THREE.Color(c),attenuationDistance:2.2,emissive:c,emissiveIntensity:.12}));
+const leafMats=[0x244c34,0x356a45,0x527a4d,0x1d3a2c,0x688252].map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.88,side:THREE.DoubleSide,transmission:.16,thickness:.45,attenuationColor:new THREE.Color(c),attenuationDistance:2.2,emissive:c,emissiveIntensity:.32}));
 const trees=[];for(let i=0;i<420;i++){const side=i%2?1:-1,z=-4-Math.random()*370,x=side*(5.8+Math.random()*11),h=7+Math.random()*10,g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.34,h*.52,9),mat(0x58422c));trunk.position.y=h*.26;trunk.castShadow=true;g.add(trunk);for(let j=0;j<4;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry(2.8-j*.42,h*.42,10),leafMats[(i+j)%5]);crown.position.y=h*.48+j*h*.12;crown.castShadow=true;g.add(crown)}g.position.set(x,0,z);scene.add(g);trees.push(g)}
 // Dense understory: broad-leaf shrubs, ferns and mossy boulders close to the road verge.
 const understory=[];
 const shrubMats=[0x1c4b30,0x2b633d,0x477647,0x6d8750].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.96,side:THREE.DoubleSide}));
 for(let i=0;i<180;i++){const side=i%2?1:-1,z=-4-Math.random()*365,x=side*(5.4+Math.random()*12),g=new THREE.Group();for(let j=0;j<4;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.55+Math.random()*.45,8,6),shrubMats[(i+j)%4]);leaf.scale.y=.55;leaf.position.set((Math.random()-.5)*1.3,.45+Math.random()*.55,(Math.random()-.5)*1.3);g.add(leaf)}g.position.set(x,0,z);scene.add(g);understory.push(g)}
+// Guaranteed near-field tree clusters frame the first playable camera view.
+for(let side of [-1,1])for(let i=0;i<9;i++){const g=new THREE.Group(),height=8+(i%4)*1.2,trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.38,height*.52,9),mat(0x5a422d));trunk.position.y=height*.26;g.add(trunk);for(let j=0;j<4;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry(3.2-j*.48,height*.38,10),leafMats[(i+j)%leafMats.length]);crown.position.y=height*.48+j*height*.105;crown.castShadow=true;g.add(crown)}g.position.set(side*(8.2+(i%3)*2.1),0,-12-i*8);scene.add(g);trees.push(g)}
 const rockMat=new THREE.MeshStandardMaterial({color:0x58615a,roughness:.98});
 for(let i=0;i<100;i++){const side=i%2?1:-1,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.6+Math.random()*1.2,1),rockMat);rock.position.set(side*(5.5+Math.random()*13),.35-Math.random()*.15,-10-Math.random()*360);rock.scale.y=.55;rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock)}
 // AI traffic: oncoming cars and buses follow the same road spline with independent speed
@@ -145,11 +147,11 @@ for(const side of [-1,1])for(let i=4;i<segments;i+=9){const p=curve.getPoint(i/s
 const water=new Reflector(new THREE.PlaneGeometry(26,44),{clipBias:.003,textureWidth:512,textureHeight:512,color:0x789ba0});water.rotation.x=-Math.PI/2;water.position.set(18,-.18,-145);scene.add(water);
 // Western Ghats cliff and visible waterfall beside the road.
 const cliffMat=new THREE.MeshStandardMaterial({color:0x454e43,roughness:.98,side:THREE.DoubleSide});
-const cliff=new THREE.Mesh(new THREE.BoxGeometry(10,19,3),cliffMat);cliff.position.set(-12,8.2,-34);cliff.castShadow=true;cliff.receiveShadow=true;scene.add(cliff);
+const cliff=new THREE.Mesh(new THREE.BoxGeometry(10,19,3),cliffMat);cliff.position.set(-12,8.2,-22);cliff.castShadow=true;cliff.receiveShadow=true;scene.add(cliff);
 const fallMat=new THREE.MeshBasicMaterial({color:0x9bdce8,transparent:true,opacity:.88,side:THREE.DoubleSide});
-const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(4.2,14),fallMat);waterfall.position.set(-6.9,7.1,-31.9);scene.add(waterfall);
-const pool=new Reflector(new THREE.CircleGeometry(4.2,48),{clipBias:.003,textureWidth:512,textureHeight:512,color:0x8cbac0});pool.rotation.x=-Math.PI/2;pool.position.set(-7.5,-.12,-31);scene.add(pool);
-const sprayCount=420,sprayPos=new Float32Array(sprayCount*3);for(let i=0;i<sprayCount;i++){sprayPos[i*3]=-7.5+(Math.random()-.5)*5;sprayPos[i*3+1]=Math.random()*5;sprayPos[i*3+2]=-31+(Math.random()-.5)*3}
+const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(4.2,14),fallMat);waterfall.position.set(-6.9,7.1,-19.9);scene.add(waterfall);
+const pool=new Reflector(new THREE.CircleGeometry(4.2,48),{clipBias:.003,textureWidth:512,textureHeight:512,color:0x8cbac0});pool.rotation.x=-Math.PI/2;pool.position.set(-7.5,-.12,-19);scene.add(pool);
+const sprayCount=420,sprayPos=new Float32Array(sprayCount*3);for(let i=0;i<sprayCount;i++){sprayPos[i*3]=-7.5+(Math.random()-.5)*5;sprayPos[i*3+1]=Math.random()*5;sprayPos[i*3+2]=-19+(Math.random()-.5)*3}
 const sprayGeo=new THREE.BufferGeometry();sprayGeo.setAttribute('position',new THREE.BufferAttribute(sprayPos,3));const spray=new THREE.Points(sprayGeo,new THREE.PointsMaterial({color:0xd5f5f5,size:.16,transparent:true,opacity:.65,depthWrite:false}));scene.add(spray);
 // 10 volumetric light shaft approximations
 const beams=[];const beamMat=new THREE.MeshBasicMaterial({color:0xffedc7,transparent:true,opacity:.065,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,4,36,18,1,true),beamMat);b.position.set(-18+i*5,19,-85-i*25);b.rotation.z=.32;scene.add(b);beams.push(b)}
