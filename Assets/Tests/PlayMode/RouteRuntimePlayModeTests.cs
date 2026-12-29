@@ -100,7 +100,7 @@ namespace NammaYatra.Tests
             Assert.Greater(blenderBody.GetComponentsInChildren<MeshRenderer>(true).Length,0,
                 "The imported Blender rickshaw model must contain visible renderable meshes.");
             string[] importedPartNames=blenderBody.GetComponentsInChildren<Transform>(true)
-                .Select(t=>t.name.ToLowerInvariant()).ToArray();
+                .Select(t=>t.name.ToLowerInvariant().Replace("_"," ").Replace("|"," ")).ToArray();
             foreach(string requiredPart in new[]{"steering wheel","steering column","gauge bezel",
                 "service brake pedal","accelerator pedal","driver seat","passenger bench",
                 "mirror","headlamp","roof canopy"})
