@@ -301,7 +301,18 @@ namespace NammaYatra.Tests
             playerInput.SetInputLocked(true);
             Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("SWITCHING TO LANDSCAPE")),
                 "Landscape orientation gate is missing.");
-            Debug.Log("[Namma Yatra PlayMode] Opening flow, locked driving state and menu controls passed structural checks.");
+            var drivingCamera=Camera.main.GetComponent<NammaYatra.CameraSystem.VehicleCameraRig>();
+            Assert.IsNotNull(drivingCamera,"Driving camera rig is missing.");
+            Assert.IsTrue(drivingCamera.IsConfigured,"Driving camera target is not configured.");
+            Assert.AreEqual("CHASE",drivingCamera.CurrentViewName);
+            drivingCamera.ToggleMode();
+            Assert.AreEqual("COCKPIT",drivingCamera.CurrentViewName,"Camera button must switch to cockpit view.");
+            drivingCamera.ToggleMode();
+            Assert.AreEqual("REAR",drivingCamera.CurrentViewName,"Camera button must switch to rear visibility view.");
+            drivingCamera.ToggleMode();
+            Assert.AreEqual("CHASE",drivingCamera.CurrentViewName,"Camera button must cycle back to chase view.");
+            Debug.Log("[Namma Yatra PlayMode] Steering, accelerator, service brake, handbrake and three camera modes passed integration checks.");
+
 
             Debug.Log("[Namma Yatra PlayMode] Route, terrain, three-wheel vehicle, roadside evidence and rendering stack passed smoke checks.");
         }
