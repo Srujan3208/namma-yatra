@@ -82,14 +82,14 @@ jobs:
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl
-            Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl
+            Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj
             Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl
 
       - name: Commit generated assets to the development branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj
+          git add Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl
           if git diff --cached --quiet; then
             echo "Generated Blender assets are unchanged."
             exit 0
