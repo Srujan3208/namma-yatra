@@ -78,7 +78,7 @@ namespace NammaYatra.UI
             ActionButton(root.transform,"Ⅱ",new Vector2(.948f,.922f),new Vector2(.982f,.981f),TogglePause,31);
 
             // Left-side round utility controls.
-            RoundAction(root.transform,"HORN","◖",new Vector2(.018f,.47f),new Vector2(.075f,.56f),()=>input.SetTouch(RickshawInput.TouchControl.Horn,true),42);
+            RoundHold(root.transform,"HORN","◖",new Vector2(.018f,.47f),new Vector2(.075f,.56f),RickshawInput.TouchControl.Horn,42);
             RoundAction(root.transform,"LIGHTS","☼",new Vector2(.018f,.36f),new Vector2(.075f,.45f),()=>input.ToggleHeadlights(),38);
             RoundAction(root.transform,"CAMERA","◎",new Vector2(.925f,.47f),new Vector2(.982f,.56f),()=>{if(cameraRig)cameraRig.ToggleMode();},38);
             RoundAction(root.transform,"RESET","↻",new Vector2(.925f,.36f),new Vector2(.982f,.45f),()=>input.ResetVehicle(resetPoint),38);
@@ -121,8 +121,8 @@ namespace NammaYatra.UI
         {
             if(speedLabel&&vehicle) speedLabel.text=Mathf.RoundToInt(vehicle.SpeedKph).ToString();
             if(gearLabel&&vehicle) gearLabel.text=vehicle.CurrentThrottleInput < -.05f ? "R" : "D";
-            if(distanceLabel&&vehicle) distanceLabel.text=(vehicle.DistanceTravelledMetres/1000f).ToString("0.0")+" km  /  36.3 km";
-            if(fuelArc&&vehicle) fuelArc.fillAmount=Mathf.Clamp01(1f-vehicle.DistanceTravelledMetres/36300f);
+            if(distanceLabel) distanceLabel.text="36.3 KM  •  WESTERN GHATS";
+            if(fuelArc) fuelArc.fillAmount=.82f;
             if(Input.GetKeyDown(KeyCode.Escape)) TogglePause();
         }
 
@@ -149,6 +149,15 @@ namespace NammaYatra.UI
             Outline outline=go.AddComponent<Outline>(); outline.effectColor=new Color(.03f,.045f,.05f,.95f); outline.effectDistance=new Vector2(2,-2);
             Label(go.transform,"Pedal label",title,throttle?15:14,new Vector2(.05f,.06f),new Vector2(.95f,.94f),TextAnchor.MiddleCenter,throttle?new Color(.06f,.075f,.08f):Color.white,true);
             for(int i=0;i<4;i++) RectImage(go.transform,"Pedal grip "+i,new Vector2(.25f,.25f+i*.13f),new Vector2(.75f,.28f+i*.13f),new Color(.08f,.10f,.11f,.55f));
+        }
+
+        private void RoundHold(Transform parent,string title,string glyph,Vector2 min,Vector2 max,RickshawInput.TouchControl control,int size)
+        {
+            var go=CreateSurface(parent,title,min,max,new Color(.025f,.035f,.04f,.82f));
+            go.GetComponent<Image>().sprite=CircleSprite();go.GetComponent<Image>().preserveAspect=true;
+            go.AddComponent<DriveTouchButton>().Configure(input,control);
+            Outline outline=go.AddComponent<Outline>();outline.effectColor=new Color(.68f,.72f,.71f,.7f);outline.effectDistance=new Vector2(2,-2);
+            Label(go.transform,"Icon",glyph,size,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter,Color.white,true);
         }
 
         private void RoundAction(Transform parent,string title,string glyph,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action,int size)
