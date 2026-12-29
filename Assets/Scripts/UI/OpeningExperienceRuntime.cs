@@ -25,6 +25,7 @@ namespace NammaYatra.UI
         private GameObject mainPanel, routePanel, garagePanel, settingsPanel, portraitPanel;
         private Text statusText;
         private bool driving;
+        private bool pendingLandscapeStart;
         private float masterVolume = 1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -153,11 +154,11 @@ namespace NammaYatra.UI
             ButtonAt(settingsPanel.transform, "RESTORE DEFAULTS", new Vector2(.07f, .10f), new Vector2(.40f, .10f), RestoreSettings);
             ButtonAt(settingsPanel.transform, "BACK", new Vector2(.58f, .10f), new Vector2(.34f, .10f), BackFromSettings);
 
-            portraitPanel = Panel(root.transform, "Rotate device overlay", new Color(.01f, .025f, .035f, .96f),
+            portraitPanel = Panel(root.transform, "Rotate device overlay", new Color(.16f, .22f, .23f, .28f),
                 Vector2.zero, Vector2.one);
-            Label(portraitPanel.transform, "Rotate title", "ROTATE YOUR DEVICE", 38,
+            Label(portraitPanel.transform, "Rotate title", "SWITCHING TO LANDSCAPE", 34,
                 new Vector2(.08f, .48f), new Vector2(.84f, .14f), TextAnchor.MiddleCenter);
-            Label(portraitPanel.transform, "Rotate description", "Namma Yatra is designed for landscape driving.",
+            Label(portraitPanel.transform, "Rotate description", "Please allow fullscreen. If rotation is unavailable, turn your phone sideways.",
                 20, new Vector2(.08f, .36f), new Vector2(.84f, .10f), TextAnchor.MiddleCenter);
 
             statusText = Label(root.transform, "Opening status", "SELECT YOUR JOURNEY", 13,
@@ -169,6 +170,11 @@ namespace NammaYatra.UI
             if (menuCanvas && menuCanvas.enabled && !driving)
             {
                 UpdateOrientationGate();
+                if (pendingLandscapeStart && Screen.width >= Screen.height)
+                {
+                    pendingLandscapeStart = false;
+                    CompleteStartDriving();
+                }
                 if (Input.GetKeyDown(KeyCode.Escape) && mainPanel && !mainPanel.activeSelf) ShowPanel(mainPanel);
             }
         }
@@ -195,7 +201,19 @@ namespace NammaYatra.UI
 
         private void StartDriving()
         {
-            if (Screen.height > Screen.width) return;
+            if (Screen.height > Screen.width)
+            {
+                pendingLandscapeStart = true;
+                MobileLandscapeOrientation.RequestLandscapeFromUserGesture();
+                if (statusText) statusText.text = "SWITCHING TO LANDSCAPE";
+                return;
+            }
+            CompleteStartDriving();
+        }
+
+        private void CompleteStartDriving()
+        {
+            pendingLandscapeStart = false;
             driving = true;
             if (cameraRig) cameraRig.SetMenuPresentation(false);
             ReferenceDrivingHud.SetDrivingMode(true);
