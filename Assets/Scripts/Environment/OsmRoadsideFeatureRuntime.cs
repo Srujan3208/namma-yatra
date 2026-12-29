@@ -72,7 +72,8 @@ namespace NammaYatra.Environment
                     case "water": BuildWater(feature); built++; break;
                 }
             }
-            Debug.Log($"[Namma Yatra OSM] Built {built} roadside features from OSM-tagged geometry. Untagged dimensions use visual placeholders.");
+            BuildRouteForestDressing();
+            Debug.Log($"[Namma Yatra OSM] Built {built} source-tagged roadside features plus deterministic route-corridor forest dressing. Untagged dimensions use visual placeholders.");
         }
 
         private void BuildGuardrail(Feature f)
@@ -281,6 +282,88 @@ namespace NammaYatra.Environment
             if(hasTransmission && leafMat.HasProperty("_TransmissionStrength"))leafMat.SetFloat("_TransmissionStrength",.72f);
             renderer.sharedMaterials=new[]{barkMat,leafMat};
             if(trees.Length>12)BuildLightShaft(trees[trees.Length/2]);
+        }
+
+        /// <summary>
+        /// Adds deterministic, batched evergreen-inspired vegetation along the mapped route corridor.
+        /// These are biome dressing assets, not claims that individual trees were surveyed or mapped.
+        /// Two staggered rows preserve a clear roadside safety envelope and avoid per-tree GameObjects.
+        /// </summary>
+        private void BuildRouteForestDressing()
+        {
+            GameObject road = GameObject.Find("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
+            MeshFilter filter = road ? road.GetComponent<MeshFilter>() : null;
+            if (!filter || !filter.sharedMesh || !Terrain.activeTerrain) return;
+
+            Vector3[] route = filter.sharedMesh.vertices;
+            var vertices = new System.Collections.Generic.List<Vector3>(80000);
+            var bark = new System.Collections.Generic.List<int>(140000);
+            var leaves = new System.Collections.Generic.List<int>(100000);
+            var random = new System.Random(73421);
+            int treeCount = 0;
+
+            // Road ribbon layout is left/centre/right for each densified route sample.
+            // Sample every fifth route point to keep WebGL geometry and draw calls bounded.
+            for (int i = 1; i < route.Length / 3; i += 5)
+            {
+                Vector3 centre = road.transform.TransformPoint(route[i * 3 + 1]);
+                int next = Mathf.Min(i + 1, route.Length / 3 - 1);
+                int previous = Mathf.Max(0, i - 1);
+                Vector3 forward = Vector3.ProjectOnPlane(
+                    road.transform.TransformPoint(route[next * 3 + 1]) -
+                    road.transform.TransformPoint(route[previous * 3 + 1]), Vector3.up).normalized;
+                if (forward.sqrMagnitude < .5f) continue;
+                Vector3 side = Vector3.Cross(Vector3.up, forward).normalized;
+
+                for (int sideSign = -1; sideSign <= 1; sideSign += 2)
+                {
+                    for (int row = 0; row < 2; row++)
+                    {
+                        float offset = row == 0 ? 18f : 43f;
+                        offset += (float)random.NextDouble() * (row == 0 ? 17f : 28f);
+                        offset *= sideSign;
+                        Vector3 at = centre + side * offset + forward * ((float)random.NextDouble() * 12f - 6f);
+                        at.y = Terrain.activeTerrain.SampleHeight(at) + Terrain.activeTerrain.transform.position.y + .02f;
+
+                        // Keep tall crowns varied while maintaining a plausible tropical evergreen silhouette.
+                        float scale = .72f + (float)random.NextDouble() * .62f;
+                        int first = vertices.Count;
+                        AddTreeTrunk(at, vertices, bark);
+                        AddTreeCanopy(at, vertices, leaves);
+                        for (int v = first; v < vertices.Count; v++)
+                            vertices[v] = at + (vertices[v] - at) * scale;
+                        treeCount++;
+                    }
+                }
+            }
+
+            if (treeCount == 0) return;
+            var mesh = new Mesh { name = "Batched Western Ghats route-corridor evergreen dressing" };
+            if (vertices.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(vertices);
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(bark, 0);
+            mesh.SetTriangles(leaves, 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var go = new GameObject("Procedural Western Ghats forest corridor dressing (not surveyed tree inventory)");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            Material barkMat = MakeMaterial(new Color(.19f, .115f, .065f), .12f);
+            Shader foliage = Resources.Load<Shader>("Shaders/FoliageTransmission");
+            if (!foliage) foliage = Shader.Find("NammaYatra/FoliageTransmission");
+            Material leafMat = foliage && foliage.isSupported
+                ? new Material(foliage)
+                : MakeMaterial(new Color(.105f, .245f, .085f), .18f);
+            if (leafMat.HasProperty("_Color")) leafMat.SetColor("_Color", new Color(.14f, .29f, .105f, 1f));
+            if (leafMat.HasProperty("_TransmissionColor")) leafMat.SetColor("_TransmissionColor", new Color(.42f, .58f, .24f, 1f));
+            if (leafMat.HasProperty("_TransmissionStrength")) leafMat.SetFloat("_TransmissionStrength", .58f);
+            renderer.sharedMaterials = new[] { barkMat, leafMat };
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            renderer.receiveShadows = true;
+            Debug.Log($"[Namma Yatra Biome] Batched {treeCount} procedural evergreen-inspired trees along the route corridor; individual tree positions are generated dressing, not mapped survey data.");
         }
 
         private void BuildWater(Feature f)
