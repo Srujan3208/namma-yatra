@@ -230,6 +230,18 @@ namespace NammaYatra.Tests
                 "Planar reflections must remain enabled on every quality tier.");
             Assert.IsTrue(RenderSettings.fog,"Western Ghats atmospheric fog is disabled.");
 
+            // Regression guard for the user-reported near-black mobile/WebGL scene.
+            Assert.GreaterOrEqual(RenderSettings.ambientIntensity,1.4f,
+                "Natural daylight ambient fill must remain bright enough for readable terrain and vehicle materials.");
+            Light daylight=GameObject.Find("Prototype daylight")?.GetComponent<Light>();
+            Assert.IsNotNull(daylight,"The primary outdoor daylight sun is missing.");
+            Assert.IsTrue(daylight.enabled,"The outdoor daylight sun must remain enabled.");
+            Assert.GreaterOrEqual(daylight.intensity,1.6f,
+                "Weather transitions must not dim the outdoor scene into near-black exposure.");
+            Assert.IsTrue(GameObject.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
+                .Any(c=>c && c.GetType().Name=="NaturalDaylightEnforcer"),
+                "Natural daylight exposure guard did not bootstrap.");
+
             // The game must open in its menu, not silently drop the player into active driving.
             float menuTimeout = 10f;
             GameObject openingUi = null;
