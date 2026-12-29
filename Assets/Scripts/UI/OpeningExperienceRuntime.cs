@@ -113,8 +113,15 @@ namespace NammaYatra.UI
                 new Vector2(.08f, .08f), new Vector2(.62f, .92f));
             Label(routePanel.transform, "Route title", "ROUTE OVERVIEW", 34, new Vector2(.06f, .78f), new Vector2(.88f, .12f), TextAnchor.MiddleLeft);
             Label(routePanel.transform, "Route map description",
-                "SOMESHWARA  →  AGUMBE GHAT  →  SRINGERI\n\nOne connected driving route is currently available. Route geometry follows OSM/OSRM data. Road widths and some roadside dimensions are estimates, not survey measurements.",
-                19, new Vector2(.07f, .36f), new Vector2(.86f, .38f), TextAnchor.MiddleLeft);
+                "SOMESHWARA  →  AGUMBE GHAT  →  SRINGERI\n\nOne connected route is currently available. Road widths and some roadside dimensions are estimates, not survey measurements.",
+                16, new Vector2(.07f, .36f), new Vector2(.42f, .38f), TextAnchor.MiddleLeft);
+            var mapObject = new GameObject("Route schematic map", typeof(RectTransform), typeof(RouteSchematicGraphic));
+            mapObject.transform.SetParent(routePanel.transform, false);
+            var mapRect = (RectTransform)mapObject.transform;
+            mapRect.anchorMin = new Vector2(.53f, .34f);
+            mapRect.anchorMax = new Vector2(.94f, .76f);
+            mapRect.offsetMin = Vector2.zero;
+            mapRect.offsetMax = Vector2.zero;
             Label(routePanel.transform, "Route distance", "APPROX. 36.3 KM  •  WESTERN GHATS, KARNATAKA",
                 15, new Vector2(.07f, .25f), new Vector2(.86f, .08f), TextAnchor.MiddleLeft);
             ButtonAt(routePanel.transform, "USE THIS ROUTE", new Vector2(.07f, .10f), new Vector2(.48f, .11f), () => ShowPanel(mainPanel));
@@ -312,4 +319,61 @@ namespace NammaYatra.UI
             return slider;
         }
     }
+
+    /// <summary>Lightweight schematic route diagram; not a navigational or survey map.</summary>
+    public sealed class RouteSchematicGraphic : Graphic
+    {
+        private static readonly Vector2[] Route =
+        {
+            new Vector2(.10f,.18f), new Vector2(.24f,.28f), new Vector2(.35f,.22f),
+            new Vector2(.44f,.40f), new Vector2(.55f,.48f), new Vector2(.62f,.66f),
+            new Vector2(.78f,.72f), new Vector2(.91f,.86f)
+        };
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            Rect rect = rectTransform.rect;
+            Vector2[] points = Route.Select(p => new Vector2(
+                rect.xMin + p.x * rect.width, rect.yMin + p.y * rect.height)).ToArray();
+            for (int i = 0; i < points.Length - 1; i++)
+                AddSegment(vh, points[i], points[i + 1], 5f, new Color(.95f,.67f,.27f,1f));
+            AddMarker(vh, points[0], 9f, new Color(.35f,.88f,.56f,1f));
+            AddMarker(vh, points[4], 7f, new Color(.95f,.86f,.42f,1f));
+            AddMarker(vh, points[7], 9f, new Color(.45f,.76f,1f,1f));
+        }
+
+        private static void AddSegment(VertexHelper vh, Vector2 a, Vector2 b, float width, Color color)
+        {
+            Vector2 d = (b-a).normalized;
+            Vector2 n = new Vector2(-d.y,d.x) * width * .5f;
+            int start = vh.currentVertCount;
+            AddVertex(vh,a-n,color); AddVertex(vh,a+n,color);
+            AddVertex(vh,b+n,color); AddVertex(vh,b-n,color);
+            vh.AddTriangle(start,start+1,start+2); vh.AddTriangle(start,start+2,start+3);
+        }
+
+        private static void AddMarker(VertexHelper vh, Vector2 centre, float radius, Color color)
+        {
+            const int segments = 16;
+            int start = vh.currentVertCount;
+            AddVertex(vh,centre,color);
+            for(int i=0;i<segments;i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                AddVertex(vh,centre + new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*radius,color);
+            }
+            for(int i=0;i<segments;i++)
+                vh.AddTriangle(start,start+1+i,start+1+((i+1)%segments));
+        }
+
+        private static void AddVertex(VertexHelper vh, Vector2 position, Color color)
+        {
+            UIVertex vertex = UIVertex.simpleVert;
+            vertex.position = position;
+            vertex.color = color;
+            vh.AddVert(vertex);
+        }
+    }
+
 }
