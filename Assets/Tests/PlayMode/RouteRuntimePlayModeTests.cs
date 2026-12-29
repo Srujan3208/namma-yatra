@@ -99,6 +99,14 @@ namespace NammaYatra.Tests
             Assert.IsNotNull(blenderBody,"The generated Blender OBJ body must replace the prototype shell at runtime.");
             Assert.Greater(blenderBody.GetComponentsInChildren<MeshRenderer>(true).Length,0,
                 "The imported Blender rickshaw model must contain visible renderable meshes.");
+            string[] importedPartNames=blenderBody.GetComponentsInChildren<Transform>(true)
+                .Select(t=>t.name.ToLowerInvariant()).ToArray();
+            foreach(string requiredPart in new[]{"steering wheel","steering column","gauge bezel",
+                "service brake pedal","accelerator pedal","driver seat","passenger bench",
+                "mirror","headlamp","roof canopy"})
+                Assert.IsTrue(importedPartNames.Any(n=>n.Contains(requiredPart)),
+                    "Detailed Blender rickshaw is missing required imported component: "+requiredPart);
+
             Assert.IsNotNull(Resources.Load<GameObject>("Generated/Blender/NammaYatra_Rickshaw_Body"),
                 "The Blender rickshaw OBJ must be included in Unity Resources for WebGL.");
             WheelCollider[] wheels=vehicle.GetComponentsInChildren<WheelCollider>();
