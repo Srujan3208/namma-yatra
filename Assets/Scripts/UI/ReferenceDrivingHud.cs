@@ -11,6 +11,8 @@ namespace NammaYatra.UI
     public sealed class ReferenceDrivingHud : MonoBehaviour
     {
         private static ReferenceDrivingHud instance;
+        private static bool drivingMode;
+        private static Sprite circleSprite;
         private RickshawInput input;
         private RickshawVehicleController vehicle;
         private VehicleCameraRig cameraRig;
@@ -30,6 +32,7 @@ namespace NammaYatra.UI
 
         public static void SetDrivingMode(bool driving)
         {
+            drivingMode=driving;
             if (instance) instance.SetVisible(driving);
         }
 
@@ -50,7 +53,7 @@ namespace NammaYatra.UI
             GameObject oldHud = GameObject.Find("Driving HUD");
             prototypeCanvas = oldHud ? oldHud.GetComponent<Canvas>() : null;
             Build();
-            SetVisible(false);
+            SetVisible(drivingMode);
         }
 
         private void Build()
@@ -88,8 +91,11 @@ namespace NammaYatra.UI
             ActionButton(root.transform,"CAMERA",new Vector2(.915f,.56f),new Vector2(.982f,.68f),()=>cameraRig.ToggleMode(),60);
 
             // Steering wheel ring and touch sectors.
-            Panel(root.transform,"Steering wheel outer",new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(.015f,.02f,.023f,.88f),120);
-            Panel(root.transform,"Steering wheel inner",new Vector2(.065f,.105f),new Vector2(.175f,.265f),new Color(.12f,.14f,.15f,.98f),90);
+            Circle(root.transform,"Steering wheel outer",new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(.015f,.02f,.023f,.94f));
+            Circle(root.transform,"Steering wheel inner",new Vector2(.065f,.105f),new Vector2(.175f,.265f),new Color(.12f,.14f,.15f,.98f));
+            Spoke(root.transform,new Vector2(.113f,.10f),new Vector2(.127f,.245f),new Color(.38f,.40f,.40f,.95f),0f);
+            Spoke(root.transform,new Vector2(.067f,.145f),new Vector2(.116f,.16f),new Color(.38f,.40f,.40f,.95f),-25f);
+            Spoke(root.transform,new Vector2(.124f,.145f),new Vector2(.174f,.16f),new Color(.38f,.40f,.40f,.95f),25f);
             Label(root.transform,"Steering hub","NY",20,new Vector2(.103f,.16f),new Vector2(.137f,.21f),TextAnchor.MiddleCenter);
             HeldButton(root.transform,"STEER ◀",new Vector2(.035f,.06f),new Vector2(.12f,.31f),RickshawInput.TouchControl.SteerLeft,0);
             HeldButton(root.transform,"STEER ▶",new Vector2(.12f,.06f),new Vector2(.205f,.31f),RickshawInput.TouchControl.SteerRight,0);
@@ -106,7 +112,7 @@ namespace NammaYatra.UI
             gearLabel=Label(root.transform,"Gear indicator","D",20,new Vector2(.57f,.055f),new Vector2(.60f,.13f),TextAnchor.MiddleCenter);
             Label(root.transform,"Fuel status","FUEL  ━━━━━━━━━",11,new Vector2(.405f,.025f),new Vector2(.48f,.06f),TextAnchor.MiddleLeft);
 
-            pauseShade=Panel(root.transform,"Pause shade",new Vector2(0,0),new Vector2(1,1),new Color(.005f,.012f,.016f,.82f),0);
+            pauseShade=CreateSurface(root.transform,"Pause shade",new Vector2(0,0),new Vector2(1,1),new Color(.005f,.012f,.016f,.82f),0);
             Label(pauseShade.transform,"Paused title","JOURNEY PAUSED",38,new Vector2(.25f,.54f),new Vector2(.75f,.66f),TextAnchor.MiddleCenter);
             ActionButton(pauseShade.transform,"RESUME",new Vector2(.40f,.36f),new Vector2(.60f,.46f),TogglePause,24);
             pauseShade.SetActive(false);
@@ -135,9 +141,10 @@ namespace NammaYatra.UI
 
         private void HeldButton(Transform parent,string title,Vector2 min,Vector2 max,RickshawInput.TouchControl control,int font)
         {
-            var go=CreateSurface(parent,title,min,max,new Color(.025f,.04f,.045f,.72f),48);
+            bool steering=title.StartsWith("STEER");
+            var go=CreateSurface(parent,title,min,max,steering?new Color(.01f,.015f,.02f,.035f):new Color(.025f,.04f,.045f,.72f),48);
             go.AddComponent<DriveTouchButton>().Configure(input,control);
-            Label(go.transform,"Control label",title,font==0?15:font,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter);
+            if(!steering) Label(go.transform,"Control label",title,font==0?15:font,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter);
         }
 
         private void ActionButton(Transform parent,string title,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action,int font,
@@ -151,6 +158,35 @@ namespace NammaYatra.UI
                 if(action!=null)button.onClick.AddListener(action);
             }
             Label(go.transform,"Control label",title,font,new Vector2(.04f,.04f),new Vector2(.96f,.96f),TextAnchor.MiddleCenter);
+        }
+
+        private static void Circle(Transform parent,string name,Vector2 min,Vector2 max,Color color)
+        {
+            if(!circleSprite)
+            {
+                const int size=128;
+                var texture=new Texture2D(size,size,TextureFormat.RGBA32,false,true);
+                var pixels=new Color[size*size];
+                for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+                {
+                    float dx=(x+.5f-size*.5f)/(size*.5f),dy=(y+.5f-size*.5f)/(size*.5f);
+                    float distance=Mathf.Sqrt(dx*dx+dy*dy);
+                    float alpha=Mathf.Clamp01((1f-distance)*size*.5f);
+                    pixels[y*size+x]=new Color(1f,1f,1f,alpha);
+                }
+                texture.SetPixels(pixels);texture.Apply();
+                circleSprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100f);
+            }
+            var go=CreateSurface(parent,name,min,max,color,0);
+            go.GetComponent<Image>().sprite=circleSprite;
+            go.GetComponent<Image>().type=Image.Type.Simple;
+            go.GetComponent<Image>().preserveAspect=true;
+        }
+
+        private static void Spoke(Transform parent,Vector2 min,Vector2 max,Color color,float rotation)
+        {
+            var go=CreateSurface(parent,"Steering wheel spoke",min,max,color,0);
+            ((RectTransform)go.transform).localRotation=Quaternion.Euler(0f,0f,rotation);
         }
 
         private static GameObject CreateSurface(Transform parent,string name,Vector2 min,Vector2 max,Color color,float radius)
