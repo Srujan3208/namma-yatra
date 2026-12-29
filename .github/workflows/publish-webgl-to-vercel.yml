@@ -22,12 +22,12 @@ jobs:
       - name: Download verified Unity WebGL artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: "52470206356"
+          RUN_ID: "52491274686"
         run: |
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-artifact
           test -f /tmp/namma-yatra-artifact/NammaYatra/index.html
 
-      - name: Create isolated static deployment branch
+      - name: Preserve branded web loader\n        run: git show origin/webgl-deploy:index.html > /tmp/namma-yatra-index.html\n\n      - name: Create isolated static deployment branch
         shell: bash
         run: |
           set -euo pipefail
@@ -36,7 +36,7 @@ jobs:
           git switch --orphan webgl-deploy
           git rm -rf . >/dev/null 2>&1 || true
           git clean -fdx
-          cp -a /tmp/namma-yatra-artifact/NammaYatra/. .
+          cp -a /tmp/namma-yatra-artifact/NammaYatra/. .\n          cp /tmp/namma-yatra-index.html ./index.html
           cat > vercel.json <<'JSON'
           {
             "headers": [
