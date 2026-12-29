@@ -41,7 +41,7 @@ namespace NammaYatra.Rendering
             RenderSettings.reflectionIntensity=tier==Tier.High ? .72f : tier==Tier.Medium ? .5f : .25f;
 
             float blur=tier==Tier.High ? .38f : tier==Tier.Medium ? .18f : .08f;
-            float ao=tier==Tier.High ? .42f : tier==Tier.Medium ? .28f : .16f;
+            float ao=tier==Tier.High ? .22f : tier==Tier.Medium ? .14f : .07f;
             foreach(WebGlCameraEffects effect in FindObjectsOfType<WebGlCameraEffects>())
             {
                 effect.SetMotionBlur(blur);
