@@ -50,6 +50,10 @@ namespace NammaYatra.Vehicle
         public float SpeedKph => body ? body.linearVelocity.magnitude * 3.6f : 0f;
         public float SignedSpeedKph => body ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
         public bool HeadlightsOn => headlightsOn;
+        public float CurrentThrottleInput => throttleInput;
+        public float CurrentSteeringInput => steeringInput;
+        public bool IsServiceBraking => serviceBrakeInput;
+        public bool IsHandbraking => handbrakeInput;
         public Rigidbody Body => body;
         public bool IsConfigured => body != null && frontWheel != null && rearLeftWheel != null && rearRightWheel != null && frontWheelVisual != null && rearLeftWheelVisual != null && rearRightWheelVisual != null && steeringVisual != null;
 
