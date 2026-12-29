@@ -54,7 +54,6 @@ jobs:
           buildName: NammaYatra
           buildsPath: builds
           allowDirtyBuild: true
-          customParameters: -quit
       - name: Explain skipped WebGL build
         if: steps.license.outputs.configured != 'true'
         shell: bash
