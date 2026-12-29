@@ -362,19 +362,10 @@ scene["osm_license"]="© OpenStreetMap contributors, ODbL 1.0"
 scene["accuracy_note"]="Road centreline is OSM/OSRM-routed, terrain is 30m DSM; road widths and photo-anchor assets have documented estimates. Not a survey-grade reconstruction."
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"NammaYatra_RealWorld_Route.blend"))
 bpy.ops.object.select_all(action="SELECT")
-fbx_path=os.path.join(OUT,"NammaYatra_RealWorld_Route.fbx")
-try:
-    bpy.ops.preferences.addon_enable(module="io_scene_fbx")
-except Exception as exc:
-    print("FBX add-on enable note:",exc)
-fbx_props={p.identifier for p in bpy.ops.export_scene.fbx.get_rna_type().properties}
-fbx_args={"filepath":fbx_path,"use_selection":False,"use_visible":True,
-    "apply_unit_scale":True,"axis_forward":"-Z","axis_up":"Y",
-    "object_types":{"MESH","EMPTY"},"bake_space_transform":False,
-    "use_space_transform":True,"use_mesh_modifiers":True}
-fbx_args={k:v for k,v in fbx_args.items() if k in fbx_props}
-print("Blender FBX exporter properties:",sorted(fbx_props))
-bpy.ops.export_scene.fbx(**fbx_args)
-if not os.path.isfile(fbx_path) or os.path.getsize(fbx_path)<1024:
-    raise RuntimeError("FBX exporter did not produce a valid scene file")
+obj_path=os.path.join(OUT,"NammaYatra_RealWorld_Route.obj")
+bpy.ops.wm.obj_export(filepath=obj_path,export_selected_objects=False,
+    export_materials=True,export_uv=True,export_normals=True,
+    forward_axis="NEGATIVE_Z",up_axis="Y")
+if not os.path.isfile(obj_path) or os.path.getsize(obj_path)<1024:
+    raise RuntimeError("OBJ exporter did not produce a valid route scene")
 print("NAMMA_YATRA_REAL_WORLD_BLENDER_EXPORT_OK",len(route_points),"route points",tree_count,"forest trees")
