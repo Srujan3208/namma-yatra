@@ -242,6 +242,9 @@ namespace NammaYatra.Tests
                 .Any(c=>c && c.GetType().Name=="NaturalDaylightEnforcer"),
                 "Natural daylight exposure guard did not bootstrap.");
 
+            Assert.IsTrue(NammaYatra.Platform.MobileLandscapeOrientation.IsLandscapeConfigured,
+                "Mobile landscape orientation bootstrap did not run.");
+
             // The game must open in its menu, not silently drop the player into active driving.
             float menuTimeout = 10f;
             GameObject openingUi = null;
@@ -263,6 +266,14 @@ namespace NammaYatra.Tests
                 "Main menu, route, garage and settings actions are incomplete.");
             Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("NAMMA YATRA")),
                 "Game branding is missing from the opening screen.");
+            GameObject referenceHud=GameObject.Find("Namma Yatra Reference Driving Interface");
+            Assert.IsNotNull(referenceHud,"Reference driving HUD was not created.");
+            Assert.IsNotNull(referenceHud.GetComponent<GraphicRaycaster>(),
+                "Reference driving HUD cannot receive mobile touch input.");
+            Assert.AreEqual(1,referenceHud.GetComponentsInChildren<NammaYatra.UI.SteeringWheelTouchControl>(true).Length,
+                "Continuous drag steering wheel is missing.");
+            Assert.AreEqual(5,referenceHud.GetComponentsInChildren<DriveTouchButton>(true).Length,
+                "Accelerator, brake, handbrake, reverse and horn touch controls must all be present.");
             Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("ROTATE YOUR DEVICE")),
                 "Landscape orientation gate is missing.");
             Debug.Log("[Namma Yatra PlayMode] Opening flow, locked driving state and menu controls passed structural checks.");
