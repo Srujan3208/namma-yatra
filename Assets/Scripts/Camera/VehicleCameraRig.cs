@@ -25,14 +25,21 @@ namespace NammaYatra.CameraSystem
         private Vector3 positionVelocity;
         private bool cockpit;
         private Camera cam;
+        private float baseFov;
+        private float fovVelocity;
 
         public bool IsCockpit => cockpit;
         public bool IsConfigured => target != null && cam != null;
 
-        private void Awake() => cam = GetComponent<Camera>();
+        private void Awake()
+        {
+            cam = GetComponent<Camera>();
+            if (cam) baseFov = cam.fieldOfView;
+        }
         public void SetTarget(Transform value)
         {
             target = value;
+            vehicle = target ? target.GetComponent<RickshawVehicleController>() : null;
             if (target) collisionMask &= ~(1 << target.gameObject.layer);
         }
         public void ToggleMode() => SetCockpit(!cockpit);
@@ -46,8 +53,11 @@ namespace NammaYatra.CameraSystem
         private void LateUpdate()
         {
             if (!target) return;
+            float speed01 = vehicle ? Mathf.Clamp01(vehicle.SpeedKph / 90f) : 0f;
             Vector3 focus = target.position + Vector3.up * (cockpit ? 1.55f : 1.15f);
-            Vector3 desired = target.TransformPoint(cockpit ? cockpitOffset : chaseOffset);
+            if (!cockpit) focus += target.forward * (lookAheadAtSpeed * speed01);
+            Vector3 offset = cockpit ? cockpitOffset : chaseOffset + Vector3.back * (speedOffset * speed01);
+            Vector3 desired = target.TransformPoint(offset);
 
             if (!cockpit)
             {
@@ -64,8 +74,17 @@ namespace NammaYatra.CameraSystem
             Quaternion look = Quaternion.LookRotation(
                 cockpit ? target.forward + target.up * .04f : focus - transform.position,
                 Vector3.up);
+            float lateralMotion = vehicle && vehicle.Body ? vehicle.Body.angularVelocity.y : 0f;
+            if (!cockpit && cornerLean > 0f)
+                look *= Quaternion.Euler(0f, 0f, Mathf.Clamp(-lateralMotion * cornerLean * 5f, -8f, 8f));
             transform.rotation = Quaternion.Slerp(transform.rotation, look,
                 1f - Mathf.Exp(-rotationSpeed * Time.deltaTime));
+            if (cam)
+            {
+                float targetFov = Mathf.Lerp(chaseFieldOfView, maxFieldOfView, speed01);
+                if (cockpit) targetFov = chaseFieldOfView;
+                cam.fieldOfView = Mathf.SmoothDamp(cam.fieldOfView, targetFov, ref fovVelocity, 0.28f);
+            }
         }
     }
 }
