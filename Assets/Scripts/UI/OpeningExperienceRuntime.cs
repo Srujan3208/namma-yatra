@@ -59,7 +59,7 @@ namespace NammaYatra.UI
                 yield break;
             }
 
-            input.SetPaused(true);
+            input.SetInputLocked(true);
             cameraRig.SetMenuPresentation(true);
             drivingCanvas.enabled = false;
             BuildMenu();
@@ -170,7 +170,7 @@ namespace NammaYatra.UI
             bool portrait = Screen.height > Screen.width;
             if (portraitPanel) portraitPanel.SetActive(portrait);
             if (mainPanel) mainPanel.SetActive(!portrait && mainPanel == ActivePanel);
-            if (portrait && input) input.SetPaused(true);
+            if (portrait && input) input.SetInputLocked(true);
         }
 
         private GameObject ActivePanel;
@@ -192,7 +192,7 @@ namespace NammaYatra.UI
             if (cameraRig) cameraRig.SetMenuPresentation(false);
             if (menuCanvas) menuCanvas.enabled = false;
             if (drivingCanvas) drivingCanvas.enabled = true;
-            if (input) input.SetPaused(false);
+            if (input) { input.SetPaused(false); input.SetInputLocked(false); }
             if (vehicle && vehicle.Body) { vehicle.Body.linearVelocity = Vector3.zero; vehicle.Body.angularVelocity = Vector3.zero; }
             if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.GameplayStart();
         }
@@ -203,7 +203,7 @@ namespace NammaYatra.UI
         {
             returnToPause = true;
             driving = false;
-            if (input) input.SetPaused(true);
+            if (input) { input.SetPaused(false); input.SetInputLocked(true); }
             if (drivingCanvas) drivingCanvas.enabled = false;
             if (menuCanvas) menuCanvas.enabled = true;
             if (cameraRig) cameraRig.SetMenuPresentation(true);
@@ -215,7 +215,7 @@ namespace NammaYatra.UI
             driving = false;
             returnToPause = false;
             if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.GameplayStop();
-            if (input) input.SetPaused(true);
+            if (input) { input.SetPaused(false); input.SetInputLocked(true); }
             if (drivingCanvas) drivingCanvas.enabled = false;
             if (menuCanvas) menuCanvas.enabled = true;
             if (cameraRig) cameraRig.SetMenuPresentation(true);
