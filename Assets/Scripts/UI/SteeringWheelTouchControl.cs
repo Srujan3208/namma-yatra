@@ -11,6 +11,7 @@ namespace NammaYatra.UI
         [SerializeField, Range(.25f, 1f)] private float steeringSensitivity = .82f;
         private RectTransform rect;
 
+        public bool IsConfigured => input != null;
         public void Configure(RickshawInput target) { input = target; rect = transform as RectTransform; }
         public void OnPointerDown(PointerEventData eventData) => UpdateSteering(eventData);
         public void OnDrag(PointerEventData eventData) => UpdateSteering(eventData);
