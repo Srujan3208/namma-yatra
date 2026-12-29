@@ -70,7 +70,7 @@ namespace NammaYatra.Gameplay
             Vector3[] vertices = roadFilter.sharedMesh.vertices;
             for (int i = 1; i < vertices.Length; i += 3)
                 route.Add(road.transform.TransformPoint(vertices[i]));
-            if (route.Count < 20) { enabled = false; Debug.LogWarning("[Namma Yatra Mission] Route centreline unavailable."); return; }
+            if (route.Count < 20) { enabled = false; Debug.LogWarning("[Namma Yatra Mission] Route centreline unavailable."); yield break; }
             int nearest = FindNearestRouteIndex(player.position);
             pickupIndex = Mathf.Min(nearest + 5, route.Count - 2);
             destinationIndex = Mathf.Min(pickupIndex + 65, route.Count - 1);
