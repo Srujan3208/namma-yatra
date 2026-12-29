@@ -203,7 +203,7 @@ namespace NammaYatra.UI
         {
             returnToPause = true;
             driving = false;
-            if (input) { input.SetPaused(false); input.SetInputLocked(true); }
+            if (input) input.SetInputLocked(true);
             if (drivingCanvas) drivingCanvas.enabled = false;
             if (menuCanvas) menuCanvas.enabled = true;
             if (cameraRig) cameraRig.SetMenuPresentation(true);
