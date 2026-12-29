@@ -46,10 +46,14 @@ namespace NammaYatra.Vehicle
         private bool handbrakeInput;
         private bool hornHeld;
         private bool headlightsOn;
+        private float distanceTravelledMetres;
+        private float fuelPercent = 100f;
 
         public float SpeedKph => body ? body.linearVelocity.magnitude * 3.6f : 0f;
         public float SignedSpeedKph => body ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
         public bool HeadlightsOn => headlightsOn;
+        public float DistanceTravelledMetres => distanceTravelledMetres;
+        public float FuelPercent => fuelPercent;
         public float CurrentThrottleInput => throttleInput;
         public float CurrentSteeringInput => steeringInput;
         public bool IsServiceBraking => serviceBrakeInput;
@@ -147,6 +151,7 @@ namespace NammaYatra.Vehicle
 
         private void FixedUpdate()
         {
+            if (body) distanceTravelledMetres += body.linearVelocity.magnitude * Time.fixedDeltaTime;
             if (!frontWheel || !rearLeftWheel || !rearRightWheel) return;
 
             // Real control response: power and steering build smoothly; brakes remain immediate for safety.
