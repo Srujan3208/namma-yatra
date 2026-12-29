@@ -172,6 +172,10 @@ namespace NammaYatra.Tests
             Assert.IsNotNull(biomeForest,"Batched Western Ghats route-corridor forest dressing is missing.");
             Assert.IsNotNull(biomeForest.GetComponent<MeshFilter>()?.sharedMesh,
                 "Route-corridor forest dressing mesh was not generated.");
+            GameObject rockOutcrops=GameObject.Find("DEM slope-derived roadside rock outcrops (procedural dressing)");
+            Assert.IsNotNull(rockOutcrops,"DEM slope-derived roadside rock outcrops are missing.");
+            Assert.Greater(rockOutcrops.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 100,
+                "Roadside rock outcrop mesh is unexpectedly empty.");
             Transform featureRoot=GameObject.Find("OSM source-tagged roadside features").transform;
             Assert.AreEqual(21,featureRoot.GetComponentsInChildren<Transform>(true)
                 .Count(t=>t.name.StartsWith("OSM landmark marker")),
