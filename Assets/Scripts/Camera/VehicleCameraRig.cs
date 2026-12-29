@@ -27,6 +27,10 @@ namespace NammaYatra.CameraSystem
         private Camera cam;
         private float baseFov;
         private float fovVelocity;
+        private bool menuPresentation;
+        private float menuOrbitAngle;
+
+        public void SetMenuPresentation(bool enabled) { menuPresentation = enabled; }
 
         public bool IsCockpit => cockpit;
         public bool IsConfigured => target != null && cam != null;
@@ -53,6 +57,20 @@ namespace NammaYatra.CameraSystem
         private void LateUpdate()
         {
             if (!target) return;
+            if (menuPresentation)
+            {
+                menuOrbitAngle += Time.unscaledDeltaTime * 1.8f;
+                Vector3 focusPoint = target.position + Vector3.up * 1.2f;
+                Vector3 orbit = Quaternion.Euler(0f, menuOrbitAngle, 0f) * new Vector3(0f, 2.8f, -7.5f);
+                Vector3 menuPosition = target.position + orbit;
+                transform.position = Vector3.SmoothDamp(transform.position, menuPosition,
+                    ref positionVelocity, .45f, Mathf.Infinity, Time.unscaledDeltaTime);
+                Quaternion menuLook = Quaternion.LookRotation(focusPoint - transform.position, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, menuLook,
+                    1f - Mathf.Exp(-2.5f * Time.unscaledDeltaTime));
+                if (cam) cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 58f, 1f - Mathf.Exp(-2f * Time.unscaledDeltaTime));
+                return;
+            }
             float speed01 = vehicle ? Mathf.Clamp01(vehicle.SpeedKph / 90f) : 0f;
             Vector3 focus = target.position + Vector3.up * (cockpit ? 1.55f : 1.15f);
             if (!cockpit) focus += target.forward * (lookAheadAtSpeed * speed01);
