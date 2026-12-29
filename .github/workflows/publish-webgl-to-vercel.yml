@@ -5,6 +5,11 @@ on:
     branches: [unity6/crazygames-complete]
     paths:
       - .github/workflows/publish-webgl-to-vercel.yml
+  workflow_run:
+    workflows: ["Namma Yatra WebGL build validation"]
+    types: [completed]
+    branches: [unity6/crazygames-complete]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -12,6 +17,7 @@ permissions:
 
 jobs:
   publish-static-build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -19,21 +25,30 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download successful Unity WebGL artifact
+      - name: Select and download successful Unity WebGL artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: "52523735988"
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$EVENT_RUN_ID"
+          else
+            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Namma Yatra WebGL build validation" --branch unity6/crazygames-complete --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          fi
+          test -n "$RUN_ID" && test "$RUN_ID" != "null"
+          echo "Publishing WebGL artifact from workflow run $RUN_ID"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-artifact
           test -f /tmp/namma-yatra-artifact/NammaYatra/index.html
+          echo "$RUN_ID" > /tmp/namma-yatra-run-id
 
       - name: Preserve branded responsive loader
         run: |
           git fetch origin webgl-deploy
           git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
 
-      - name: Publish build files to isolated deployment branch
+      - name: Publish build files with synchronized Unity asset hashes
         shell: bash
         run: |
           set -euo pipefail
@@ -44,6 +59,45 @@ jobs:
           git clean -fdx
           cp -a /tmp/namma-yatra-artifact/NammaYatra/. .
           cp /tmp/namma-yatra-index.html ./index.html
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          build = Path("Build")
+          patterns = {
+              "loader": ("*.loader.js", r'(?m)(const loaderUrl=buildUrl\+")[^"]+(";)'),
+              "data": ("*.data.unityweb", r'(?m)(dataUrl:buildUrl\+")[^"]+(",)'),
+              "framework": ("*.framework.js.unityweb", r'(?m)(frameworkUrl:buildUrl\+")[^"]+(",)'),
+              "wasm": ("*.wasm.unityweb", r'(?m)(codeUrl:buildUrl\+")[^"]+(",)'),
+          }
+          html = Path("index.html").read_text(encoding="utf-8")
+          for label, (glob, pattern) in patterns.items():
+              files = sorted(build.glob(glob))
+              if len(files) != 1:
+                  raise SystemExit(f"Expected exactly one {label} asset matching {glob}; found {len(files)}")
+              filename = files[0].name
+              html, count = re.subn(pattern, lambda m: m.group(1) + filename + m.group(2), html)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one branded loader reference for {label}; replaced {count}")
+              print(f"Synchronized {label}: {filename}")
+          Path("index.html").write_text(html, encoding="utf-8")
+          PY
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          refs = re.findall(r'(?:loaderUrl|dataUrl|frameworkUrl|codeUrl)=?[^"]*"([^"]+)"', html)
+          required = re.findall(r'(?:loaderUrl=buildUrl\+|dataUrl:buildUrl\+|frameworkUrl:buildUrl\+|codeUrl:buildUrl\+")([^"]+)', html)
+          if len(required) != 4:
+              raise SystemExit(f"Expected four Unity build asset references, found {len(required)}")
+          for filename in required:
+              if not (Path("Build") / filename).is_file():
+                  raise SystemExit(f"index.html references missing Unity asset: {filename}")
+          print("Verified all four Unity WebGL asset references exist in Build/.")
+          PY
+
           cat > vercel.json <<'JSON'
           {
             "headers": [
@@ -72,5 +126,5 @@ jobs:
           }
           JSON
           git add -A
-          git commit -m "Publish Namma Yatra WebGL build with updated startup fix"
+          git commit -m "Fix WebGL preview asset hash mismatch and publish"
           git push origin HEAD:webgl-deploy --force
