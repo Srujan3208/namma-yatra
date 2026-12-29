@@ -14,6 +14,13 @@ namespace NammaYatra.Environment
             public string source_type;
         }
         private const double OriginLon=75.067682d,OriginLat=13.490491d;
+        private static Terrain activeTerrain;
+        public static bool IsReady => activeTerrain != null;
+        public static float SampleWorldHeight(Vector3 worldPosition)
+        {
+            if (!activeTerrain) return worldPosition.y;
+            return activeTerrain.SampleHeight(worldPosition) + activeTerrain.transform.position.y;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()=>new GameObject("Namma Yatra - Copernicus terrain").AddComponent<CopernicusTerrainRuntime>();
@@ -40,6 +47,9 @@ namespace NammaYatra.Environment
             go.transform.position=new Vector3((float)(m.west_utm_m-UtmX(OriginLon,OriginLat)),m.min_elevation_m,
               (float)(m.south_utm_m-UtmY(OriginLon,OriginLat)));
             Terrain terrain=go.GetComponent<Terrain>();terrain.drawInstanced=true;terrain.heightmapPixelError=8f;terrain.basemapDistance=1500f;
+            activeTerrain=terrain;
+            var builders=FindObjectsByType<NammaYatra.Route.GeoJsonRoadBuilder>(FindObjectsSortMode.None);
+            foreach(var builder in builders) builder.Build();
             Debug.Log($"[Namma Yatra Terrain] Loaded {m.width}x{m.height} Copernicus GLO-30 ({m.source_type}).");
         }
 
