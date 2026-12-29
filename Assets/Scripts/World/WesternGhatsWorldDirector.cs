@@ -11,12 +11,15 @@ namespace NammaYatra.World
         private ParticleSystem rain;
         private ParticleSystem leafDrift;
         private Light sun;
-        private Material rainMaterial;
         private float cycle;
         private float weatherBlend;
         private float targetRain;
-        private AudioSource rainAudio;
         private Transform player;
+
+        public static float SurfaceWetness { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRuntimeState() => SurfaceWetness = 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -27,8 +30,6 @@ namespace NammaYatra.World
 
         private IEnumerator Start()
         {
-            // Wait for the procedural vehicle bootstrap so the weather volume follows the
-            // player from its first frame, regardless of Unity Start execution order.
             float timeout = 30f;
             GameObject p = null;
             while (timeout > 0f && !p)
@@ -49,16 +50,17 @@ namespace NammaYatra.World
         }
 
         private enum WeatherState { HumidCloud, GhatDrizzle, MonsoonRain, Clearing }
+
         private void Update()
         {
             cycle += Time.deltaTime;
             if (cycle >= weatherCycleSeconds)
             {
                 cycle = 0f;
-                int next = Random.Range(0, 4);
-                SetWeather((WeatherState)next);
+                SetWeather((WeatherState)Random.Range(0, 4));
             }
             weatherBlend = Mathf.MoveTowards(weatherBlend, targetRain, Time.deltaTime * .055f);
+            SurfaceWetness = Mathf.Clamp01(weatherBlend);
             if (rain)
             {
                 var emission = rain.emission;
@@ -134,6 +136,5 @@ namespace NammaYatra.World
             if (shader) renderer.sharedMaterial = new Material(shader);
             leafDrift.Play();
         }
-
     }
 }
