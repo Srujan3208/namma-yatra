@@ -55,9 +55,9 @@ namespace NammaYatra.Environment
 
         private static void BuildProceduralTerrainLayers(TerrainData data)
         {
-            Texture2D grass=CreateTerrainTexture(new Color(.17f,.25f,.11f),new Color(.31f,.34f,.18f),.075f);
-            Texture2D soil=CreateTerrainTexture(new Color(.22f,.16f,.10f),new Color(.39f,.29f,.18f),.055f);
-            Texture2D rock=CreateTerrainTexture(new Color(.25f,.25f,.23f),new Color(.48f,.45f,.39f),.09f);
+            Texture2D grass=CreateTerrainTexture(new Color(.25f,.34f,.16f),new Color(.42f,.49f,.25f),.075f);
+            Texture2D soil=CreateTerrainTexture(new Color(.30f,.23f,.15f),new Color(.50f,.40f,.27f),.055f);
+            Texture2D rock=CreateTerrainTexture(new Color(.35f,.34f,.30f),new Color(.57f,.54f,.47f),.09f);
             TerrainLayer grassLayer=CreateLayer(grass,18f);
             TerrainLayer soilLayer=CreateLayer(soil,14f);
             TerrainLayer rockLayer=CreateLayer(rock,22f);
