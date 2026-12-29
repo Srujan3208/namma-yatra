@@ -382,7 +382,7 @@ namespace NammaYatra.Environment
             Material leafMat = foliage && foliage.isSupported
                 ? new Material(foliage)
                 : MakeMaterial(new Color(.105f, .245f, .085f), .18f);
-            if (leafMat.HasProperty("_Color")) leafMat.SetColor("_Color", new Color(.14f, .29f, .105f, 1f));
+            if (leafMat.HasProperty("_Color")) leafMat.SetColor("_Color", new Color(.20f, .39f, .12f, 1f));
             if (leafMat.HasProperty("_TransmissionColor")) leafMat.SetColor("_TransmissionColor", new Color(.42f, .58f, .24f, 1f));
             if (leafMat.HasProperty("_TransmissionStrength")) leafMat.SetFloat("_TransmissionStrength", .58f);
             renderer.sharedMaterials = new[] { barkMat, leafMat };
@@ -575,18 +575,58 @@ namespace NammaYatra.Environment
 
         private static void AddTreeTrunk(Vector3 origin,System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles)
         {
-            const int sides=6;int start=vertices.Count;
+            const int sides=9;const float trunkHeight=4.85f;int start=vertices.Count;
             for(int i=0;i<sides;i++)
             {
                 float a=i*Mathf.PI*2f/sides;float x=Mathf.Cos(a),z=Mathf.Sin(a);
-                vertices.Add(origin+new Vector3(x*.17f,0,z*.17f));
-                vertices.Add(origin+new Vector3(x*.105f,3.6f,z*.105f));
+                float lean=Mathf.Sin(a*1.7f)*.035f;
+                vertices.Add(origin+new Vector3(x*.235f,0,z*.235f));
+                vertices.Add(origin+new Vector3(lean+x*.125f,trunkHeight,lean+z*.125f));
             }
             for(int i=0;i<sides;i++)
             {
                 int next=(i+1)%sides,b=start+i*2,t=b+1,bn=start+next*2,tn=bn+1;
-                triangles.Add(b);triangles.Add(t);triangles.Add(bn);
-                triangles.Add(bn);triangles.Add(t);triangles.Add(tn);
+                triangles.Add(b);triangles.Add(bn);triangles.Add(t);
+                triangles.Add(bn);triangles.Add(tn);triangles.Add(t);
+            }
+
+            // Flared buttress roots and three upward limbs give rainforest trees a natural silhouette.
+            for(int i=0;i<5;i++)
+            {
+                float a=i*Mathf.PI*2f/5f;
+                Vector3 root=origin+new Vector3(Mathf.Cos(a)*.72f,.08f,Mathf.Sin(a)*.72f);
+                Vector3 trunkBase=origin+new Vector3(Mathf.Cos(a)*.12f,.58f,Mathf.Sin(a)*.12f);
+                AddBranchGeometry(trunkBase,root,.16f,.035f,vertices,triangles,6);
+            }
+            for(int i=0;i<3;i++)
+            {
+                float a=i*Mathf.PI*2f/3f+.35f;
+                Vector3 from=origin+new Vector3(Mathf.Cos(a)*.07f,3.05f,Mathf.Sin(a)*.07f);
+                Vector3 to=origin+new Vector3(Mathf.Cos(a)*1.65f,4.45f,Mathf.Sin(a)*1.65f);
+                AddBranchGeometry(from,to,.095f,.035f,vertices,triangles,6);
+            }
+        }
+
+        private static void AddBranchGeometry(Vector3 from,Vector3 to,float radiusStart,float radiusEnd,
+            System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles,int sides)
+        {
+            Vector3 axis=(to-from).normalized;
+            Vector3 right=Vector3.Cross(axis,Vector3.up);
+            if(right.sqrMagnitude<.001f)right=Vector3.right;
+            right.Normalize();Vector3 forward=Vector3.Cross(right,axis).normalized;
+            int start=vertices.Count;
+            for(int i=0;i<sides;i++)
+            {
+                float a=i*Mathf.PI*2f/sides;
+                Vector3 radial=right*Mathf.Cos(a)+forward*Mathf.Sin(a);
+                vertices.Add(from+radial*radiusStart);
+                vertices.Add(to+radial*radiusEnd);
+            }
+            for(int i=0;i<sides;i++)
+            {
+                int n=(i+1)%sides,a=start+i*2,b=a+1,c=start+n*2,d=c+1;
+                triangles.Add(a);triangles.Add(b);triangles.Add(c);
+                triangles.Add(c);triangles.Add(b);triangles.Add(d);
             }
         }
 
