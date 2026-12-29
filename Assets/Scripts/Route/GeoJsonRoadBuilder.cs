@@ -197,6 +197,8 @@ namespace NammaYatra.Route
 
         private void BuildShoulders(List<Vector3> points,float[] widths,float[] shoulders)
         {
+            Transform old=transform.Find("OSM tagged shoulder strips (measured or class-estimated)");
+            if(old)Destroy(old.gameObject);
             bool any=false;for(int i=0;i<shoulders.Length;i++)if(shoulders[i]>.02f){any=true;break;}
             if(!any)return;
             Mesh mesh=CreateShoulderRibbon(points,widths,shoulders);
