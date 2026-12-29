@@ -75,19 +75,29 @@ function ribbon(offsetA,offsetB,y,material,repeat=1){
 }
 const shoulderMat=new THREE.MeshStandardMaterial({color:0x777668,roughness:.98}),wetRoadMat=new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
 wetRoadMat.map=texture(256,'color',3,35);wetRoadMat.normalMap=texture(256,'normal',3,35);wetRoadMat.normalScale.set(.22,.22);wetRoadMat.roughnessMap=texture(256,'rough',3,35);wetRoadMat.aoMap=texture(256,'ao',3,35);wetRoadMat.aoMapIntensity=.75;
-ribbon(-roadWidth/2-.95,-roadWidth/2,.012,shoulderMat,35);ribbon(roadWidth/2,roadWidth/2+.95,.012,shoulderMat,35);
+// Broad, visibly distinct gravel shoulders, slightly raised above the terrain.
+const shoulderMat=new THREE.MeshStandardMaterial({color:0x9a927a,roughness:.96});
+ribbon(-roadWidth/2-1.05,-roadWidth/2,.052,shoulderMat,35);ribbon(roadWidth/2,roadWidth/2+1.05,.052,shoulderMat,35);
 ribbon(-roadWidth/2,roadWidth/2,.035,wetRoadMat,35);
-const whitePaint=new THREE.MeshStandardMaterial({color:0xf2f0df,roughness:.55,metalness:.02,emissive:0x171713,emissiveIntensity:.08});
-const yellowPaint=new THREE.MeshStandardMaterial({color:0xf4c52d,roughness:.52,emissive:0x382508,emissiveIntensity:.08});
-const edgeWidth=.13;
-ribbon(-roadWidth/2+.08-edgeWidth/2,-roadWidth/2+.08+edgeWidth/2,.072,whitePaint,35);
-ribbon(roadWidth/2-.08-edgeWidth/2,roadWidth/2-.08+edgeWidth/2,.072,whitePaint,35);
-// Dashed centreline: individually oriented painted bars, with solid yellow no-overtake sections on tight bends.
-const centerDashes=[];
-for(let i=0;i<100;i++){
- const t=(i+.5)/100,p=curve.getPoint(t),tan=curve.getTangent(t),tight=Math.abs(tan.x)>.22;
- const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,tight?3.4:1.55),tight?yellowPaint:whitePaint);
- dash.position.set(p.x,.085,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);roadGroup.add(dash);centerDashes.push(dash);
+const whitePaint=new THREE.MeshStandardMaterial({color:0xfff8df,roughness:.52,metalness:.02,emissive:0x4b493d,emissiveIntensity:.22});
+const yellowPaint=new THREE.MeshStandardMaterial({color:0xffd52e,roughness:.48,emissive:0x6b4a08,emissiveIntensity:.25});
+// Raised, high-contrast painted bars avoid z-fighting with the road and remain legible at mobile resolution.
+const centerDashes=[],edgePaint=[];
+function paintSegment(offset,t,length,width,material){
+ const p=curve.getPoint(t),tan=curve.getTangent(t),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,.055,length),material);
+ mesh.position.copy(p).addScaledVector(n,offset);mesh.position.y=.125;
+ mesh.rotation.y=Math.atan2(tan.x,tan.z);mesh.castShadow=false;mesh.receiveShadow=true;roadGroup.add(mesh);return mesh;
+}
+for(let i=0;i<720;i++){
+ const t=(i+.5)/720;
+ edgePaint.push(paintSegment(-roadWidth/2+.12,t,Math.max(.58,curve.getLength()/720*1.25),.18,whitePaint));
+ edgePaint.push(paintSegment(roadWidth/2-.12,t,Math.max(.58,curve.getLength()/720*1.25),.18,whitePaint));
+}
+for(let i=0;i<120;i++){
+ const t=(i+.5)/120,p=curve.getPoint(t),tan=curve.getTangent(t),tight=Math.abs(tan.x)>.18;
+ if(tight){centerDashes.push(paintSegment(0,t,2.6,.16,yellowPaint))}
+ else if(i%2===0){centerDashes.push(paintSegment(0,t,1.35,.16,whitePaint))}
 }
 // Reflective raised lane studs along both edge lines
 const studs=[];
