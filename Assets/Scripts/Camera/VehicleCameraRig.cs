@@ -1,4 +1,4 @@
-using UnityEngine;
+using UnityEngine;\nusing NammaYatra.Vehicle;
 
 namespace NammaYatra.CameraSystem
 {
@@ -12,6 +12,14 @@ namespace NammaYatra.CameraSystem
         [SerializeField, Min(.05f)] private float smoothTime = .18f;
         [SerializeField, Min(.1f)] private float rotationSpeed = 7f;
         [SerializeField, Min(.1f)] private float collisionRadius = .2f;
+        [Header("Driving camera behaviour")]
+        [SerializeField, Range(0f, 2f)] private float lookAheadAtSpeed = .65f;
+        [SerializeField, Range(0f, 12f)] private float speedOffset = 3.5f;
+        [SerializeField, Range(55f, 82f)] private float chaseFieldOfView = 66f;
+        [SerializeField, Range(55f, 82f)] private float maxFieldOfView = 74f;
+        [SerializeField, Min(.1f)] private float fieldOfViewResponse = 3f;
+        [SerializeField, Range(0f, 1f)] private float cornerLean = .18f;
+        private RickshawVehicleController vehicle;
         [SerializeField] private LayerMask collisionMask = ~0;
         private Vector3 positionVelocity;
         private bool cockpit;
