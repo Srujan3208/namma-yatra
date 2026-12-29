@@ -12,7 +12,9 @@ namespace NammaYatra.Vehicle
         {
             "Lower chassis", "Rear cabin wall", "Left cabin side", "Right cabin side",
             "Left windscreen pillar", "Right windscreen pillar", "Roof",
-            "Front windscreen", "Front dashboard", "Driver seat", "Rear passenger bench"
+            "Front windscreen", "Front dashboard", "Driver seat", "Rear passenger bench",
+            "Left yellow cabin waist stripe", "Right yellow cabin waist stripe",
+            "Rear yellow cabin waist stripe", "Front yellow fascia"
         };
 
         public static bool Apply(Transform vehicleRoot)
@@ -21,7 +23,7 @@ namespace NammaYatra.Vehicle
             GameObject model = Resources.Load<GameObject>("Generated/Blender/NammaYatra_Rickshaw_Body");
             if (!model)
             {
-                Debug.LogWarning("[Namma Yatra Blender] Production rickshaw FBX is not in Resources yet; procedural fallback remains active.");
+                Debug.LogWarning("[Namma Yatra Blender] OBJ model not found at Resources/Generated/Blender/NammaYatra_Rickshaw_Body. Confirm the OBJ is imported under Assets/Resources; procedural fallback remains active.");
                 return false;
             }
 
@@ -38,13 +40,37 @@ namespace NammaYatra.Vehicle
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
             instance.transform.localScale = Vector3.one;
+
+            MeshRenderer[] renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
+            MeshFilter[] meshes = instance.GetComponentsInChildren<MeshFilter>(true);
+            if (meshes.Length == 0 || renderers.Length == 0)
+            {
+                Object.Destroy(instance);
+                Debug.LogError("[Namma Yatra Blender] Imported OBJ contains no renderable mesh; procedural body remains visible.");
+                return false;
+            }
+
+            Bounds combined = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) combined.Encapsulate(renderers[i].bounds);
+            Vector3 size = combined.size;
+            if (size.x < .5f || size.x > 3.5f || size.y < .5f || size.y > 3.5f ||
+                size.z < .5f || size.z > 4.5f)
+            {
+                Object.Destroy(instance);
+                Debug.LogError("[Namma Yatra Blender] Imported OBJ dimensions are outside the expected rickshaw envelope: " + size);
+                return false;
+            }
+
             foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
             {
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 renderer.receiveShadows = true;
+                renderer.gameObject.layer = vehicleRoot.gameObject.layer;
             }
 
-            Debug.Log("[Namma Yatra Blender] Loaded detailed black-and-yellow Blender rickshaw body; Unity wheel physics remains authoritative.");
+            Debug.Log("[Namma Yatra Blender] Integrated OBJ body shell. Meshes: " + meshes.Length +
+                "; renderers: " + renderers.Length + "; imported bounds: " + size +
+                ". Unity WheelCollider rig remains authoritative.");
             return true;
         }
     }
