@@ -14,6 +14,7 @@ namespace NammaYatra.Vehicle
         private bool paused;
         private bool inputLocked;
         public bool IsConfigured => vehicle != null;
+        public bool IsInputLocked => paused || inputLocked;
 
         private void Awake()
         {
