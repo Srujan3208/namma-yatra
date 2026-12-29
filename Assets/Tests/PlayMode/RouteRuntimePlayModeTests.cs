@@ -274,6 +274,31 @@ namespace NammaYatra.Tests
                 "Continuous drag steering wheel is missing.");
             Assert.AreEqual(5,referenceHud.GetComponentsInChildren<DriveTouchButton>(true).Length,
                 "Accelerator, brake, handbrake, reverse and horn touch controls must all be present.");
+            DriveTouchButton[] touchButtons=referenceHud.GetComponentsInChildren<DriveTouchButton>(true);
+            NammaYatra.Vehicle.RickshawInput playerInput=vehicle.GetComponent<NammaYatra.Vehicle.RickshawInput>();
+            Assert.IsTrue(touchButtons.All(button=>button.IsConfigured),"Touch buttons must connect to live input.");
+            Assert.IsTrue(touchButtons.Any(button=>button.Control==RickshawInput.TouchControl.Accelerate));
+            Assert.IsTrue(touchButtons.Any(button=>button.Control==RickshawInput.TouchControl.Brake));
+            Assert.IsTrue(touchButtons.Any(button=>button.Control==RickshawInput.TouchControl.Handbrake));
+            Assert.IsTrue(touchButtons.Any(button=>button.Control==RickshawInput.TouchControl.Reverse));
+            Assert.IsTrue(touchButtons.Any(button=>button.Control==RickshawInput.TouchControl.Horn));
+            Assert.IsTrue(referenceHud.GetComponentInChildren<NammaYatra.UI.SteeringWheelTouchControl>(true).IsConfigured);
+            playerInput.SetInputLocked(false);
+            playerInput.SetAnalogSteering(.72f);
+            yield return null;
+            Assert.AreEqual(.72f,vehicle.GetComponent<RickshawVehicleController>().CurrentSteeringInput,.02f);
+            playerInput.SetAnalogSteering(0f);
+            playerInput.SetTouch(RickshawInput.TouchControl.Accelerate,true);
+            yield return null;
+            Assert.Greater(vehicle.GetComponent<RickshawVehicleController>().CurrentThrottleInput,.9f);
+            playerInput.SetTouch(RickshawInput.TouchControl.Accelerate,false);
+            playerInput.SetTouch(RickshawInput.TouchControl.Brake,true);
+            playerInput.SetTouch(RickshawInput.TouchControl.Handbrake,true);
+            yield return null;
+            Assert.IsTrue(vehicle.GetComponent<RickshawVehicleController>().IsServiceBraking);
+            Assert.IsTrue(vehicle.GetComponent<RickshawVehicleController>().IsHandbraking);
+            playerInput.ClearTouch();
+            playerInput.SetInputLocked(true);
             Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("ROTATE YOUR DEVICE")),
                 "Landscape orientation gate is missing.");
             Debug.Log("[Namma Yatra PlayMode] Opening flow, locked driving state and menu controls passed structural checks.");
