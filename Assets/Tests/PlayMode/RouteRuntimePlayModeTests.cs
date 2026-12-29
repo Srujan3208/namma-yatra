@@ -299,7 +299,7 @@ namespace NammaYatra.Tests
             Assert.IsTrue(vehicle.GetComponent<RickshawVehicleController>().IsHandbraking);
             playerInput.ClearTouch();
             playerInput.SetInputLocked(true);
-            Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("ROTATE YOUR DEVICE")),
+            Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("SWITCHING TO LANDSCAPE")),
                 "Landscape orientation gate is missing.");
             Debug.Log("[Namma Yatra PlayMode] Opening flow, locked driving state and menu controls passed structural checks.");
 
