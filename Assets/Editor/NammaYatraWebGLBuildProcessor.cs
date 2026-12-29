@@ -76,4 +76,5 @@ namespace NammaYatra.Editor
             }
             serialized.ApplyModifiedProperties();
         }
-
+    }
+}
