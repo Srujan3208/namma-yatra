@@ -70,7 +70,7 @@ def text_mesh(name,body,loc,size,material,rotation=(math.pi/2,0,0),extrude=.001)
     cu=bpy.data.curves.new(name,"FONT"); cu.body=body; cu.size=size
     cu.extrude=extrude; cu.bevel_depth=.0005; cu.align_x="CENTER"; cu.align_y="CENTER"
     o=bpy.data.objects.new(name,cu); bpy.context.collection.objects.link(o)
-    o.location=loc; o.rotation_euler=rotation; o.data.materials.append(material)
+    o.location=loc; o.rotation_euler=(-math.pi/2,0,0); o.scale.y=-1; o.data.materials.append(material)
     bpy.context.view_layer.objects.active=o; o.select_set(True)
     bpy.ops.object.convert(target="MESH"); o.select_set(False)
     return o
