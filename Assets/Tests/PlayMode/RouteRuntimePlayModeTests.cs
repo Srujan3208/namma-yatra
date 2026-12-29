@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using NammaYatra.Vehicle;
 
 namespace NammaYatra.Tests
 {
