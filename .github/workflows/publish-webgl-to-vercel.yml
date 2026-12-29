@@ -1,4 +1,5 @@
-name: Publish Namma Yatra WebGL to Vercel source
+name: Publish Namma Yatra WebGL to Cloudflare preview source
+# Re-run publication after a verified Unity WebGL build.
 
 on:
   push:
