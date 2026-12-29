@@ -91,7 +91,7 @@ namespace NammaYatra.UI
 
             // The real-time 3D camera remains visible behind this restrained cinematic overlay.
             var shade = Panel(root.transform, "Cinematic readability shade",
-                new Color(.015f, .035f, .045f, .14f), Vector2.zero, Vector2.one);
+                new Color(0f, 0f, 0f, 0f), Vector2.zero, Vector2.one);
             shade.transform.SetAsFirstSibling();
 
             mainPanel = Panel(root.transform, "Main menu panel", new Color(.025f, .055f, .065f, .78f),
