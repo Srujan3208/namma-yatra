@@ -39,12 +39,32 @@ namespace NammaYatra.Prototype
             // before orientation lock; forcing it here throws "TypeError: Permissions check failed" in WebGL.
             // The responsive WebGL template handles portrait and landscape layouts without a permission prompt.
             QualitySettings.vSyncCount = 0;
-            BuildLighting();
-            if (createTestRoad) BuildRoad();
-            BuildVehicle();
-            BuildCamera();
-            if (createTouchHud) BuildHud();
-            BuildPlatformBridge();
+            try { BuildLighting(); }
+            catch (System.Exception ex) { Debug.LogException(ex); }
+
+            // Route parsing/building is optional. Never let a bad route asset prevent the
+            // vehicle, camera and playable fallback track from being created.
+            if (createTestRoad)
+            {
+                try { BuildRoad(); }
+                catch (System.Exception ex)
+                {
+                    Debug.LogError("[Namma Yatra Bootstrap] Route build failed; creating the fallback test road. " + ex);
+                    PrototypeTrackBuilder.Build(transform);
+                }
+            }
+
+            try { BuildVehicle(); }
+            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Vehicle setup failed: " + ex); Debug.LogException(ex); return; }
+            try { BuildCamera(); }
+            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Camera setup failed: " + ex); Debug.LogException(ex); return; }
+            if (createTouchHud)
+            {
+                try { BuildHud(); }
+                catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] HUD setup failed: " + ex); Debug.LogException(ex); }
+            }
+            try { BuildPlatformBridge(); }
+            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Platform bridge failed: " + ex); Debug.LogException(ex); }
             ValidatePrototype();
         }
 
