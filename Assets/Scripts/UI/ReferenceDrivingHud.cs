@@ -18,7 +18,7 @@ namespace NammaYatra.UI
         private VehicleCameraRig cameraRig;
         private Transform resetPoint;
         private Canvas canvas, prototypeCanvas;
-        private Text speedLabel, gearLabel, distanceLabel, fuelLabel;
+        private Text speedLabel, gearLabel, distanceLabel, fuelLabel, cameraLabel;
         private Image speedArc, fuelArc, routeProgress;
         private bool paused;
         private GameObject pauseShade;
@@ -83,6 +83,7 @@ namespace NammaYatra.UI
             RoundHold(root.transform,"HORN","◖",new Vector2(.018f,.47f),new Vector2(.075f,.56f),RickshawInput.TouchControl.Horn,42);
             RoundAction(root.transform,"LIGHTS","☼",new Vector2(.018f,.36f),new Vector2(.075f,.45f),()=>input.ToggleHeadlights(),38);
             RoundAction(root.transform,"CAMERA","◎",new Vector2(.925f,.47f),new Vector2(.982f,.56f),()=>{if(cameraRig)cameraRig.ToggleMode();},38);
+            cameraLabel=Label(root.transform,"Camera mode label","CHASE",10,new Vector2(.915f,.445f),new Vector2(.992f,.47f),TextAnchor.MiddleCenter,new Color(.96f,.83f,.48f),true);
             RoundAction(root.transform,"RESET","↻",new Vector2(.925f,.36f),new Vector2(.982f,.45f),()=>input.ResetVehicle(resetPoint),38);
 
             // Steering wheel: visible ring, hub and spokes; the entire wheel accepts continuous drag.
@@ -133,6 +134,7 @@ namespace NammaYatra.UI
             }
             if(routeProgress&&vehicle) routeProgress.fillAmount=Mathf.Clamp01(vehicle.DistanceTravelledMetres/36300f);
             if(fuelArc&&vehicle) fuelArc.fillAmount=vehicle.FuelPercent/100f;
+            if(cameraLabel&&cameraRig) cameraLabel.text=cameraRig.CurrentViewName;
             if(Input.GetKeyDown(KeyCode.Escape)) TogglePause();
         }
 
