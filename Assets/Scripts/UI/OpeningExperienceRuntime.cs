@@ -91,7 +91,7 @@ namespace NammaYatra.UI
 
             // The real-time 3D camera remains visible behind this restrained cinematic overlay.
             var shade = Panel(root.transform, "Cinematic readability shade",
-                new Color(.015f, .035f, .045f, .48f), Vector2.zero, Vector2.one);
+                new Color(.015f, .035f, .045f, .14f), Vector2.zero, Vector2.one);
             shade.transform.SetAsFirstSibling();
 
             mainPanel = Panel(root.transform, "Main menu panel", new Color(.025f, .055f, .065f, .78f),
@@ -107,7 +107,7 @@ namespace NammaYatra.UI
             ButtonAt(mainPanel.transform, "SETTINGS", new Vector2(.07f, .15f), new Vector2(.41f, .10f), () => ShowPanel(settingsPanel));
             Button continueButton = ButtonAt(mainPanel.transform, "CONTINUE (COMING SOON)", new Vector2(.52f, .15f), new Vector2(.41f, .10f), ContinueDriving);
             continueButton.interactable = false;
-            Label(mainPanel.transform, "Build status", "EARLY ACCESS PROTOTYPE  •  ROUTE & VEHICLE IN DEVELOPMENT",
+            Label(mainPanel.transform, "Build status", "SOMESHWARA  •  AGUMBE  •  SRINGERI",
                 11, new Vector2(.07f, .04f), new Vector2(.86f, .07f), TextAnchor.MiddleLeft);
 
             routePanel = Panel(root.transform, "Route selection panel", new Color(.025f, .055f, .065f, .92f),
