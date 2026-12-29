@@ -95,11 +95,12 @@ namespace NammaYatra.UI
             Circle(root.transform,"Steering wheel outer",new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(.12f,.16f,.17f,.28f));
             Circle(root.transform,"Steering wheel inner",new Vector2(.065f,.105f),new Vector2(.175f,.265f),new Color(.28f,.32f,.32f,.35f));
             Spoke(root.transform,new Vector2(.113f,.10f),new Vector2(.127f,.245f),new Color(.72f,.76f,.74f,.85f),0f);
-            Spoke(root.transform,new Vector2(.067f,.145f),new Vector2(.116f,.16f),new Color(.38f,.40f,.40f,.95f),-25f);
-            Spoke(root.transform,new Vector2(.124f,.145f),new Vector2(.174f,.16f),new Color(.38f,.40f,.40f,.95f),25f);
+            Spoke(root.transform,new Vector2(.067f,.145f),new Vector2(.116f,.16f),new Color(.72f,.76f,.74f,.85f),-25f);
+            Spoke(root.transform,new Vector2(.124f,.145f),new Vector2(.174f,.16f),new Color(.72f,.76f,.74f,.85f),25f);
             Label(root.transform,"Steering hub","NY",20,new Vector2(.103f,.16f),new Vector2(.137f,.21f),TextAnchor.MiddleCenter);
-            HeldButton(root.transform,"STEER ◀",new Vector2(.035f,.06f),new Vector2(.12f,.31f),RickshawInput.TouchControl.SteerLeft,0);
-            HeldButton(root.transform,"STEER ▶",new Vector2(.12f,.06f),new Vector2(.205f,.31f),RickshawInput.TouchControl.SteerRight,0);
+            var steeringSurface=CreateSurface(root.transform,"Analogue steering touch area",
+                new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(1f,1f,1f,.015f),48);
+            steeringSurface.AddComponent<SteeringWheelTouchControl>().Configure(input);
 
             // Accelerator and brake pedals.
             HeldButton(root.transform,"BRAKE",new Vector2(.80f,.075f),new Vector2(.89f,.205f),RickshawInput.TouchControl.Brake,42);
