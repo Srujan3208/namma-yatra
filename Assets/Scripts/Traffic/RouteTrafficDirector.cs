@@ -4,135 +4,271 @@ using UnityEngine;
 
 namespace NammaYatra.Traffic
 {
-    /// <summary>Lightweight route-following traffic with lane discipline, speed variation and brake lights.</summary>
+    /// <summary>
+    /// Route-following Indian left-hand traffic. Vehicles are low-cost, detailed procedural
+    /// meshes so the complete route can be populated without importing heavyweight models.
+    /// Dimensions are visual class approximations, not homologated vehicle specifications.
+    /// </summary>
     public sealed class RouteTrafficDirector : MonoBehaviour
     {
-        [SerializeField] private int vehicleCount=7;
-        private readonly List<Vector3> centreline=new List<Vector3>();
+        [SerializeField, Range(5, 18)] private int vehicleCount = 9;
+        private readonly List<Vector3> centreline = new List<Vector3>();
         private Transform player;
-        private const string RoadName="REAL ROUTE - OSM Someshwara to Agumbe to Sringeri";
+        private const string RoadName = "REAL ROUTE - OSM Someshwara to Agumbe to Sringeri";
+
+        private static Material dark, glass, rubber, alloy, chrome, lampWarm, lampRed, lampAmber;
+        private static readonly Color[] CarPaint =
+        {
+            new Color(.12f,.27f,.48f), new Color(.72f,.72f,.66f),
+            new Color(.12f,.32f,.22f), new Color(.55f,.12f,.08f)
+        };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
-            if(!FindFirstObjectByType<RouteTrafficDirector>())
+            if (!FindFirstObjectByType<RouteTrafficDirector>())
                 new GameObject("Namma Yatra - Route traffic director").AddComponent<RouteTrafficDirector>();
         }
 
         private IEnumerator Start()
         {
-            float timeout=20f;GameObject road=null;
-            while(timeout>0f)
+            float timeout = 20f;
+            GameObject road = null;
+            while (timeout > 0f)
             {
-                road=GameObject.Find(RoadName);
-                GameObject r=GameObject.Find("Indian Auto Rickshaw - physics prototype");
-                if(road&&road.GetComponent<MeshFilter>()?.sharedMesh&&r){player=r.transform;break;}
-                timeout-=Time.unscaledDeltaTime;yield return null;
+                road = GameObject.Find(RoadName);
+                GameObject rickshaw = GameObject.Find("Indian Auto Rickshaw - physics prototype");
+                if (road && road.GetComponent<MeshFilter>()?.sharedMesh && rickshaw)
+                { player = rickshaw.transform; break; }
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
             }
-            if(!road||!player){Debug.LogWarning("[Namma Yatra Traffic] Route/player not ready; traffic not spawned.");yield break;}
-            Mesh mesh=road.GetComponent<MeshFilter>().sharedMesh;
-            Vector3[] v=mesh.vertices;
-            // The route ribbon stores left/centre/right vertices for each control point.
-            for(int i=1;i<v.Length;i+=3) centreline.Add(road.transform.TransformPoint(v[i]));
-            if(centreline.Count<40){Debug.LogWarning("[Namma Yatra Traffic] Route centreline is too short.");yield break;}
+            if (!road || !player)
+            { Debug.LogWarning("[Namma Yatra Traffic] Route/player not ready; traffic not spawned."); yield break; }
+
+            Vector3[] vertices = road.GetComponent<MeshFilter>().sharedMesh.vertices;
+            for (int i = 1; i < vertices.Length; i += 3)
+                centreline.Add(road.transform.TransformPoint(vertices[i]));
+            if (centreline.Count < 40)
+            { Debug.LogWarning("[Namma Yatra Traffic] Route centreline is too short."); yield break; }
+
+            EnsureMaterials();
             SpawnTraffic();
-            Debug.Log($"[Namma Yatra Traffic] Spawned {vehicleCount} route-following traffic vehicles with lane offsets and brake-light logic.");
+            Debug.Log($"[Namma Yatra Traffic] Spawned {vehicleCount} detailed route-following vehicles across the full route.");
+        }
+
+        private static void EnsureMaterials()
+        {
+            if (dark) return;
+            Shader shader = Shader.Find("Standard");
+            if (!shader) shader = Shader.Find("Diffuse");
+            dark = Make(shader, new Color(.075f,.085f,.09f), .25f);
+            glass = Make(shader, new Color(.055f,.12f,.15f), .72f);
+            rubber = Make(shader, new Color(.018f,.02f,.022f), .08f);
+            alloy = Make(shader, new Color(.43f,.46f,.48f), .68f);
+            chrome = Make(shader, new Color(.68f,.70f,.69f), .82f);
+            lampWarm = Make(shader, new Color(1f,.83f,.48f), .5f, true);
+            lampRed = Make(shader, new Color(.62f,.018f,.012f), .35f, true);
+            lampAmber = Make(shader, new Color(1f,.32f,.015f), .35f, true);
         }
 
         private void SpawnTraffic()
         {
-            // Distribute traffic across the full 36 km corridor. The previous fixed offsets
-            // placed every actor within roughly the first two kilometres, leaving the rest
-            // of the route empty.
-            int safeCount = Mathf.Max(1, vehicleCount);
-            for(int i=0;i<safeCount;i++)
+            int count = Mathf.Clamp(vehicleCount, 5, 18);
+            for (int i = 0; i < count; i++)
             {
-                float fraction = (i + 1f) / (safeCount + 1f);
-                int index = Mathf.Clamp(Mathf.RoundToInt(fraction * (centreline.Count - 1)),
-                    10, centreline.Count - 12);
-                bool opposite=i%3==2;
-                // India uses left-hand traffic: each vehicle stays to its left relative to its travel direction.
-                float lane=-.82f;
-                var go=CreateVehicle(i,opposite,index);
-                go.transform.position=centreline[index]+SideAt(index)*(opposite?.82f:-.82f)+Vector3.up*.35f;
-                go.AddComponent<RouteTrafficVehicle>().Configure(centreline,index,lane,opposite,player);
+                float fraction = (i + 1f) / (count + 1f);
+                int index = Mathf.Clamp(Mathf.RoundToInt(fraction * (centreline.Count - 1)), 10, centreline.Count - 12);
+                bool opposite = i % 3 == 2;
+                var go = CreateVehicle(i, opposite, index);
+                go.transform.position = centreline[index] + SideAt(index) * (opposite ? .82f : -.82f) + Vector3.up * .35f;
+                go.AddComponent<RouteTrafficVehicle>().Configure(centreline, index, -.82f, opposite, player);
             }
         }
 
         private Vector3 SideAt(int index)
         {
-            Vector3 tangent=(centreline[Mathf.Min(index+1,centreline.Count-1)]-
-                centreline[Mathf.Max(0,index-1)]).normalized;
-            return Vector3.Cross(Vector3.up,tangent).normalized;
+            Vector3 tangent = (centreline[Mathf.Min(index + 1, centreline.Count - 1)] -
+                centreline[Mathf.Max(0, index - 1)]).normalized;
+            return Vector3.Cross(Vector3.up, tangent).normalized;
         }
 
-        private GameObject CreateVehicle(int index,bool opposite,int routeIndex)
+        private GameObject CreateVehicle(int index, bool opposite, int routeIndex)
         {
-            bool bus=index%5==4, bike=index%5==3, truck=index%5==2;
-            string type=bus?"KSRTC-style bus (generic)":truck?"Goods truck (generic)":bike?"Motorcycle (generic)":"Indian passenger car (generic)";
-            var root=new GameObject("Traffic "+type+" "+(index+1));
-            root.transform.SetParent(transform,false);
-            float length=bus?8.2f:truck?6.2f:bike?1.9f:4.1f;
-            float width=bus?2.35f:truck?2.15f:bike?.72f:1.75f;
-            float height=bus?3.05f:truck?2.7f:bike?1.25f:1.55f;
-            Color paint=bus?new Color(.72f,.12f,.08f):truck?new Color(.78f,.48f,.12f):
-                bike?new Color(.07f,.08f,.09f):new Color(.12f,.27f,.55f);
-            AddBox(root.transform,"Chassis",new Vector3(0,height*.38f,0),new Vector3(width*.92f,height*.35f,length*.9f),new Color(.12f,.13f,.14f));
-            AddBox(root.transform,bus?"Bus body":truck?"Cargo body":bike?"Motorcycle body":"Car body",
-                new Vector3(0,height*.68f,-.03f),new Vector3(width,height*.58f,length*.72f),paint);
-            AddBox(root.transform,"Front windscreen",new Vector3(0,height*.72f,length*.34f),
-                new Vector3(width*.78f,height*.3f,.025f),new Color(.13f,.22f,.26f));
-            AddBox(root.transform,"Rear window",new Vector3(0,height*.72f,-length*.38f),
-                new Vector3(width*.72f,height*.26f,.025f),new Color(.13f,.22f,.26f));
-            for(int side=-1;side<=1;side+=2)
-            {
-                AddBox(root.transform,"Side window",new Vector3(side*width*.49f,height*.72f,0),
-                    new Vector3(.025f,height*.24f,length*.38f),new Color(.12f,.2f,.24f));
-                AddBox(root.transform,"Headlamp",new Vector3(side*width*.32f,height*.49f,length*.46f),
-                    new Vector3(width*.15f,.12f,.035f),new Color(.95f,.91f,.72f));
-                AddBox(root.transform,"Tail lamp",new Vector3(side*width*.36f,height*.46f,-length*.46f),
-                    new Vector3(width*.13f,.16f,.04f),new Color(.7f,.025f,.02f));
-            }
-            if(!bike)
-            {
-                int axles=bus||truck?3:2;
-                for(int axle=0;axle<axles;axle++)
-                {
-                    float z=(axle-(axles-1)*.5f)*length*.32f;
-                    for(int side=-1;side<=1;side+=2)
-                    {
-                        var wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                        wheel.name="Rubber tyre";wheel.transform.SetParent(root.transform,false);
-                        wheel.transform.localPosition=new Vector3(side*(width*.5f+.025f),height*.2f,z);
-                        wheel.transform.localRotation=Quaternion.Euler(0,0,90);
-                        wheel.transform.localScale=new Vector3(height*.32f,.12f,height*.32f);
-                        wheel.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.025f,.025f,.025f));
-                        Object.Destroy(wheel.GetComponent<Collider>());
-                    }
-                }
-            }
-            var body=root.AddComponent<Rigidbody>();body.isKinematic=true;
-            var box=root.AddComponent<BoxCollider>();box.center=new Vector3(0,height*.5f,0);box.size=new Vector3(width,height,length);
-            root.transform.rotation=Quaternion.LookRotation(opposite?-ForwardAt(routeIndex):ForwardAt(routeIndex),Vector3.up);
+            bool bus = index % 7 == 5;
+            bool truck = !bus && index % 7 == 3;
+            bool bike = !bus && !truck && index % 7 == 1;
+            string kind = bus ? "KSRTC-style coach" : truck ? "Goods lorry" :
+                bike ? "Indian motorcycle" : "Passenger car";
+            float length = bus ? 8.4f : truck ? 6.5f : bike ? 2.05f : 4.15f;
+            float width = bus ? 2.42f : truck ? 2.18f : bike ? .78f : 1.78f;
+            float height = bus ? 3.12f : truck ? 2.72f : bike ? 1.32f : 1.53f;
+            Color paint = bus ? new Color(.70f,.12f,.075f) :
+                truck ? new Color(.76f,.48f,.13f) :
+                bike ? new Color(.07f,.075f,.08f) : CarPaint[index % CarPaint.Length];
+
+            var root = new GameObject("Traffic " + kind + " " + (index + 1));
+            root.transform.SetParent(transform, false);
+            if (bike) BuildMotorcycle(root.transform, width, height, length, paint);
+            else if (bus) BuildBus(root.transform, width, height, length, paint);
+            else if (truck) BuildTruck(root.transform, width, height, length, paint);
+            else BuildCar(root.transform, width, height, length, paint);
+
+            var body = root.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, height * .5f, 0);
+            box.size = new Vector3(width, height, length);
+            root.transform.rotation = Quaternion.LookRotation(opposite ? -ForwardAt(routeIndex) : ForwardAt(routeIndex), Vector3.up);
             return root;
         }
 
-        private Vector3 ForwardAt(int i)=>(centreline[Mathf.Min(i+1,centreline.Count-1)]-centreline[Mathf.Max(0,i-1)]).normalized;
-        private static void AddBox(Transform p,string name,Vector3 pos,Vector3 size,Color color)
+        private static void BuildCar(Transform root, float w, float h, float l, Color paint)
         {
-            var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name=name;go.transform.SetParent(p,false);
-            go.transform.localPosition=pos;go.transform.localScale=size;go.GetComponent<Renderer>().sharedMaterial=Mat(color);
-            Object.Destroy(go.GetComponent<Collider>());
+            Box(root,"Unibody chassis",new Vector3(0,h*.31f,0),new Vector3(w*.94f,h*.30f,l*.94f),dark);
+            Box(root,"Painted passenger cabin",new Vector3(0,h*.67f,-l*.035f),new Vector3(w*.88f,h*.48f,l*.53f),paint);
+            Box(root,"Front windscreen",new Vector3(0,h*.72f,l*.245f),new Vector3(w*.78f,h*.32f,.035f),glass,Quaternion.Euler(-16,0,0));
+            Box(root,"Rear windscreen",new Vector3(0,h*.72f,-l*.31f),new Vector3(w*.76f,h*.29f,.035f),glass,Quaternion.Euler(16,0,0));
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box(root,"Front side glazing",new Vector3(side*w*.445f,h*.70f,l*.105f),new Vector3(.025f,h*.29f,l*.19f),glass);
+                Box(root,"Rear side glazing",new Vector3(side*w*.445f,h*.70f,-l*.13f),new Vector3(.025f,h*.29f,l*.18f),glass);
+                Box(root,"Door sill",new Vector3(side*w*.46f,h*.40f,-l*.02f),new Vector3(.035f,.045f,l*.43f),chrome);
+                Box(root,"Wing mirror",new Vector3(side*w*.53f,h*.76f,l*.22f),new Vector3(.14f,.10f,.12f),dark);
+                Box(root,"Front headlamp",new Vector3(side*w*.34f,h*.43f,l*.485f),new Vector3(.24f,.14f,.035f),lampWarm);
+                Box(root,"Rear tail lamp",new Vector3(side*w*.35f,h*.42f,-l*.485f),new Vector3(.20f,.17f,.035f),lampRed);
+                Wheel(root,side*w*.49f,h*.20f,l*.31f,.31f);
+                Wheel(root,side*w*.49f,h*.20f,-l*.31f,.31f);
+            }
+            Box(root,"Front grille",new Vector3(0,h*.39f,l*.486f),new Vector3(w*.34f,.15f,.025f),dark);
+            Box(root,"Front bumper",new Vector3(0,h*.25f,l*.49f),new Vector3(w*1.02f,.12f,.10f),chrome);
+            Box(root,"Rear bumper",new Vector3(0,h*.25f,-l*.49f),new Vector3(w*1.02f,.12f,.10f),chrome);
+            Box(root,"Roof panel",new Vector3(0,h*.91f,-l*.025f),new Vector3(w*.78f,.055f,l*.48f),paint);
+            for(int side=-1;side<=1;side+=2)
+                Box(root,"Door handle",new Vector3(side*w*.47f,h*.55f,-l*.02f),new Vector3(.025f,.035f,.13f),chrome);
         }
-        private static Material Mat(Color c){var s=Shader.Find("Standard");return new Material(s){color=c};}
+
+        private static void BuildBus(Transform root,float w,float h,float l,Color paint)
+        {
+            Box(root,"Bus ladder chassis",new Vector3(0,h*.27f,0),new Vector3(w*.94f,h*.25f,l*.94f),dark);
+            Box(root,"Coach body shell",new Vector3(0,h*.62f,0),new Vector3(w,h*.68f,l*.90f),paint);
+            Box(root,"Front panoramic windscreen",new Vector3(0,h*.76f,l*.456f),new Vector3(w*.84f,h*.31f,.035f),glass);
+            Box(root,"Rear glass",new Vector3(0,h*.76f,-l*.456f),new Vector3(w*.78f,h*.24f,.035f),glass);
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int i=0;i<6;i++)
+                    Box(root,"Passenger window "+i,new Vector3(side*w*.505f,h*.72f,-l*.34f+i*l*.125f),
+                        new Vector3(.028f,h*.25f,l*.095f),glass);
+                Box(root,"Lower luggage bay",new Vector3(side*w*.505f,h*.34f,0),new Vector3(.035f,.28f,l*.62f),dark);
+                Box(root,"Large coach mirror",new Vector3(side*w*.62f,h*.78f,l*.39f),new Vector3(.12f,.24f,.17f),dark);
+                Box(root,"Front lamp cluster",new Vector3(side*w*.36f,h*.43f,l*.47f),new Vector3(.24f,.22f,.04f),lampWarm);
+                Box(root,"Tail lamp cluster",new Vector3(side*w*.38f,h*.42f,-l*.47f),new Vector3(.22f,.25f,.04f),lampRed);
+                for(int axle=0;axle<3;axle++)
+                    Wheel(root,side*w*.51f,h*.19f,-l*.34f+axle*l*.34f,.43f);
+            }
+            Box(root,"Destination display",new Vector3(0,h*.91f,l*.47f),new Vector3(w*.56f,.20f,.035f),dark);
+            Box(root,"Front bumper",new Vector3(0,h*.28f,l*.49f),new Vector3(w*1.03f,.14f,.12f),chrome);
+            Box(root,"Rear bumper",new Vector3(0,h*.28f,-l*.49f),new Vector3(w*1.03f,.14f,.12f),chrome);
+            for(int i=0;i<3;i++)
+                Box(root,"Roof ventilation pod",new Vector3(0,h*.98f,-l*.25f+i*l*.22f),new Vector3(w*.38f,.07f,.34f),dark);
+        }
+
+        private static void BuildTruck(Transform root,float w,float h,float l,Color paint)
+        {
+            Box(root,"Lorry ladder chassis",new Vector3(0,h*.27f,0),new Vector3(w*.94f,h*.23f,l*.95f),dark);
+            Box(root,"Cab shell",new Vector3(0,h*.64f,l*.29f),new Vector3(w,h*.62f,l*.39f),paint);
+            Box(root,"Cab windscreen",new Vector3(0,h*.73f,l*.49f),new Vector3(w*.78f,h*.30f,.035f),glass);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box(root,"Cab side glass",new Vector3(side*w*.505f,h*.72f,l*.30f),new Vector3(.03f,h*.27f,l*.20f),glass);
+                Box(root,"Cargo side panel",new Vector3(side*w*.50f,h*.56f,-l*.19f),new Vector3(.06f,h*.60f,l*.53f),paint);
+                Box(root,"Cargo top rail",new Vector3(side*w*.51f,h*.88f,-l*.19f),new Vector3(.08f,.08f,l*.56f),chrome);
+                for(int i=0;i<5;i++)
+                    Box(root,"Cargo rib",new Vector3(side*w*.535f,h*.56f,-l*.43f+i*l*.12f),new Vector3(.035f,h*.54f,.045f),dark);
+                Box(root,"Headlamp",new Vector3(side*w*.36f,h*.42f,l*.50f),new Vector3(.22f,.15f,.04f),lampWarm);
+                Box(root,"Tail lamp",new Vector3(side*w*.38f,h*.40f,-l*.48f),new Vector3(.18f,.18f,.04f),lampRed);
+                Wheel(root,side*w*.51f,h*.19f,l*.30f,.39f);
+                Wheel(root,side*w*.51f,h*.19f,-l*.30f,.39f);
+                Wheel(root,side*w*.51f,h*.19f,-l*.43f,.39f);
+            }
+            Box(root,"Front grille",new Vector3(0,h*.43f,l*.50f),new Vector3(w*.42f,.18f,.035f),dark);
+            Box(root,"Front steel bumper",new Vector3(0,h*.25f,l*.51f),new Vector3(w*1.04f,.15f,.12f),chrome);
+            Box(root,"Cargo load cover",new Vector3(0,h*.88f,-l*.18f),new Vector3(w*.94f,.06f,l*.55f),dark);
+        }
+
+        private static void BuildMotorcycle(Transform root,float w,float h,float l,Color paint)
+        {
+            Wheel(root,0,.34f,l*.39f,.34f);
+            Wheel(root,0,.34f,-l*.39f,.34f);
+            Box(root,"Motorcycle engine casing",new Vector3(0,.48f,-.03f),new Vector3(.42f,.38f,.48f),alloy);
+            Box(root,"Fuel tank",new Vector3(0,.83f,.08f),new Vector3(.46f,.34f,.60f),paint);
+            Box(root,"Rider seat",new Vector3(0,.82f,-.43f),new Vector3(.38f,.14f,.55f),dark);
+            Box(root,"Headlamp housing",new Vector3(0,.91f,l*.43f),new Vector3(.25f,.23f,.16f),dark);
+            Box(root,"Headlamp lens",new Vector3(0,.91f,l*.51f),new Vector3(.18f,.16f,.025f),lampWarm);
+            Box(root,"Tail lamp",new Vector3(0,.82f,-l*.50f),new Vector3(.15f,.12f,.04f),lampRed);
+            Box(root,"Handlebar",new Vector3(0,1.08f,l*.27f),new Vector3(w*1.8f,.035f,.04f),alloy);
+            for(int side=-1;side<=1;side+=2)
+                Box(root,"Handle grip",new Vector3(side*w*.88f,1.08f,l*.27f),new Vector3(.13f,.045f,.06f),dark);
+            Box(root,"Front fork",new Vector3(0,.66f,l*.34f),new Vector3(.10f,.62f,.12f),alloy);
+            Box(root,"Rear mudguard",new Vector3(0,.58f,-l*.36f),new Vector3(.44f,.07f,.62f),paint);
+        }
+
+        private static void Wheel(Transform root,float x,float y,float z,float radius)
+        {
+            var wheel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            wheel.name="Traffic rubber tyre";wheel.transform.SetParent(root,false);
+            wheel.transform.localPosition=new Vector3(x,y,z);
+            wheel.transform.localRotation=Quaternion.Euler(0,0,90);
+            wheel.transform.localScale=new Vector3(radius*2,.13f,radius*2);
+            wheel.GetComponent<Renderer>().sharedMaterial=rubber;
+            Collider c=wheel.GetComponent<Collider>();if(c)Object.Destroy(c);
+            var hub=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            hub.name="Traffic alloy wheel hub";hub.transform.SetParent(wheel.transform,false);
+            hub.transform.localPosition=new Vector3(0,.53f,0);
+            hub.transform.localRotation=Quaternion.identity;
+            hub.transform.localScale=new Vector3(.48f,.12f,.48f);
+            hub.GetComponent<Renderer>().sharedMaterial=alloy;
+            Collider hc=hub.GetComponent<Collider>();if(hc)Object.Destroy(hc);
+        }
+
+        private Vector3 ForwardAt(int i) =>
+            (centreline[Mathf.Min(i+1,centreline.Count-1)] - centreline[Mathf.Max(0,i-1)]).normalized;
+
+        private static void Box(Transform parent,string name,Vector3 position,Vector3 size,Material material,Quaternion rotation=default)
+        {
+            var go=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name=name;go.transform.SetParent(parent,false);
+            go.transform.localPosition=position;go.transform.localRotation=rotation;
+            go.transform.localScale=size;go.GetComponent<Renderer>().sharedMaterial=material;
+            Collider c=go.GetComponent<Collider>();if(c)Object.Destroy(c);
+        }
+
+        private static Material Make(Shader shader,Color color,float smooth,bool emission=false)
+        {
+            var material=new Material(shader){color=color};
+            if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",smooth);
+            if(emission && material.HasProperty("_EmissionColor"))
+            { material.EnableKeyword("_EMISSION");material.SetColor("_EmissionColor",color*.35f); }
+            return material;
+        }
     }
 
     public sealed class RouteTrafficVehicle : MonoBehaviour
     {
-        private List<Vector3> path;private int index;private float lane;private bool opposite;private Transform player;
-        private float speed;private Renderer[] brakeLights;private float indicatorTimer;
+        private List<Vector3> path;
+        private int index;
+        private float lane;
+        private bool opposite;
+        private Transform player;
+        private float speed;
+        private Renderer[] brakeLights;
+        private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        private float wheelDistance;
+
         public void Configure(List<Vector3> points,int start,float offset,bool reverse,Transform target)
-        {path=points;index=start;lane=offset;opposite=reverse;player=target;speed=Random.Range(7f,13f);}
+        { path=points;index=start;lane=offset;opposite=reverse;player=target;speed=Random.Range(7f,13f); }
+
         private void Update()
         {
             if(path==null||path.Count<2)return;
@@ -147,16 +283,17 @@ namespace NammaYatra.Traffic
                 float distance=Vector3.Distance(transform.position,player.position);
                 if(distance<13f)desired=Mathf.Min(desired,Mathf.Lerp(0f,speed,Mathf.Clamp01((distance-4f)/9f)));
             }
-            // Forward collision sensing makes traffic brake for a vehicle or the player in its lane.
             if(Physics.SphereCast(transform.position+Vector3.up*.55f,.48f,transform.forward,
                 out RaycastHit obstacle,10f,~0,QueryTriggerInteraction.Ignore))
             {
                 RouteTrafficVehicle other=obstacle.collider.GetComponentInParent<RouteTrafficVehicle>();
-                bool isPlayer=player && obstacle.collider.transform.IsChildOf(player);
-                if((other && other!=this)||isPlayer)
+                bool isPlayer=player&&obstacle.collider.transform.IsChildOf(player);
+                if((other&&other!=this)||isPlayer)
                     desired=Mathf.Min(desired,Mathf.Lerp(0f,speed,Mathf.Clamp01((obstacle.distance-2f)/8f)));
             }
-            transform.position+=delta.normalized*desired*Time.deltaTime;
+            float step=desired*Time.deltaTime;
+            transform.position+=delta.normalized*step;
+            wheelDistance+=step;
             if(delta.magnitude<1.4f)index=next;
             if(delta.sqrMagnitude>.02f)
                 transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(delta.normalized,Vector3.up),Time.deltaTime*3.5f);
@@ -164,11 +301,19 @@ namespace NammaYatra.Traffic
             {
                 var found=new List<Renderer>();
                 foreach(var r in GetComponentsInChildren<Renderer>())
-                    if(r.gameObject.name=="Tail lamp")found.Add(r);
+                    if(r.gameObject.name=="Tail lamp"||r.gameObject.name=="Tail lamp cluster")found.Add(r);
                 brakeLights=found.ToArray();
             }
             bool braking=desired<speed*.75f;
-            foreach(var r in brakeLights)if(r)r.material.color=braking?Color.red:new Color(.7f,.025f,.02f);
+            foreach(var r in brakeLights)
+            {
+                if(!r)continue;
+                block.Clear();
+                block.SetColor("_Color",braking?new Color(1f,.015f,.005f):new Color(.62f,.018f,.012f));
+                if(r.sharedMaterial && r.sharedMaterial.HasProperty("_EmissionColor"))
+                    block.SetColor("_EmissionColor",braking?new Color(1f,.01f,.005f)*1.8f:Color.black);
+                r.SetPropertyBlock(block);
+            }
         }
     }
 }
