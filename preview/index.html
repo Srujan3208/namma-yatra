@@ -183,6 +183,8 @@ const scroll=forward;for(const t of trees){t.position.z+=scroll;if(t.position.z>
 const follow=state.cameraMode===0?new THREE.Vector3(0,5.3,12):state.cameraMode===1?new THREE.Vector3(0,3.4,7):new THREE.Vector3(0,8,18);const targetPos=auto.position.clone().add(new THREE.Vector3(follow.x,follow.y,follow.z).applyAxisAngle(new THREE.Vector3(0,1,0),auto.rotation.y));camera.position.lerp(targetPos,1-Math.exp(-dt*4));camera.lookAt(auto.position.clone().add(new THREE.Vector3(0,1,-7).applyAxisAngle(new THREE.Vector3(0,1,0),auto.rotation.y)));
 $('speed').textContent=Math.round(Math.abs(state.speed));$('fuel').textContent=Math.round(state.fuel);$('trip').textContent=state.trip.toFixed(1);if(gradePass)gradePass.uniforms.uMotion.value=Math.min(Math.abs(state.speed)/64*.0015,.0015);
 if(composer)composer.render();else renderer.render(scene,camera)}
+// Runtime diagnostics used by automated preview verification.
+window.__NY_DEBUG={get sceneObjects(){return scene.children.length},get trees(){return trees.length},get shrubs(){return understory.length},get shoulderStrips(){return shoulderSegments.length},get waterfallPosition(){return waterfall.position.toArray()},get sprayParticles(){return sprayCount},get cameraPosition(){return camera.position.toArray()},get vehiclePosition(){return auto.position.toArray()},get rendererInfo(){return renderer.info.render}};
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(composer){composer.setSize(innerWidth,innerHeight);ssao.setSize(Math.max(1,innerWidth>>1),Math.max(1,innerHeight>>1))}});
 }catch(e){fatal(e)}
