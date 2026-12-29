@@ -363,10 +363,15 @@ scene["accuracy_note"]="Road centreline is OSM/OSRM-routed, terrain is 30m DSM; 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"NammaYatra_RealWorld_Route.blend"))
 bpy.ops.object.select_all(action="SELECT")
 fbx_path=os.path.join(OUT,"NammaYatra_RealWorld_Route.fbx")
+try:
+    bpy.ops.preferences.addon_enable(module="io_scene_fbx")
+except Exception as exc:
+    print("FBX add-on enable note:",exc)
 fbx_props={p.identifier for p in bpy.ops.export_scene.fbx.get_rna_type().properties}
 fbx_args={"filepath":fbx_path,"use_selection":False,"use_visible":True,
     "apply_unit_scale":True,"axis_forward":"-Z","axis_up":"Y",
-    "object_types":{"MESH","EMPTY"},"bake_space_transform":False}
+    "object_types":{"MESH","EMPTY"},"bake_space_transform":False,
+    "use_space_transform":True,"use_mesh_modifiers":True}
 fbx_args={k:v for k,v in fbx_args.items() if k in fbx_props}
 print("Blender FBX exporter properties:",sorted(fbx_props))
 bpy.ops.export_scene.fbx(**fbx_args)
