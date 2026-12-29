@@ -219,6 +219,7 @@ def make_tree_meshes():
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); crown.data.materials.append(LEAF2); move(crown,C_NATURE)
     return trunk,canopy,crown
 trunk_proto,canopy_proto,crown_proto=make_tree_meshes()
+for prototype in (trunk_proto,canopy_proto,crown_proto): prototype.hide_set(True)
 tree_count=0
 for f in osm.get("features",[]):
     if f.get("kind")!="forest": continue
@@ -336,6 +337,16 @@ for x,y in ((0,-.92),(-.78,.66),(.78,.66)):
 for side in (-1,1):
     cube("Auto | front indicator",(side*.61,vy-1.2,vz+.91),(.12,.06,.08),YELLOW,C_VEHICLE,.02)
 
+# Place the static display rickshaw at the mapped route start and align it to the road heading.
+start=Vector(route_points[0])
+next_point=Vector(route_points[1])
+heading=math.atan2(next_point.x-start.x, -(next_point.y-start.y))
+cs=math.cos(heading); sn=math.sin(heading)
+for ob in list(C_VEHICLE.objects):
+    ox,oy,oz=ob.location
+    ob.location=(start.x+ox*cs-oy*sn,start.y+ox*sn+oy*cs,start.z+oz)
+    ob.rotation_euler.z += heading
+
 # Studio rig / route overview camera.
 bpy.ops.object.light_add(type="SUN",location=(12000,12000,18000)); sunobj=bpy.context.object; sunobj.name="Western Ghats sun"; sunobj.data.energy=2.0; move(sunobj,C_PRESENT)
 sunobj.rotation_euler=(math.radians(28),math.radians(-18),math.radians(-30))
@@ -343,7 +354,7 @@ bpy.ops.object.camera_add(location=(12000,-15000,11000)); cam=bpy.context.object
 target=Vector(((east-west)*.5,(north-south)*.5,400)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=42; scene.camera=cam
 
 # Provenance, scale, units, and save/export.
-scene.unit_settings.system="METRIC"; scene.render.engine="BLENDER_EEVEE_NEXT"
+scene.unit_settings.system="METRIC"; scene.render.engine="BLENDER_EEVEE"
 scene["route_name"]="Someshwara – Agumbe – Sringeri"; scene["route_distance_km"]=36.276
 scene["route_source"]="OpenStreetMap contributors via OSRM; WGS84 EPSG:4326"
 scene["terrain_source"]="Copernicus DEM GLO-30 DSM; EPSG:32643; 30m nominal"
