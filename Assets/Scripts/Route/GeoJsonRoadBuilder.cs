@@ -66,6 +66,9 @@ namespace NammaYatra.Route
             if(roadMaterial)mr.sharedMaterial=roadMaterial;
             else if(!mr.sharedMaterial)mr.sharedMaterial=ProceduralRoadMaterialFactory.Create();
             BuildShoulders(points,widths,shoulders);
+            RoadMarkingBuilder markings=GetComponent<RoadMarkingBuilder>();
+            if(!markings)markings=gameObject.AddComponent<RoadMarkingBuilder>();
+            markings.Build(points,widths);
             if(addMeshCollider)
             {
                 MeshCollider collider=GetComponent<MeshCollider>();
