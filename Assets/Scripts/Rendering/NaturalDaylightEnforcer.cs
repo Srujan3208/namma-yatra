@@ -36,18 +36,20 @@ namespace NammaYatra.Rendering
 
         private void LateUpdate()
         {
-            if (!sun || Time.unscaledTime >= nextRefresh)
+            // Weather systems may create or replace their directional light after this
+            // component starts. Re-acquire the canonical scene sun every frame so a stale
+            // cached light can never leave the actual outdoor scene underexposed.
+            Light sceneSun = GameObject.Find("Prototype daylight")?.GetComponent<Light>();
+            if (sceneSun) sun = sceneSun;
+
+            if (!sun)
             {
-                sun = GameObject.Find("Prototype daylight")?.GetComponent<Light>();
-                if (!sun)
-                {
-                    var go = new GameObject("Namma Yatra natural daylight sun");
-                    sun = go.AddComponent<Light>();
-                    sun.type = LightType.Directional;
-                    go.transform.rotation = Quaternion.Euler(42f, -28f, 0f);
-                }
-                nextRefresh = Time.unscaledTime + 2f;
+                var go = new GameObject("Namma Yatra natural daylight sun");
+                sun = go.AddComponent<Light>();
+                sun.type = LightType.Directional;
+                go.transform.rotation = Quaternion.Euler(42f, -28f, 0f);
             }
+            nextRefresh = Time.unscaledTime + 2f;
 
             if (sun)
             {
