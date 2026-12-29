@@ -190,6 +190,31 @@ namespace NammaYatra.Tests
                 "Planar reflections must remain enabled on every quality tier.");
             Assert.IsTrue(RenderSettings.fog,"Western Ghats atmospheric fog is disabled.");
 
+            // The game must open in its menu, not silently drop the player into active driving.
+            float menuTimeout = 10f;
+            GameObject openingUi = null;
+            while (menuTimeout > 0f && !openingUi)
+            {
+                openingUi = GameObject.Find("Namma Yatra Opening UI");
+                menuTimeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsNotNull(openingUi, "The cinematic opening UI did not initialize.");
+            Assert.IsFalse(GameObject.Find("Driving HUD").GetComponent<Canvas>().enabled,
+                "Driving HUD must remain hidden until Start Driving is selected.");
+            RickshawInput playerInput = vehicle.GetComponent<RickshawInput>();
+            Assert.IsNotNull(playerInput);
+            Assert.IsTrue(playerInput.IsInputLocked,
+                "Vehicle input must be locked while the opening menu is active.");
+            Button[] menuButtons = openingUi.GetComponentsInChildren<Button>(true);
+            Assert.GreaterOrEqual(menuButtons.Length, 12,
+                "Main menu, route, garage and settings actions are incomplete.");
+            Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("NAMMA YATRA")),
+                "Game branding is missing from the opening screen.");
+            Assert.IsTrue(openingUi.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("ROTATE YOUR DEVICE")),
+                "Landscape orientation gate is missing.");
+            Debug.Log("[Namma Yatra PlayMode] Opening flow, locked driving state and menu controls passed structural checks.");
+
             Debug.Log("[Namma Yatra PlayMode] Route, terrain, three-wheel vehicle, roadside evidence and rendering stack passed smoke checks.");
         }
     }
