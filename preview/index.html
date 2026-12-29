@@ -76,8 +76,9 @@ function ribbon(offsetA,offsetB,y,material,repeat=1){
 const wetRoadMat=new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
 wetRoadMat.map=texture(256,'color',3,35);wetRoadMat.normalMap=texture(256,'normal',3,35);wetRoadMat.normalScale.set(.22,.22);wetRoadMat.roughnessMap=texture(256,'rough',3,35);wetRoadMat.aoMap=texture(256,'ao',3,35);wetRoadMat.aoMapIntensity=.75;
 // Broad, visibly distinct gravel shoulders, slightly raised above the terrain.
-const shoulderMat=new THREE.MeshStandardMaterial({color:0x9a927a,roughness:.96});
-ribbon(-roadWidth/2-1.05,-roadWidth/2,.052,shoulderMat,35);ribbon(roadWidth/2,roadWidth/2+1.05,.052,shoulderMat,35);
+const shoulderMat=new THREE.MeshStandardMaterial({color:0xb2a88c,roughness:.98,side:THREE.DoubleSide});
+shoulderMat.map=texture(256,'color',2,30);shoulderMat.normalMap=texture(256,'normal',2,30);shoulderMat.normalScale.set(.3,.3);
+ribbon(-roadWidth/2-1.55,-roadWidth/2,.062,shoulderMat,35);ribbon(roadWidth/2,roadWidth/2+1.55,.062,shoulderMat,35);
 ribbon(-roadWidth/2,roadWidth/2,.035,wetRoadMat,35);
 const whitePaint=new THREE.MeshStandardMaterial({color:0xfff8df,roughness:.52,metalness:.02,emissive:0x4b493d,emissiveIntensity:.22});
 const yellowPaint=new THREE.MeshStandardMaterial({color:0xffd52e,roughness:.48,emissive:0x6b4a08,emissiveIntensity:.25});
