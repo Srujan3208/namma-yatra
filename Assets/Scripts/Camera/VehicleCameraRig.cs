@@ -23,7 +23,10 @@ namespace NammaYatra.CameraSystem
         private RickshawVehicleController vehicle;
         [SerializeField] private LayerMask collisionMask = ~0;
         private Vector3 positionVelocity;
+        private enum CameraView { Chase, Cockpit, Rear }
+        [SerializeField] private CameraView view = CameraView.Chase;
         private bool cockpit;
+        private bool rearView;
         private Camera cam;
         private float baseFov;
         private float fovVelocity;
@@ -33,6 +36,8 @@ namespace NammaYatra.CameraSystem
         public void SetMenuPresentation(bool enabled) { menuPresentation = enabled; }
 
         public bool IsCockpit => cockpit;
+        public bool IsRearView => rearView;
+        public string CurrentViewName => rearView ? "REAR" : cockpit ? "COCKPIT" : "CHASE";
         public bool IsConfigured => target != null && cam != null;
 
         private void Awake()
@@ -46,11 +51,19 @@ namespace NammaYatra.CameraSystem
             vehicle = target ? target.GetComponent<RickshawVehicleController>() : null;
             if (target) collisionMask &= ~(1 << target.gameObject.layer);
         }
-        public void ToggleMode() => SetCockpit(!cockpit);
+        public void ToggleMode()
+        {
+            view = (CameraView)(((int)view + 1) % 3);
+            cockpit = view == CameraView.Cockpit;
+            rearView = view == CameraView.Rear;
+            positionVelocity = Vector3.zero;
+        }
 
         public void SetCockpit(bool value)
         {
             cockpit = value;
+            rearView = false;
+            view = cockpit ? CameraView.Cockpit : CameraView.Chase;
             positionVelocity = Vector3.zero;
         }
 
@@ -74,7 +87,9 @@ namespace NammaYatra.CameraSystem
             float speed01 = vehicle ? Mathf.Clamp01(vehicle.SpeedKph / 90f) : 0f;
             Vector3 focus = target.position + Vector3.up * (cockpit ? 1.55f : 1.15f);
             if (!cockpit) focus += target.forward * (lookAheadAtSpeed * speed01);
-            Vector3 offset = cockpit ? cockpitOffset : chaseOffset + Vector3.back * (speedOffset * speed01);
+            Vector3 offset = cockpit ? cockpitOffset :
+                rearView ? new Vector3(0f, 3.15f, 7.2f) : chaseOffset + Vector3.back * (speedOffset * speed01);
+            if (rearView) focus = target.position + Vector3.up * 1.25f - target.forward * 4.5f;
             Vector3 desired = target.TransformPoint(offset);
 
             if (!cockpit)
@@ -90,7 +105,7 @@ namespace NammaYatra.CameraSystem
             transform.position = Vector3.SmoothDamp(transform.position, desired,
                 ref positionVelocity, cockpit ? .06f : smoothTime);
             Quaternion look = Quaternion.LookRotation(
-                cockpit ? target.forward + target.up * .04f : focus - transform.position,
+                rearView ? -target.forward + target.up * .04f : cockpit ? target.forward + target.up * .04f : focus - transform.position,
                 Vector3.up);
             float lateralMotion = vehicle && vehicle.Body ? vehicle.Body.angularVelocity.y : 0f;
             if (!cockpit && cornerLean > 0f)
@@ -100,7 +115,7 @@ namespace NammaYatra.CameraSystem
             if (cam)
             {
                 float targetFov = Mathf.Lerp(chaseFieldOfView, maxFieldOfView, speed01);
-                if (cockpit) targetFov = chaseFieldOfView;
+                if (cockpit || rearView) targetFov = chaseFieldOfView;
                 cam.fieldOfView = Mathf.SmoothDamp(cam.fieldOfView, targetFov, ref fovVelocity, 0.28f);
             }
         }
