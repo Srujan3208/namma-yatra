@@ -275,7 +275,7 @@ namespace NammaYatra.Tests
             Assert.AreEqual(5,referenceHud.GetComponentsInChildren<DriveTouchButton>(true).Length,
                 "Accelerator, brake, handbrake, reverse and horn touch controls must all be present.");
             DriveTouchButton[] touchButtons=referenceHud.GetComponentsInChildren<DriveTouchButton>(true);
-            NammaYatra.Vehicle.RickshawInput playerInput=vehicle.GetComponent<NammaYatra.Vehicle.RickshawInput>();
+            // Reuse the playerInput reference declared above; duplicate local declarations break Unity compilation.
             Assert.IsTrue(touchButtons.All(button=>button.IsConfigured),"Touch buttons must connect to live input.");
             Assert.IsTrue(touchButtons.Any(button=>button.Control==RickshawInput.TouchControl.Accelerate));
             Assert.IsTrue(touchButtons.Any(button=>button.Control==RickshawInput.TouchControl.Brake));
