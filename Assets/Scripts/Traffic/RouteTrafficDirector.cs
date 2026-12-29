@@ -266,9 +266,23 @@ namespace NammaYatra.Traffic
         private Renderer[] brakeLights;
         private MaterialPropertyBlock block;
         private float wheelDistance;
+        private float currentSpeed;
+        private Transform[] wheels;
+        private Quaternion[] wheelBaseRotations;
+        private float[] wheelRadii;
+        private float steeringVisual;
 
         public void Configure(List<Vector3> points,int start,float offset,bool reverse,Transform target)
-        { path=points;index=start;lane=offset;opposite=reverse;player=target;speed=Random.Range(7f,13f); }
+        {
+            path=points;index=start;lane=offset;opposite=reverse;player=target;
+            speed=Random.Range(7f,13f); currentSpeed=speed;
+            var found=new List<Transform>();
+            foreach(Transform child in GetComponentsInChildren<Transform>(true))
+                if(child.name=="Traffic rubber tyre") found.Add(child);
+            wheels=found.ToArray(); wheelBaseRotations=new Quaternion[wheels.Length]; wheelRadii=new float[wheels.Length];
+            for(int i=0;i<wheels.Length;i++)
+            { wheelBaseRotations[i]=wheels[i].localRotation; wheelRadii[i]=Mathf.Max(.05f,wheels[i].localScale.x*.5f); }
+        }
 
         private void Update()
         {
@@ -292,12 +306,24 @@ namespace NammaYatra.Traffic
                 if((other&&other!=this)||isPlayer)
                     desired=Mathf.Min(desired,Mathf.Lerp(0f,speed,Mathf.Clamp01((obstacle.distance-2f)/8f)));
             }
-            float step=desired*Time.deltaTime;
-            transform.position+=delta.normalized*step;
-            wheelDistance+=step;
+            // Timing and slow-in/slow-out: traffic accelerates and brakes instead of changing speed instantly.
+            float response = desired < currentSpeed ? 3.8f : 1.25f;
+            currentSpeed = Mathf.MoveTowards(currentSpeed, desired, response * Time.deltaTime);
+            float step = currentSpeed * Time.deltaTime;
+            transform.position += delta.normalized * step;
+            wheelDistance += step;
             if(delta.magnitude<1.4f)index=next;
             if(delta.sqrMagnitude>.02f)
-                transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(delta.normalized,Vector3.up),Time.deltaTime*3.5f);
+            {
+                Vector3 routeDirection = (path[next]-path[index]);
+                routeDirection.y = 0f;
+                if(routeDirection.sqrMagnitude>.001f)
+                {
+                    Quaternion desiredRotation=Quaternion.LookRotation(routeDirection.normalized,Vector3.up);
+                    transform.rotation=Quaternion.Slerp(transform.rotation,desiredRotation,1f-Mathf.Exp(-4.5f*Time.deltaTime));
+                }
+            }
+            AnimateWheels();
             if(brakeLights==null)
             {
                 var found=new List<Renderer>();
@@ -305,7 +331,7 @@ namespace NammaYatra.Traffic
                     if(r.gameObject.name=="Tail lamp"||r.gameObject.name=="Tail lamp cluster")found.Add(r);
                 brakeLights=found.ToArray();
             }
-            bool braking=desired<speed*.75f;
+            bool braking=currentSpeed<speed*.75f;
             // Unity may recreate native MonoBehaviours without preserving non-serialized
             // managed field initializers. Lazily create the block before first use.
             if (block == null) block = new MaterialPropertyBlock();
@@ -317,6 +343,20 @@ namespace NammaYatra.Traffic
                 if(r.sharedMaterial && r.sharedMaterial.HasProperty("_EmissionColor"))
                     block.SetColor("_EmissionColor",braking?new Color(1f,.01f,.005f)*1.8f:Color.black);
                 r.SetPropertyBlock(block);
+            }
+        }
+
+        private void AnimateWheels()
+        {
+            if(wheels==null)return;
+            float steer = Mathf.Clamp(steeringVisual,-1f,1f);
+            for(int i=0;i<wheels.Length;i++)
+            {
+                if(!wheels[i])continue;
+                float roll = wheelDistance / wheelRadii[i] * Mathf.Rad2Deg;
+                // Front axle receives a subtle steering arc; all wheels roll from travelled distance.
+                bool front = wheels[i].localPosition.z > 0f;
+                wheels[i].localRotation = wheelBaseRotations[i] * Quaternion.Euler(roll,front?steer*18f:0f,0f);
             }
         }
     }
