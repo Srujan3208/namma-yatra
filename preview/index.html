@@ -73,7 +73,7 @@ function ribbon(offsetA,offsetB,y,material,repeat=1){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;roadGroup.add(mesh);return mesh;
 }
-const shoulderMat=new THREE.MeshStandardMaterial({color:0x777668,roughness:.98}),wetRoadMat=new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
+const wetRoadMat=new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
 wetRoadMat.map=texture(256,'color',3,35);wetRoadMat.normalMap=texture(256,'normal',3,35);wetRoadMat.normalScale.set(.22,.22);wetRoadMat.roughnessMap=texture(256,'rough',3,35);wetRoadMat.aoMap=texture(256,'ao',3,35);wetRoadMat.aoMapIntensity=.75;
 // Broad, visibly distinct gravel shoulders, slightly raised above the terrain.
 const shoulderMat=new THREE.MeshStandardMaterial({color:0x9a927a,roughness:.96});
