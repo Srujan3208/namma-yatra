@@ -3,8 +3,22 @@ name: Namma Yatra WebGL build validation
 on:
   push:
     branches: [phase-3/terrain-roadside-webgl, unity6/crazygames-complete]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '*.asmdef'
+      - '*.csproj'
+      - '*.sln'
   pull_request:
     branches: [phase-3/terrain-roadside-webgl, unity6/crazygames-complete]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '*.asmdef'
+      - '*.csproj'
+      - '*.sln'
   workflow_dispatch:
 
 concurrency:
