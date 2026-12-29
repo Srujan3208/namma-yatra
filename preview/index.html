@@ -47,7 +47,7 @@ const $=id=>document.getElementById(id),fatal=e=>{$('fatalText').textContent=Str
 try{
 const canvas=$('game'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b2b8);scene.fog=new THREE.FogExp2(0x91b2b8,.0027);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b2b8);scene.fog=new THREE.FogExp2(0x91b2b8,.00135);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);camera.position.set(0,5.2,12);
 scene.add(new THREE.HemisphereLight(0xd9eef3,0x354a32,1.25));const sun=new THREE.DirectionalLight(0xffe4b5,2.35);sun.position.set(-35,65,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-.0003;scene.add(sun);
 const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -145,11 +145,11 @@ for(const side of [-1,1])for(let i=4;i<segments;i+=9){const p=curve.getPoint(i/s
 const water=new Reflector(new THREE.PlaneGeometry(26,44),{clipBias:.003,textureWidth:512,textureHeight:512,color:0x789ba0});water.rotation.x=-Math.PI/2;water.position.set(18,-.18,-145);scene.add(water);
 // Western Ghats cliff and visible waterfall beside the road.
 const cliffMat=new THREE.MeshStandardMaterial({color:0x454e43,roughness:.98,side:THREE.DoubleSide});
-const cliff=new THREE.Mesh(new THREE.BoxGeometry(8,24,30),cliffMat);cliff.position.set(-12,10,-58);cliff.castShadow=true;cliff.receiveShadow=true;scene.add(cliff);
-const fallMat=new THREE.MeshPhysicalMaterial({color:0x9bd4df,roughness:.12,metalness:.08,transparent:true,opacity:.78,transmission:.28,side:THREE.DoubleSide,emissive:0x1c6472,emissiveIntensity:.18});
-const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(3.8,16),fallMat);waterfall.position.set(-7.82,7.6,-55);scene.add(waterfall);
-const pool=new Reflector(new THREE.CircleGeometry(4.2,48),{clipBias:.003,textureWidth:512,textureHeight:512,color:0x8cbac0});pool.rotation.x=-Math.PI/2;pool.position.set(-8.8,-.12,-54);scene.add(pool);
-const sprayCount=360,sprayPos=new Float32Array(sprayCount*3);for(let i=0;i<sprayCount;i++){sprayPos[i*3]=-9+(Math.random()-.5)*4;sprayPos[i*3+1]=Math.random()*5;sprayPos[i*3+2]=-55+(Math.random()-.5)*3}
+const cliff=new THREE.Mesh(new THREE.BoxGeometry(10,19,3),cliffMat);cliff.position.set(-12,8.2,-34);cliff.castShadow=true;cliff.receiveShadow=true;scene.add(cliff);
+const fallMat=new THREE.MeshBasicMaterial({color:0x9bdce8,transparent:true,opacity:.88,side:THREE.DoubleSide});
+const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(4.2,14),fallMat);waterfall.position.set(-6.9,7.1,-31.9);scene.add(waterfall);
+const pool=new Reflector(new THREE.CircleGeometry(4.2,48),{clipBias:.003,textureWidth:512,textureHeight:512,color:0x8cbac0});pool.rotation.x=-Math.PI/2;pool.position.set(-7.5,-.12,-31);scene.add(pool);
+const sprayCount=420,sprayPos=new Float32Array(sprayCount*3);for(let i=0;i<sprayCount;i++){sprayPos[i*3]=-7.5+(Math.random()-.5)*5;sprayPos[i*3+1]=Math.random()*5;sprayPos[i*3+2]=-31+(Math.random()-.5)*3}
 const sprayGeo=new THREE.BufferGeometry();sprayGeo.setAttribute('position',new THREE.BufferAttribute(sprayPos,3));const spray=new THREE.Points(sprayGeo,new THREE.PointsMaterial({color:0xd5f5f5,size:.16,transparent:true,opacity:.65,depthWrite:false}));scene.add(spray);
 // 10 volumetric light shaft approximations
 const beams=[];const beamMat=new THREE.MeshBasicMaterial({color:0xffedc7,transparent:true,opacity:.065,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,4,36,18,1,true),beamMat);b.position.set(-18+i*5,19,-85-i*25);b.rotation.z=.32;scene.add(b);beams.push(b)}
