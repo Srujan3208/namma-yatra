@@ -1,0 +1,72 @@
+name: Publish Namma Yatra WebGL to Vercel source
+
+on:
+  push:
+    branches: [unity6/crazygames-complete]
+    paths:
+      - .github/workflows/publish-webgl-to-vercel.yml
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish-static-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Download verified Unity WebGL artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: "52470206356"
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-artifact
+          test -f /tmp/namma-yatra-artifact/NammaYatra/index.html
+
+      - name: Create isolated static deployment branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan webgl-deploy
+          git rm -rf . >/dev/null 2>&1 || true
+          git clean -fdx
+          cp -a /tmp/namma-yatra-artifact/NammaYatra/. .
+          cat > vercel.json <<'JSON'
+          {
+            "headers": [
+              {
+                "source": "/Build/(.*)\\.wasm\\.unityweb",
+                "headers": [
+                  { "key": "Content-Type", "value": "application/wasm" },
+                  { "key": "Content-Encoding", "value": "br" },
+                  { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+                ]
+              },
+              {
+                "source": "/Build/(.*)\\.framework\\.js\\.unityweb",
+                "headers": [
+                  { "key": "Content-Type", "value": "application/javascript" },
+                  { "key": "Content-Encoding", "value": "br" },
+                  { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+                ]
+              },
+              {
+                "source": "/Build/(.*)\\.data\\.unityweb",
+                "headers": [
+                  { "key": "Content-Type", "value": "application/octet-stream" },
+                  { "key": "Content-Encoding", "value": "br" },
+                  { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+                ]
+              }
+            ]
+          }
+          JSON
+          git add -A
+          git commit -m "Publish Namma Yatra WebGL build"
+          git push origin HEAD:webgl-deploy --force
