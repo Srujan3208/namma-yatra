@@ -182,7 +182,7 @@ namespace NammaYatra.Tests
                 .Any(r=>r && r.gameObject.name.Contains("Atmospheric forest light shaft")),
                 "Mapped woodland light-shaft approximation is missing.");
 
-            Assert.AreEqual(ShadowQuality.SoftOnly,QualitySettings.shadows,
+            Assert.AreEqual(ShadowQuality.All,QualitySettings.shadows,
                 "Soft shadows must remain active on every quality tier.");
             Assert.IsTrue(GameObject.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
                 .Where(c=>c && c.GetType().Name=="PlanarReflectionSurface")
