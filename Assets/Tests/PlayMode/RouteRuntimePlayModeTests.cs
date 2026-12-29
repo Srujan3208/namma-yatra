@@ -231,12 +231,12 @@ namespace NammaYatra.Tests
             Assert.IsTrue(RenderSettings.fog,"Western Ghats atmospheric fog is disabled.");
 
             // Regression guard for the user-reported near-black mobile/WebGL scene.
-            Assert.GreaterOrEqual(RenderSettings.ambientIntensity,1.4f,
+            Assert.GreaterOrEqual(RenderSettings.ambientIntensity,1.5f,
                 "Natural daylight ambient fill must remain bright enough for readable terrain and vehicle materials.");
             Light daylight=GameObject.Find("Prototype daylight")?.GetComponent<Light>();
             Assert.IsNotNull(daylight,"The primary outdoor daylight sun is missing.");
             Assert.IsTrue(daylight.enabled,"The outdoor daylight sun must remain enabled.");
-            Assert.GreaterOrEqual(daylight.intensity,1.6f,
+            Assert.GreaterOrEqual(daylight.intensity,1.75f,
                 "Weather transitions must not dim the outdoor scene into near-black exposure.");
             Assert.IsTrue(GameObject.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
                 .Any(c=>c && c.GetType().Name=="NaturalDaylightEnforcer"),
