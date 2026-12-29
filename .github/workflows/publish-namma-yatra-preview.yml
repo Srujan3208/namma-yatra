@@ -4,11 +4,16 @@ on:
     branches: [main]
     paths:
       - .github/workflows/publish-namma-yatra-preview.yml
+  workflow_run:
+    workflows: ["Namma Yatra WebGL build validation"]
+    types: [completed]
+    branches: [unity6/crazygames-complete]
 permissions:
   contents: write
   actions: read
 jobs:
   publish-static-build:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
