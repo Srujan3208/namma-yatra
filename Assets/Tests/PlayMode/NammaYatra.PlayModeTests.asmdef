@@ -1,7 +1,7 @@
 {
   "name": "NammaYatra.PlayModeTests",
   "rootNamespace": "NammaYatra.Tests",
-  "references": [],
+  "references": ["NammaYatra.Runtime"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
