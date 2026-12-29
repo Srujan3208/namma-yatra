@@ -149,6 +149,8 @@ namespace NammaYatra.Traffic
         private bool crossing;
         private Vector3 crossingStart;
         private Vector3 crossingEnd;
+        private RoutePedestrianAnimator animator;
+        private float crossingAnticipation;
 
         public void Configure(List<Vector3> points, int start, float initialSide,
             float shoulderOffset, Transform target, int seed)
@@ -161,28 +163,42 @@ namespace NammaYatra.Traffic
             speed = Random.Range(.75f, 1.35f);
             pauseTimer = Random.Range(0f, 8f);
             transform.rotation = Quaternion.LookRotation(Tangent(index), Vector3.up);
+            animator = GetComponent<RoutePedestrianAnimator>();
         }
 
         private void Update()
         {
             if (path == null || path.Count < 2) return;
             if (player && (player.position - transform.position).sqrMagnitude > 180f * 180f)
+            {
+                if (animator) animator.SetMotion(0f);
                 return;
+            }
 
             if (pauseTimer > 0f)
             {
                 pauseTimer -= Time.deltaTime;
+                if (animator) animator.SetMotion(0f);
                 return;
             }
 
+            // Anticipation: briefly settle before stepping into the carriageway.
+            if (!crossing && crossingAnticipation > 0f)
+            {
+                crossingAnticipation -= Time.deltaTime;
+                if (animator) animator.SetMotion(0f);
+                if (crossingAnticipation <= 0f) BeginCrossing();
+                return;
+            }
             if (!crossing && index > 0 && index % 95 == 0 && Random.value < .25f)
-                BeginCrossing();
+                crossingAnticipation = .45f;
 
             Vector3 target;
             if (crossing)
             {
                 crossingProgress = Mathf.MoveTowards(crossingProgress, 1f,
                     Time.deltaTime * speed / (shoulder * 2f + 4.2f));
+                // Smooth-step acceleration/deceleration avoids robotic constant-speed starts/stops.
                 target = Vector3.Lerp(crossingStart, crossingEnd,
                     Mathf.SmoothStep(0f, 1f, crossingProgress));
                 if (crossingProgress >= 1f)
@@ -195,12 +211,10 @@ namespace NammaYatra.Traffic
             }
             else
             {
-                int next = Mathf.Clamp(index + (Random.value < .5f ? 1 : 1), 0, path.Count - 1);
-                if (next == index)
-                {
-                    index = Mathf.Clamp(index - 1, 0, path.Count - 1);
-                    next = Mathf.Min(index + 1, path.Count - 1);
-                }
+                // Advance deterministically along the route; the old random expression
+                // selected +1 on both branches and could never produce varied behaviour.
+                int stride = Random.value < .88f ? 1 : 2;
+                int next = Mathf.Clamp(index + stride, 0, path.Count - 1);
                 Vector3 tangent = (path[next] - path[index]).normalized;
                 Vector3 roadside = path[index] + Side(tangent) * side * shoulder;
                 target = roadside;
@@ -215,12 +229,21 @@ namespace NammaYatra.Traffic
 
             Vector3 movement = target - transform.position;
             movement.y = 0f;
+            float travelled = 0f;
             if (movement.sqrMagnitude > .01f)
             {
-                transform.position += movement.normalized * speed * Time.deltaTime;
-                Quaternion look = Quaternion.LookRotation(movement.normalized, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, look, Time.deltaTime * 4f);
+                float distance = movement.magnitude;
+                // Ease in/out over the final metre rather than snapping at each route sample.
+                float approach = Mathf.Clamp01(distance / 1.2f);
+                float moveSpeed = speed * Mathf.SmoothStep(.35f, 1f, approach);
+                travelled = Mathf.Min(distance, moveSpeed * Time.deltaTime);
+                Vector3 direction = movement / distance;
+                transform.position += direction * travelled;
+                Quaternion look = Quaternion.LookRotation(direction, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, look,
+                    1f - Mathf.Exp(-5f * Time.deltaTime));
             }
+            if (animator) animator.SetMotion(Mathf.Clamp01(travelled / Mathf.Max(.001f, speed * Time.deltaTime)));
         }
 
         private void BeginCrossing()
@@ -244,16 +267,23 @@ namespace NammaYatra.Traffic
     {
         private Transform leftLeg, rightLeg, leftArm, rightArm;
         private float phase;
+        private float motion;
+        private float gaitBlend;
         public void Configure(Transform ll, Transform rl, Transform la, Transform ra, float offset)
         { leftLeg = ll; rightLeg = rl; leftArm = la; rightArm = ra; phase = offset; }
 
+        public void SetMotion(float value) => motion = Mathf.Clamp01(value);
+
         private void Update()
         {
-            phase += Time.deltaTime * 5f;
-            float swing = Mathf.Sin(phase) * .28f;
+            gaitBlend = Mathf.MoveTowards(gaitBlend, motion, Time.deltaTime * 5f);
+            phase += Time.deltaTime * Mathf.Lerp(1.2f, 5.2f, gaitBlend);
+            // Small opposing arm/leg arcs with a grounded idle pose; no perpetual foot cycling while stopped.
+            float swing = Mathf.Sin(phase) * .28f * gaitBlend;
+            float counterSwing = Mathf.Sin(phase + Mathf.PI) * .28f * gaitBlend;
             if (leftLeg) leftLeg.localRotation = Quaternion.Euler(swing * Mathf.Rad2Deg, 0f, 0f);
-            if (rightLeg) rightLeg.localRotation = Quaternion.Euler(-swing * Mathf.Rad2Deg, 0f, 0f);
-            if (leftArm) leftArm.localRotation = Quaternion.Euler(-swing * Mathf.Rad2Deg, 0f, 0f);
+            if (rightLeg) rightLeg.localRotation = Quaternion.Euler(counterSwing * Mathf.Rad2Deg, 0f, 0f);
+            if (leftArm) leftArm.localRotation = Quaternion.Euler(counterSwing * Mathf.Rad2Deg, 0f, 0f);
             if (rightArm) rightArm.localRotation = Quaternion.Euler(swing * Mathf.Rad2Deg, 0f, 0f);
         }
     }
