@@ -89,7 +89,7 @@ jobs:
           import re
           html = Path("index.html").read_text(encoding="utf-8")
           refs = re.findall(r'(?:loaderUrl|dataUrl|frameworkUrl|codeUrl)=?[^"]*"([^"]+)"', html)
-          required = re.findall(r'(?:loaderUrl=buildUrl\\+|dataUrl:buildUrl\\+|frameworkUrl:buildUrl\\+|codeUrl:buildUrl\\+)"([^"]+)"', html)
+          required = re.findall(r'(?:loaderUrl=buildUrl\+|dataUrl:buildUrl\+|frameworkUrl:buildUrl\+|codeUrl:buildUrl\+)"([^"]+)"', html)
           if len(required) != 4:
               raise SystemExit(f"Expected four Unity build asset references, found {len(required)}")
           for filename in required:
