@@ -14,6 +14,8 @@ namespace NammaYatra.UI
     /// </summary>
     public sealed class OpeningExperienceRuntime : MonoBehaviour
     {
+        public static OpeningExperienceRuntime Instance { get; private set; }
+        private bool returnToPause;
         private RickshawInput input;
         private RickshawVehicleController vehicle;
         private VehicleCameraRig cameraRig;
@@ -33,6 +35,7 @@ namespace NammaYatra.UI
 
         private IEnumerator Start()
         {
+            Instance = this;
             float timeout = 20f;
             while (timeout > 0f)
             {
@@ -140,7 +143,7 @@ namespace NammaYatra.UI
             Label(settingsPanel.transform, "Camera label", "CAMERA VIEW", 16, new Vector2(.07f, .27f), new Vector2(.40f, .08f), TextAnchor.MiddleLeft);
             ButtonAt(settingsPanel.transform, "CHASE / COCKPIT TOGGLE", new Vector2(.48f, .25f), new Vector2(.43f, .09f), () => cameraRig.ToggleMode());
             ButtonAt(settingsPanel.transform, "RESTORE DEFAULTS", new Vector2(.07f, .10f), new Vector2(.40f, .10f), RestoreSettings);
-            ButtonAt(settingsPanel.transform, "BACK", new Vector2(.58f, .10f), new Vector2(.34f, .10f), () => ShowPanel(mainPanel));
+            ButtonAt(settingsPanel.transform, "BACK", new Vector2(.58f, .10f), new Vector2(.34f, .10f), BackFromSettings);
 
             portraitPanel = Panel(root.transform, "Rotate device overlay", new Color(.01f, .025f, .035f, .96f),
                 Vector2.zero, Vector2.one);
@@ -196,6 +199,39 @@ namespace NammaYatra.UI
 
         private void ContinueDriving() => StartDriving();
 
+        public void ShowSettingsFromPause()
+        {
+            returnToPause = true;
+            driving = false;
+            if (input) input.SetPaused(true);
+            if (drivingCanvas) drivingCanvas.enabled = false;
+            if (menuCanvas) menuCanvas.enabled = true;
+            if (cameraRig) cameraRig.SetMenuPresentation(true);
+            ShowPanel(settingsPanel);
+        }
+
+        public void ReturnToMainMenu()
+        {
+            driving = false;
+            returnToPause = false;
+            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.GameplayStop();
+            if (input) input.SetPaused(true);
+            if (drivingCanvas) drivingCanvas.enabled = false;
+            if (menuCanvas) menuCanvas.enabled = true;
+            if (cameraRig) cameraRig.SetMenuPresentation(true);
+            ShowPanel(mainPanel);
+        }
+
+        private void BackFromSettings()
+        {
+            if (!returnToPause) { ShowPanel(mainPanel); return; }
+            returnToPause = false;
+            if (menuCanvas) menuCanvas.enabled = false;
+            if (drivingCanvas) drivingCanvas.enabled = true;
+            if (cameraRig) cameraRig.SetMenuPresentation(false);
+            if (input) input.SetPaused(true);
+        }
+
         private void RestoreSettings()
         {
             QualitySettings.SetQualityLevel(Mathf.Min(1, QualitySettings.names.Length - 1), true);
@@ -212,6 +248,8 @@ namespace NammaYatra.UI
             PlayerPrefs.SetInt("NY_Quality", QualitySettings.GetQualityLevel());
             if (statusText) statusText.text = "GRAPHICS: " + QualitySettings.names[QualitySettings.GetQualityLevel()].ToUpperInvariant();
         }
+
+        private void OnDestroy() { if (Instance == this) Instance = null; }
 
         private static GameObject Panel(Transform parent, string name, Color color, Vector2 min, Vector2 max)
         {
