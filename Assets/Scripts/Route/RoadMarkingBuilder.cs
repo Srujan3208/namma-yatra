@@ -21,6 +21,7 @@ namespace NammaYatra.Route
         public void Build(IReadOnlyList<Vector3> points, IReadOnlyList<float> widths)
         {
             if (points == null || widths == null || points.Count < 2 || points.Count != widths.Count) return;
+            for (int i = transform.childCount - 1; i >= 0; i--) { var child = transform.GetChild(i); if (child.name.StartsWith("Road edge lines") || child.name.StartsWith("Broken centre line") || child.name.StartsWith("Reflective roadside")) Destroy(child.gameObject); }
             BuildEdges(points, widths);
             BuildCentre(points, widths);
             CreateSurface("Road edge lines - warm white", edgeVertices, edgeTriangles,
@@ -48,7 +49,7 @@ namespace NammaYatra.Route
 
         private void BuildCentre(IReadOnlyList<Vector3> p, IReadOnlyList<float> w)
         {
-            float distance = 0f, nextDash = 0f;
+            float nextDash = 0f;
             bool draw = true;
             for (int i = 0; i < p.Count - 1; i++)
             {
@@ -69,7 +70,7 @@ namespace NammaYatra.Route
                     float limit = draw ? dashLength : dashGap;
                     if (nextDash >= limit - .0001f) { draw = !draw; nextDash = 0f; }
                 }
-                distance += length;
+
             }
         }
 
@@ -89,7 +90,7 @@ namespace NammaYatra.Route
                     GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     post.name = "Reflective roadside delineator";
                     post.transform.SetParent(transform,false);
-                    post.transform.position = transform.TransformPoint(pos);
+                    post.transform.localPosition = pos;
                     post.transform.rotation = Quaternion.LookRotation(tangent,Vector3.up);
                     post.transform.localScale = new Vector3(.10f,.78f,.10f);
                     Collider c = post.GetComponent<Collider>();
