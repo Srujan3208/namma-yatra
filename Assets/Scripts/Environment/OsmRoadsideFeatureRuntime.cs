@@ -297,13 +297,13 @@ namespace NammaYatra.Environment
             var go=new GameObject("OSM mapped forest canopy "+f.osmId);
             go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
-            Material barkMat=MakeMaterial(new Color(.20f,.12f,.07f),.12f);
+            Material barkMat=MakeMaterial(new Color(.27f,.17f,.10f),.12f);
             Shader foliage=Resources.Load<Shader>("Shaders/FoliageTransmission");
             if(!foliage)foliage=Shader.Find("NammaYatra/FoliageTransmission");
             bool hasTransmission=foliage && foliage.isSupported;
-            Material leafMat=hasTransmission?new Material(foliage):MakeMaterial(new Color(.12f,.27f,.10f),.18f);
-            leafMat.SetColor("_Color",new Color(.22f,.42f,.14f,1));
-            if(hasTransmission && leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.45f,.62f,.26f,1));
+            Material leafMat=hasTransmission?new Material(foliage):MakeMaterial(new Color(.19f,.36f,.12f),.18f);
+            leafMat.SetColor("_Color",new Color(.30f,.52f,.20f,1));
+            if(hasTransmission && leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.60f,.72f,.35f,1));
             if(hasTransmission && leafMat.HasProperty("_TransmissionStrength"))leafMat.SetFloat("_TransmissionStrength",.72f);
             renderer.sharedMaterials=new[]{barkMat,leafMat};
             if(trees.Length>12)BuildLightShaft(trees[trees.Length/2]);
@@ -376,15 +376,15 @@ namespace NammaYatra.Environment
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            Material barkMat = MakeMaterial(new Color(.19f, .115f, .065f), .12f);
+            Material barkMat = MakeMaterial(new Color(.27f, .17f, .10f), .12f);
             Shader foliage = Resources.Load<Shader>("Shaders/FoliageTransmission");
             if (!foliage) foliage = Shader.Find("NammaYatra/FoliageTransmission");
             Material leafMat = foliage && foliage.isSupported
                 ? new Material(foliage)
-                : MakeMaterial(new Color(.105f, .245f, .085f), .18f);
-            if (leafMat.HasProperty("_Color")) leafMat.SetColor("_Color", new Color(.20f, .39f, .12f, 1f));
-            if (leafMat.HasProperty("_TransmissionColor")) leafMat.SetColor("_TransmissionColor", new Color(.42f, .58f, .24f, 1f));
-            if (leafMat.HasProperty("_TransmissionStrength")) leafMat.SetFloat("_TransmissionStrength", .58f);
+                : MakeMaterial(new Color(.19f, .36f, .12f), .18f);
+            if (leafMat.HasProperty("_Color")) leafMat.SetColor("_Color", new Color(.30f, .52f, .20f, 1f));
+            if (leafMat.HasProperty("_TransmissionColor")) leafMat.SetColor("_TransmissionColor", new Color(.60f, .72f, .35f, 1f));
+            if (leafMat.HasProperty("_TransmissionStrength")) leafMat.SetFloat("_TransmissionStrength", .78f);
             renderer.sharedMaterials = new[] { barkMat, leafMat };
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.receiveShadows = true;
