@@ -54,17 +54,18 @@ jobs:
           buildName: NammaYatra
           buildsPath: builds
           allowDirtyBuild: true
-      - name: Explain skipped WebGL build
+      - name: Fail when Unity license is unavailable
         if: steps.license.outputs.configured != 'true'
         shell: bash
         run: |
           {
-            echo "## WebGL build not executed"
+            echo "## WebGL build BLOCKED"
             echo ""
-            echo "The Unity license secrets are not configured. No browser build has been produced."
-            echo "Add UNITY_LICENSE, or UNITY_EMAIL and UNITY_PASSWORD, under Settings → Secrets and variables → Actions."
-            echo "Then rerun this workflow to compile and package the WebGL player."
+            echo "Unity license secrets are missing. The WebGL build did not run and no artifact was produced."
+            echo "Configure UNITY_LICENSE, or UNITY_EMAIL and UNITY_PASSWORD, under Settings → Secrets and variables → Actions."
           } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Unity license missing::Refusing to report a skipped WebGL build as successful."
+          exit 1
       - name: Upload WebGL build
         if: success() && steps.license.outputs.configured == 'true'
         uses: actions/upload-artifact@v6
