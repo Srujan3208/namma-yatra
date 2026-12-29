@@ -68,3 +68,17 @@ To unlock both workflows, follow Docs/UNITY_CI_SETUP.md:
 After adding the secrets, rerun **Namma Yatra Unity Play Mode validation** and **Namma Yatra WebGL build validation** from GitHub Actions. The current environment has no Unity Editor installation, so it cannot substitute for those Unity runs.
 
 The source implementation is complete; do not mark the route or WebGL player runtime-verified until those licensed Editor tests and a browser run pass. The Phase 2/3 branch is separate; main/production was not modified.
+
+
+## CI revalidation update — 2026-12-29
+
+This section supersedes the earlier Unity-activation blocker above for the current `unity6/crazygames-complete` branch at commit `fcaa194731ac54feecee3d5fa06246d5f5b600aa`.
+
+- Unity activation succeeded in GitHub Actions using the repository's configured secrets.
+- Static validation workflow completed successfully.
+- Unity 6000.6.12f1 Play Mode integration test completed successfully: 1 test passed, 0 failed. The test output confirms the startup/menu structural checks and route/terrain/three-wheel vehicle/roadside/rendering smoke checks passed.
+- Unity 6000.6.12f1 WebGL IL2CPP build completed successfully. The log reports `Build Finished, Result: Success` and `Build succeeded!`.
+- WebGL artifact: `NammaYatra-WebGL`, 7,891,904 bytes, artifact ID `18138936000`; available until 2027-03-29.
+- Vercel preview deployment is READY for the same commit at https://namma-yatra-html5-preview-6p97oebi4-projects-6d8c.vercel.app. The stable alias is https://namma-yatra-html5-preview.vercel.app.
+- The preview HTML responds with the Namma Yatra title and Unity loading shell. A live browser confirmation of the fully rendered 3D scene and driving controls remains outstanding; it was not possible to complete browser automation in this session because the browser automation wallet balance was insufficient.
+- Full-route manual driving, browser/device performance profiling and CrazyGames Preview/review remain release gates. Successful CI does not imply CrazyGames approval or publication.
