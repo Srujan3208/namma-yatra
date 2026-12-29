@@ -30,7 +30,7 @@ namespace NammaYatra.Rendering
             Tier tier=ChooseTier();
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=60;
-            QualitySettings.shadows=ShadowQuality.SoftOnly;
+            QualitySettings.shadows=ShadowQuality.All;
             QualitySettings.shadowResolution= tier==Tier.High ? ShadowResolution.VeryHigh :
                 tier==Tier.Medium ? ShadowResolution.Medium : ShadowResolution.Low;
             QualitySettings.shadowDistance= tier==Tier.High ? 90f : tier==Tier.Medium ? 55f : 28f;
