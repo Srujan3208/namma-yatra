@@ -103,9 +103,10 @@ namespace NammaYatra.Traffic
             float length = bus ? 8.4f : truck ? 6.5f : bike ? 2.05f : 4.15f;
             float width = bus ? 2.42f : truck ? 2.18f : bike ? .78f : 1.78f;
             float height = bus ? 3.12f : truck ? 2.72f : bike ? 1.32f : 1.53f;
-            Color paint = bus ? new Color(.70f,.12f,.075f) :
+            Color paintColor = bus ? new Color(.70f,.12f,.075f) :
                 truck ? new Color(.76f,.48f,.13f) :
                 bike ? new Color(.07f,.075f,.08f) : CarPaint[index % CarPaint.Length];
+            Material paint = Make(Shader.Find("Standard") ?? Shader.Find("Diffuse"), paintColor, .48f);
 
             var root = new GameObject("Traffic " + kind + " " + (index + 1));
             root.transform.SetParent(transform, false);
@@ -124,7 +125,7 @@ namespace NammaYatra.Traffic
             return root;
         }
 
-        private static void BuildCar(Transform root, float w, float h, float l, Color paint)
+        private static void BuildCar(Transform root, float w, float h, float l, Material paint)
         {
             Box(root,"Unibody chassis",new Vector3(0,h*.31f,0),new Vector3(w*.94f,h*.30f,l*.94f),dark);
             Box(root,"Painted passenger cabin",new Vector3(0,h*.67f,-l*.035f),new Vector3(w*.88f,h*.48f,l*.53f),paint);
@@ -149,7 +150,7 @@ namespace NammaYatra.Traffic
                 Box(root,"Door handle",new Vector3(side*w*.47f,h*.55f,-l*.02f),new Vector3(.025f,.035f,.13f),chrome);
         }
 
-        private static void BuildBus(Transform root,float w,float h,float l,Color paint)
+        private static void BuildBus(Transform root,float w,float h,float l,Material paint)
         {
             Box(root,"Bus ladder chassis",new Vector3(0,h*.27f,0),new Vector3(w*.94f,h*.25f,l*.94f),dark);
             Box(root,"Coach body shell",new Vector3(0,h*.62f,0),new Vector3(w,h*.68f,l*.90f),paint);
@@ -174,7 +175,7 @@ namespace NammaYatra.Traffic
                 Box(root,"Roof ventilation pod",new Vector3(0,h*.98f,-l*.25f+i*l*.22f),new Vector3(w*.38f,.07f,.34f),dark);
         }
 
-        private static void BuildTruck(Transform root,float w,float h,float l,Color paint)
+        private static void BuildTruck(Transform root,float w,float h,float l,Material paint)
         {
             Box(root,"Lorry ladder chassis",new Vector3(0,h*.27f,0),new Vector3(w*.94f,h*.23f,l*.95f),dark);
             Box(root,"Cab shell",new Vector3(0,h*.64f,l*.29f),new Vector3(w,h*.62f,l*.39f),paint);
@@ -197,7 +198,7 @@ namespace NammaYatra.Traffic
             Box(root,"Cargo load cover",new Vector3(0,h*.88f,-l*.18f),new Vector3(w*.94f,.06f,l*.55f),dark);
         }
 
-        private static void BuildMotorcycle(Transform root,float w,float h,float l,Color paint)
+        private static void BuildMotorcycle(Transform root,float w,float h,float l,Material paint)
         {
             Wheel(root,0,.34f,l*.39f,.34f);
             Wheel(root,0,.34f,-l*.39f,.34f);
