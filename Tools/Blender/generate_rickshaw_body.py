@@ -98,6 +98,7 @@ for x in (-.72,.72):
 bpy.ops.object.select_all(action="SELECT")
 for o in bpy.context.selected_objects: o.select_set(True)
 bpy.context.view_layer.objects.active=bpy.context.selected_objects[0]
-bpy.ops.export_scene.fbx(filepath="NammaYatra_Rickshaw_Body.fbx",apply_unit_scale=True,bake_space_transform=False,axis_forward="-Z",axis_up="Y",
-    object_types={"MESH"},mesh_smooth_type="FACE",add_leaf_bones=False,path_mode="AUTO")
-print("NAMMA_YATRA_RICKSHAW_BODY_EXPORT_OK")
+bpy.ops.wm.obj_export(filepath="NammaYatra_Rickshaw_Body.obj",export_selected_objects=True,
+    export_materials=True,export_uv=True,export_normals=True,
+    forward_axis="NEGATIVE_Z",up_axis="Y")
+print("NAMMA_YATRA_RICKSHAW_BODY_OBJ_EXPORT_OK")
