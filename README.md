@@ -27,7 +27,7 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Somes
 The Copernicus DEM is a DSM, not a bare-earth survey. It cannot establish road-scale crossfall, road-edge widths, drains or retaining-wall heights. See Docs/PHASE_3_TERRAIN_AND_VALIDATION.md for exact source coverage and confidence boundaries.
 
 ## Phase 2 completion
-See Docs/PHASE_2_COMPLETION_REPORT.md for delivered scope, static validation results and remaining external Unity activation requirement.
+See Docs/PHASE_2_COMPLETION_REPORT.md for delivered scope, static validation results and verification boundaries.
 
 ## Validation workflows
 - Tools/validate_phase2_assets.py validates geospatial data, binary heightmap, HDRI/shader assets and C# syntax.
@@ -36,7 +36,8 @@ See Docs/PHASE_2_COMPLETION_REPORT.md for delivered scope, static validation res
 - Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs is the Play Mode runtime smoke test.
 - .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 via GameCI.
 - .github/workflows/webgl-build-validation.yml builds the WebGL player.
-- GameCI requires Unity activation secrets; see Docs/UNITY_CI_SETUP.md. Static validation passed on the current branch. Play Mode and WebGL workflows are configured but are blocked until Unity activation secrets are added.
+- Latest CI run on 2026-12-29: static validation passed; Unity Play Mode integration test passed (1/1); Unity 6000.6.12f1 WebGL IL2CPP build completed successfully and uploaded as the NammaYatra-WebGL workflow artifact.
+- Latest preview deployment is READY at https://namma-yatra-html5-preview-6p97oebi4-projects-6d8c.vercel.app for commit fcaa194731ac54feecee3d5fa06246d5f5b600aa on branch unity6/crazygames-complete. The stable preview alias is https://namma-yatra-html5-preview.vercel.app.
 
 ## Open the prototype
 1. Open in Unity Hub using Unity 6000.6.12f1 with WebGL Build Support installed.
@@ -50,4 +51,4 @@ If Unity reports that UnityEngine.Input is disabled, set Active Input Handling t
 OSM-derived data is © OpenStreetMap contributors and licensed under ODbL 1.0. HDRI is CC0 from Poly Haven. Copernicus DEM and Wikimedia photo-evidence references are documented in Docs/ASSET_ATTRIBUTION.md.
 
 ## Verification boundary
-Geospatial asset generation and the static asset/C# syntax workflow passed. GameCI Play Mode and WebGL build attempts are currently blocked because no Unity activation secret is configured. After activation, rerun both workflows; a successful smoke test still does not replace full-route manual driving, browser profiling or CrazyGames Preview.
+The latest CI confirms static validation, one Play Mode integration smoke test, and a successful WebGL build. The preview page responds and serves the Namma Yatra loader, but a live browser confirmation that the 3D scene fully renders and can be driven has not yet been completed. Full 36.28 km manual route driving, cross-device/browser profiling, performance benchmarking and CrazyGames Preview review remain release QA tasks. Do not describe the game as CrazyGames-approved or published until the platform review is completed.
