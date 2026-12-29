@@ -264,7 +264,7 @@ namespace NammaYatra.Traffic
         private Transform player;
         private float speed;
         private Renderer[] brakeLights;
-        private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        private MaterialPropertyBlock block;
         private float wheelDistance;
 
         public void Configure(List<Vector3> points,int start,float offset,bool reverse,Transform target)
@@ -306,6 +306,9 @@ namespace NammaYatra.Traffic
                 brakeLights=found.ToArray();
             }
             bool braking=desired<speed*.75f;
+            // Unity may recreate native MonoBehaviours without preserving non-serialized
+            // managed field initializers. Lazily create the block before first use.
+            if (block == null) block = new MaterialPropertyBlock();
             foreach(var r in brakeLights)
             {
                 if(!r)continue;
