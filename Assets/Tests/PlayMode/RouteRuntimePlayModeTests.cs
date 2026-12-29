@@ -123,6 +123,18 @@ namespace NammaYatra.Tests
             int trafficCount=trafficRoot.GetComponentsInChildren<MonoBehaviour>(true)
                 .Count(c=>c && c.GetType().Name=="RouteTrafficVehicle");
             Assert.AreEqual(7,trafficCount,"Expected seven route-following traffic actors.");
+            Assert.IsNotNull(trafficRoot.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(t=>t.name=="Coach body shell"),
+                "The route fleet must include a detailed coach body.");
+            Assert.IsNotNull(trafficRoot.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(t=>t.name=="Cargo side panel"),
+                "The route fleet must include a detailed goods lorry.");
+            Assert.IsNotNull(trafficRoot.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(t=>t.name=="Motorcycle engine casing"),
+                "The route fleet must include a detailed motorcycle.");
+            Assert.GreaterOrEqual(trafficRoot.GetComponentsInChildren<Transform>(true)
+                .Count(t=>t.name.StartsWith("Passenger window")),
+                6,"Coach passenger glazing detail is missing.");
 
             GameObject pedestriansRoot=GameObject.Find("Namma Yatra - roadside pedestrian director");
             Assert.IsNotNull(pedestriansRoot,"Roadside pedestrian director did not bootstrap.");
@@ -156,6 +168,10 @@ namespace NammaYatra.Tests
 
             Assert.IsNotNull(GameObject.Find("OSM source-tagged roadside features"),
                 "OSM roadside feature runtime did not start.");
+            GameObject biomeForest=GameObject.Find("Procedural Western Ghats forest corridor dressing (not surveyed tree inventory)");
+            Assert.IsNotNull(biomeForest,"Batched Western Ghats route-corridor forest dressing is missing.");
+            Assert.IsNotNull(biomeForest.GetComponent<MeshFilter>()?.sharedMesh,
+                "Route-corridor forest dressing mesh was not generated.");
             Transform featureRoot=GameObject.Find("OSM source-tagged roadside features").transform;
             Assert.AreEqual(21,featureRoot.GetComponentsInChildren<Transform>(true)
                 .Count(t=>t.name.StartsWith("OSM landmark marker")),
