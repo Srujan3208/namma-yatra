@@ -73,10 +73,10 @@ function ribbon(offsetA,offsetB,y,material,repeat=1){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;roadGroup.add(mesh);return mesh;
 }
-const shoulderMat=new THREE.MeshStandardMaterial({color:0x777668,roughness:.98}),roadMat= new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
-roadMat.map=texture(256,'color',3,35);roadMat.normalMap=texture(256,'normal',3,35);roadMat.normalScale.set(.22,.22);roadMat.roughnessMap=texture(256,'rough',3,35);roadMat.aoMap=texture(256,'ao',3,35);roadMat.aoMapIntensity=.75;
+const shoulderMat=new THREE.MeshStandardMaterial({color:0x777668,roughness:.98}),wetRoadMat=new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
+wetRoadMat.map=texture(256,'color',3,35);wetRoadMat.normalMap=texture(256,'normal',3,35);wetRoadMat.normalScale.set(.22,.22);wetRoadMat.roughnessMap=texture(256,'rough',3,35);wetRoadMat.aoMap=texture(256,'ao',3,35);wetRoadMat.aoMapIntensity=.75;
 ribbon(-roadWidth/2-.95,-roadWidth/2,.012,shoulderMat,35);ribbon(roadWidth/2,roadWidth/2+.95,.012,shoulderMat,35);
-ribbon(-roadWidth/2,roadWidth/2,.035,roadMat,35);
+ribbon(-roadWidth/2,roadWidth/2,.035,wetRoadMat,35);
 const whitePaint=new THREE.MeshStandardMaterial({color:0xf2f0df,roughness:.55,metalness:.02,emissive:0x171713,emissiveIntensity:.08});
 const yellowPaint=new THREE.MeshStandardMaterial({color:0xf4c52d,roughness:.52,emissive:0x382508,emissiveIntensity:.08});
 const edgeWidth=.13;
