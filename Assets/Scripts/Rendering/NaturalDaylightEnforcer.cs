@@ -22,10 +22,10 @@ namespace NammaYatra.Rendering
         private void OnEnable()
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.69f, .78f, .88f);
-            RenderSettings.ambientEquatorColor = new Color(.58f, .66f, .59f);
-            RenderSettings.ambientGroundColor = new Color(.40f, .43f, .34f);
-            RenderSettings.ambientIntensity = 1.35f;
+            RenderSettings.ambientSkyColor = new Color(.73f, .82f, .92f);
+            RenderSettings.ambientEquatorColor = new Color(.62f, .70f, .62f);
+            RenderSettings.ambientGroundColor = new Color(.44f, .47f, .37f);
+            RenderSettings.ambientIntensity = 1.45f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(.72f, .79f, .75f);
@@ -55,7 +55,7 @@ namespace NammaYatra.Rendering
                 sun.type = LightType.Directional;
                 sun.color = new Color(1f, .965f, .89f);
                 // Keep rain/cloud ambience, but never allow the world to become night-dark.
-                sun.intensity = Mathf.Max(sun.intensity, 1.55f);
+                sun.intensity = Mathf.Max(sun.intensity, 1.65f);
                 sun.shadows = LightShadows.Soft;
                 sun.shadowStrength = .48f;
                 sun.shadowBias = .045f;
