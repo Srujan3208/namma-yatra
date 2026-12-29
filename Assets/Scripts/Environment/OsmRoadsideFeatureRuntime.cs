@@ -72,8 +72,32 @@ namespace NammaYatra.Environment
                     case "water": BuildWater(feature); built++; break;
                 }
             }
-            BuildRouteForestDressing();
-            BuildRouteRockOutcrops();
+            // The terrain and OSM extract can become ready before the route mesh is built.
+            // Defer biome dressing until the actual georeferenced route mesh exists; otherwise
+            // the first scene-start ordering race silently skips the entire forest corridor.
+            float routeWait = 45f;
+            GameObject routeObject = null;
+            MeshFilter routeMesh = null;
+            while (routeWait > 0f)
+            {
+                routeObject = GameObject.Find("REAL ROUTE - OSM Someshwara to Agumbe to Sringeri");
+                routeMesh = routeObject ? routeObject.GetComponent<MeshFilter>() : null;
+                if (routeMesh && routeMesh.sharedMesh && routeMesh.sharedMesh.vertexCount >= 9000)
+                    break;
+                routeWait -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            if (routeMesh && routeMesh.sharedMesh && routeMesh.sharedMesh.vertexCount >= 9000)
+            {
+                BuildRouteForestDressing();
+                BuildRouteRockOutcrops();
+            }
+            else
+            {
+                Debug.LogError("[Namma Yatra Biome] Route mesh was not ready within 45 seconds; forest and rock dressing were not generated.");
+            }
+
             Debug.Log($"[Namma Yatra OSM] Built {built} source-tagged roadside features plus deterministic route-corridor forest dressing. Untagged dimensions use visual placeholders.");
         }
 
