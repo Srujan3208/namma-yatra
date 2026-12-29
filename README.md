@@ -20,16 +20,23 @@ A 3D Indian auto-rickshaw driving simulator inspired by the real journey **Somes
 - Drainage geometry supports mapped OSM ditch/drain tags; none were found in this corridor, so one short DEM-inferred uphill U-channel is used as a clearly labelled visual approximation rather than claiming a surveyed drain.
 - Procedural asphalt noise, normal, roughness-derived smoothness and material AO, plus screen-space AO.
 - All twelve requested visual effects have runtime implementations: HDRI sky, soft shadows, planar water reflections, foliage transmission/SSS approximation, mist particles, light-shaft approximation, directional camera-motion blur and color grading.
-- Hardware-aware Low/Medium/High settings adjust shadows, AO, reflections, blur and frame-rate target.\n- Editor build processor automatically configures WebGL IL2CPP, .NET Standard, Linear color, Brotli + decompression fallback, data caching, hashed files, threads-off and a 1 GB maximum memory ceiling.
+- Hardware-aware Low/Medium/High settings adjust shadows, AO, reflections, blur and frame-rate target.
+- Editor build processor automatically configures WebGL IL2CPP, .NET Standard, Linear color, Brotli + decompression fallback, data caching, hashed files, threads-off and a 1 GB maximum memory ceiling.
 - CrazyGames SDK v3 bridge and platform lifecycle integration.
 
 The Copernicus DEM is a DSM, not a bare-earth survey. It cannot establish road-scale crossfall, road-edge widths, drains or retaining-wall heights. See Docs/PHASE_3_TERRAIN_AND_VALIDATION.md for exact source coverage and confidence boundaries.
 
-## Phase 2 completion\nSee Docs/PHASE_2_COMPLETION_REPORT.md for delivered scope, static validation results and remaining external Unity activation requirement.\n\n## Validation workflows
-- Tools/validate_phase2_assets.py validates geospatial data, binary heightmap, HDRI/shader assets and C# syntax.\n- Assets/Editor/NammaYatraWebGLBuildProcessor.cs applies and verifies the WebGL player configuration before every WebGL build.
+## Phase 2 completion
+See Docs/PHASE_2_COMPLETION_REPORT.md for delivered scope, static validation results and remaining external Unity activation requirement.
+
+## Validation workflows
+- Tools/validate_phase2_assets.py validates geospatial data, binary heightmap, HDRI/shader assets and C# syntax.
+- Assets/Editor/NammaYatraWebGLBuildProcessor.cs applies and verifies the WebGL player configuration before every WebGL build.
 - .github/workflows/phase2-static-validation.yml runs on pushes and pull requests.
 - Assets/Tests/PlayMode/RouteRuntimePlayModeTests.cs is the Play Mode runtime smoke test.
-- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 via GameCI.\n- .github/workflows/webgl-build-validation.yml builds the WebGL player.\n- GameCI requires Unity activation secrets; see Docs/UNITY_CI_SETUP.md. Static validation passed on the current branch. Play Mode and WebGL workflows are configured but are blocked until Unity activation secrets are added.
+- .github/workflows/unity-playmode-validation.yml runs Unity 6000.6.12f1 via GameCI.
+- .github/workflows/webgl-build-validation.yml builds the WebGL player.
+- GameCI requires Unity activation secrets; see Docs/UNITY_CI_SETUP.md. Static validation passed on the current branch. Play Mode and WebGL workflows are configured but are blocked until Unity activation secrets are added.
 
 ## Open the prototype
 1. Open in Unity Hub using Unity 6000.6.12f1 with WebGL Build Support installed.
