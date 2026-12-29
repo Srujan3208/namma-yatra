@@ -277,8 +277,7 @@ namespace NammaYatra.UI
             var rect = (RectTransform)go.transform;
             rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var text = go.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if (!text.font) text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.text = value; text.fontSize = size; text.alignment = alignment;
             text.color = Color.white; text.raycastTarget = false; text.resizeTextForBestFit = true;
             text.resizeTextMinSize = 10; text.resizeTextMaxSize = size;
