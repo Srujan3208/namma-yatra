@@ -95,7 +95,7 @@ namespace NammaYatra.UI
                 new Color(0f, 0f, 0f, 0f), Vector2.zero, Vector2.one);
             shade.transform.SetAsFirstSibling();
 
-            mainPanel = Panel(root.transform, "Main menu panel", new Color(.025f, .055f, .065f, .78f),
+            mainPanel = Panel(root.transform, "Main menu panel", new Color(.12f, .18f, .18f, .30f),
                 new Vector2(.04f, .10f), new Vector2(.48f, .90f));
             Label(mainPanel.transform, "Brand", "NAMMA YATRA", 42, new Vector2(.06f, .76f), new Vector2(.88f, .13f), TextAnchor.MiddleLeft);
             Label(mainPanel.transform, "Tagline", "THE WESTERN GHATS ROAD JOURNEY", 15,
@@ -111,7 +111,7 @@ namespace NammaYatra.UI
             Label(mainPanel.transform, "Build status", "SOMESHWARA  •  AGUMBE  •  SRINGERI",
                 11, new Vector2(.07f, .04f), new Vector2(.86f, .07f), TextAnchor.MiddleLeft);
 
-            routePanel = Panel(root.transform, "Route selection panel", new Color(.025f, .055f, .065f, .92f),
+            routePanel = Panel(root.transform, "Route selection panel", new Color(.12f, .18f, .18f, .34f),
                 new Vector2(.08f, .08f), new Vector2(.62f, .92f));
             Label(routePanel.transform, "Route title", "ROUTE OVERVIEW", 34, new Vector2(.06f, .78f), new Vector2(.88f, .12f), TextAnchor.MiddleLeft);
             Label(routePanel.transform, "Route map description",
@@ -137,7 +137,7 @@ namespace NammaYatra.UI
             ButtonAt(garagePanel.transform, "SELECT THIS VEHICLE", new Vector2(.07f, .10f), new Vector2(.48f, .11f), () => ShowPanel(mainPanel));
             ButtonAt(garagePanel.transform, "BACK", new Vector2(.58f, .10f), new Vector2(.34f, .11f), () => ShowPanel(mainPanel));
 
-            settingsPanel = Panel(root.transform, "Settings panel", new Color(.025f, .055f, .065f, .94f),
+            settingsPanel = Panel(root.transform, "Settings panel", new Color(.12f, .18f, .18f, .36f),
                 new Vector2(.08f, .08f), new Vector2(.62f, .92f));
             Label(settingsPanel.transform, "Settings title", "SETTINGS", 34, new Vector2(.06f, .80f), new Vector2(.88f, .11f), TextAnchor.MiddleLeft);
             Label(settingsPanel.transform, "Graphics label", "GRAPHICS QUALITY", 16, new Vector2(.07f, .65f), new Vector2(.40f, .08f), TextAnchor.MiddleLeft);
@@ -313,7 +313,7 @@ namespace NammaYatra.UI
             var rect = (RectTransform)go.transform;
             rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var image = go.GetComponent<Image>();
-            image.color = new Color(.72f, .42f, .12f, .96f);
+            image.color = new Color(.90f, .58f, .16f, .92f);
             var button = go.GetComponent<Button>(); button.targetGraphic = image; button.onClick.AddListener(action);
             Label(go.transform, "Button label", label, 17, Vector2.zero, Vector2.one, TextAnchor.MiddleCenter);
             return button;
