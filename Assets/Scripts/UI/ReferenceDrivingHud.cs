@@ -137,7 +137,7 @@ namespace NammaYatra.UI
         {
             var go=CreateSurface(parent,title,min,max,new Color(.025f,.04f,.045f,.72f),48);
             go.AddComponent<DriveTouchButton>().Configure(input,control);
-            Label(go.transform,title,font==0?15:font,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter);
+            Label(go.transform,"Control label",title,font==0?15:font,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter);
         }
 
         private void ActionButton(Transform parent,string title,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action,int font,
@@ -150,7 +150,7 @@ namespace NammaYatra.UI
                 var button=go.AddComponent<Button>();button.targetGraphic=go.GetComponent<Image>();
                 if(action!=null)button.onClick.AddListener(action);
             }
-            Label(go.transform,title,font,new Vector2(.04f,.04f),new Vector2(.96f,.96f),TextAnchor.MiddleCenter);
+            Label(go.transform,"Control label",title,font,new Vector2(.04f,.04f),new Vector2(.96f,.96f),TextAnchor.MiddleCenter);
         }
 
         private static GameObject CreateSurface(Transform parent,string name,Vector2 min,Vector2 max,Color color,float radius)
