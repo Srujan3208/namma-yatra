@@ -127,7 +127,7 @@ namespace NammaYatra.UI
         private void SetVisible(bool visible)
         {
             if (canvas) canvas.enabled=visible;
-            if (prototypeCanvas) prototypeCanvas.enabled=!visible;
+            if (prototypeCanvas) prototypeCanvas.enabled=false;
             if (!visible && paused) TogglePause();
         }
 
