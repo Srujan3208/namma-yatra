@@ -12,6 +12,7 @@ namespace NammaYatra.Vehicle
         [SerializeField] private bool enableKeyboard = true;
         private bool accelerate, reverse, left, right, brake, handbrake, horn;
         private bool paused;
+        private bool inputLocked;
         public bool IsConfigured => vehicle != null;
 
         private void Awake()
@@ -21,7 +22,7 @@ namespace NammaYatra.Vehicle
 
         private void Update()
         {
-            if (paused)
+            if (paused || inputLocked)
             {
                 vehicle.SetDriveInput(0f, 0f, false, false);
                 vehicle.SetHorn(false);
@@ -83,6 +84,12 @@ namespace NammaYatra.Vehicle
 
         public void ToggleHeadlights() { if (vehicle) vehicle.ToggleHeadlights(); }
         public void ResetVehicle(Transform resetPoint) { if (vehicle) vehicle.ResetVehicle(resetPoint); }
+        public void SetInputLocked(bool value)
+        {
+            inputLocked = value;
+            if (inputLocked) ClearTouch();
+        }
+
         public void SetPaused(bool value)
         {
             paused = value;
