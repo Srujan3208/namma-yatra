@@ -11,7 +11,7 @@ namespace NammaYatra.Traffic
     /// </summary>
     public sealed class RouteTrafficDirector : MonoBehaviour
     {
-        [SerializeField, Range(5, 18)] private int vehicleCount = 9;
+        [SerializeField, Range(5, 18)] private int vehicleCount = 7;
         private readonly List<Vector3> centreline = new List<Vector3>();
         private Transform player;
         private const string RoadName = "REAL ROUTE - OSM Someshwara to Agumbe to Sringeri";
