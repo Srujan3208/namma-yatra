@@ -78,7 +78,7 @@ mergeInto(LibraryManager.library, {
       console.warn("[Namma Yatra] CrazyGames ad request failed:", error);
       window.__nammaCrazyAdState = 3;
     });
-  }
+  },
   CG_RequestLandscape: function () {
     if (typeof window === "undefined" || typeof document === "undefined") return;
     var canvas = document.querySelector("#unity-canvas") || document.querySelector("canvas");
