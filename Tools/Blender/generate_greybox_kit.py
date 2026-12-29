@@ -162,8 +162,9 @@ for obj in bpy.context.selected_objects:
     obj.select_set(False)
 # Save editable source and export FBX for Unity.
 out_blend=os.path.join(os.getcwd(),"NammaYatra_Greybox_Kit.blend")
-out_fbx=os.path.join(os.getcwd(),"NammaYatra_Greybox_Kit.fbx")
+out_obj=os.path.join(os.getcwd(),"NammaYatra_Greybox_Kit.obj")
 bpy.ops.wm.save_as_mainfile(filepath=out_blend)
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.fbx(filepath=out_fbx, apply_unit_scale=True, bake_space_transform=False, object_types={'MESH','EMPTY','CAMERA','LIGHT'}, mesh_smooth_type='FACE', add_leaf_bones=False, path_mode='AUTO')
-print("NAMMA_YATRA_BLENDER_EXPORT_OK", out_blend, out_fbx)
+bpy.ops.wm.obj_export(filepath=out_obj, export_selected_objects=True, export_materials=True,
+    export_uv=True, export_normals=True, forward_axis='NEGATIVE_Z', up_axis='Y')
+print("NAMMA_YATRA_BLENDER_EXPORT_OK", out_blend, out_obj)
