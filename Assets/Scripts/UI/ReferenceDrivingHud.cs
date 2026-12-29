@@ -7,7 +7,7 @@ using NammaYatra.Platform;
 
 namespace NammaYatra.UI
 {
-    /// <summary>Reference-led landscape driving HUD with responsive route, speed and touch controls.</summary>
+    /// <summary>Reference-led landscape driving cockpit: floating route HUD, tactile wheel/pedals and live instrument cluster.</summary>
     public sealed class ReferenceDrivingHud : MonoBehaviour
     {
         private static ReferenceDrivingHud instance;
@@ -17,12 +17,12 @@ namespace NammaYatra.UI
         private RickshawVehicleController vehicle;
         private VehicleCameraRig cameraRig;
         private Transform resetPoint;
-        private Canvas canvas;
-        private Canvas prototypeCanvas;
-        private Text speedLabel;
-        private Text gearLabel;
+        private Canvas canvas, prototypeCanvas;
+        private Text speedLabel, gearLabel, distanceLabel, fuelLabel;
+        private Image speedArc, fuelArc;
         private bool paused;
         private GameObject pauseShade;
+        private const float Gold = .98f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -33,7 +33,7 @@ namespace NammaYatra.UI
 
         public static void SetDrivingMode(bool driving)
         {
-            drivingMode=driving;
+            drivingMode = driving;
             if (instance) instance.SetVisible(driving);
         }
 
@@ -60,164 +60,178 @@ namespace NammaYatra.UI
 
         private void Build()
         {
-            var root = new GameObject("Namma Yatra Reference Driving Interface",
-                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvas = root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 80;
-            var scaler = root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1600, 900);
-            scaler.matchWidthOrHeight = .5f;
+            var root = new GameObject("Namma Yatra - premium driving cockpit", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvas = root.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 80;
+            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920,1080); scaler.matchWidthOrHeight = .5f;
 
-            // Brand and route strip.
-            // Floating labels replace heavy HUD panels so the real-world scene remains visible.
-            Label(root.transform,"Brand","NAMMA YATRA",30,new Vector2(.035f,.915f),new Vector2(.22f,.965f),TextAnchor.MiddleLeft);
-            Label(root.transform,"Brand route","SOMESHWARA  •  AGUMBE  •  SRINGERI",12,new Vector2(.035f,.89f),new Vector2(.23f,.918f),TextAnchor.MiddleLeft);
+            // Compact brand and journey progress remain outside the central driving view.
+            Pill(root.transform,"Brand capsule",new Vector2(.018f,.91f),new Vector2(.205f,.985f),new Color(.025f,.035f,.038f,.76f));
+            Label(root.transform,"Brand","🛺  NAMMA YATRA",27,new Vector2(.032f,.94f),new Vector2(.19f,.982f),TextAnchor.MiddleLeft,Color.white,true);
+            Label(root.transform,"Brand route","SOMESHWARA  →  AGUMBE  →  SRINGERI",12,new Vector2(.034f,.912f),new Vector2(.19f,.942f),TextAnchor.MiddleLeft,new Color(1f,.78f,.24f),true);
+            Pill(root.transform,"Route capsule",new Vector2(.355f,.925f),new Vector2(.645f,.988f),new Color(.025f,.035f,.038f,.72f));
+            Label(root.transform,"Route stops","SOMESHWARA     •     AGUMBE     •     SRINGERI",16,new Vector2(.365f,.955f),new Vector2(.635f,.985f),TextAnchor.MiddleCenter,Color.white,true);
+            RectImage(root.transform,"Route track",new Vector2(.385f,.939f),new Vector2(.615f,.944f),new Color(1f,1f,1f,.45f));
+            RectImage(root.transform,"Route progress",new Vector2(.385f,.939f),new Vector2(.50f,.944f),new Color(1f,.72f,.05f,1f));
+            distanceLabel=Label(root.transform,"Route distance","0.0 km  /  36.3 km",12,new Vector2(.40f,.916f),new Vector2(.60f,.94f),TextAnchor.MiddleCenter,new Color(.94f,.95f,.92f),true);
+            Pill(root.transform,"Pause capsule",new Vector2(.945f,.918f),new Vector2(.985f,.985f),new Color(.025f,.035f,.038f,.75f));
+            ActionButton(root.transform,"Ⅱ",new Vector2(.948f,.922f),new Vector2(.982f,.981f),TogglePause,31);
 
-            
-            Label(root.transform,"Route stops","SOMESHWARA     ➜     AGUMBE     ➜     SRINGERI",19,
-                new Vector2(.35f,.925f),new Vector2(.65f,.972f),TextAnchor.MiddleCenter);
-            Image routeLine=RectImage(root.transform,"Route progress line",new Vector2(.37f,.902f),new Vector2(.63f,.908f),new Color(.95f,.68f,.10f,.95f),4);
-            Label(root.transform,"Route distance","WESTERN GHATS  |  KARNATAKA",11,
-                new Vector2(.37f,.885f),new Vector2(.63f,.906f),TextAnchor.MiddleCenter);
+            // Left-side round utility controls.
+            RoundAction(root.transform,"HORN","◖",new Vector2(.018f,.47f),new Vector2(.075f,.56f),()=>input.SetTouch(RickshawInput.TouchControl.Horn,true),42);
+            RoundAction(root.transform,"LIGHTS","☼",new Vector2(.018f,.36f),new Vector2(.075f,.45f),()=>input.ToggleHeadlights(),38);
+            RoundAction(root.transform,"CAMERA","◎",new Vector2(.925f,.47f),new Vector2(.982f,.56f),()=>{if(cameraRig)cameraRig.ToggleMode();},38);
+            RoundAction(root.transform,"RESET","↻",new Vector2(.925f,.36f),new Vector2(.982f,.45f),()=>input.ResetVehicle(resetPoint),38);
 
-            
-            Label(root.transform,"World status","WESTERN GHATS  •  DRIVE SAFE",13,
-                new Vector2(.78f,.915f),new Vector2(.95f,.966f),TextAnchor.MiddleCenter);
-            ActionButton(root.transform,"PAUSE",new Vector2(.965f,.90f),new Vector2(.995f,.98f),TogglePause,18);
+            // Steering wheel: visible ring, hub and spokes; the entire wheel accepts continuous drag.
+            Circle(root.transform,"Steering wheel outer",new Vector2(.025f,.055f),new Vector2(.205f,.355f),new Color(.025f,.03f,.035f,.93f));
+            Circle(root.transform,"Steering wheel rim highlight",new Vector2(.035f,.07f),new Vector2(.195f,.34f),new Color(.36f,.39f,.40f,.92f));
+            Circle(root.transform,"Steering wheel inner cutout",new Vector2(.048f,.09f),new Vector2(.182f,.32f),new Color(.035f,.045f,.05f,.98f));
+            Spoke(root.transform,new Vector2(.105f,.10f),new Vector2(.125f,.285f),new Color(.43f,.46f,.47f,1),0);
+            Spoke(root.transform,new Vector2(.055f,.15f),new Vector2(.12f,.18f),new Color(.43f,.46f,.47f,1),-30);
+            Spoke(root.transform,new Vector2(.11f,.15f),new Vector2(.18f,.18f),new Color(.43f,.46f,.47f,1),30);
+            Circle(root.transform,"Steering wheel centre",new Vector2(.095f,.155f),new Vector2(.145f,.245f),new Color(.16f,.18f,.19f,1));
+            var steer = CreateSurface(root.transform,"Steering wheel touch surface",new Vector2(.025f,.055f),new Vector2(.205f,.355f),new Color(1,1,1,.012f));
+            steer.AddComponent<SteeringWheelTouchControl>().Configure(input);
 
-            // Left-side vehicle actions.
-            ActionButton(root.transform,"HORN",new Vector2(.018f,.56f),new Vector2(.085f,.68f),null,60,RickshawInput.TouchControl.Horn);
-            ActionButton(root.transform,"LIGHTS",new Vector2(.018f,.42f),new Vector2(.085f,.54f),()=>input.ToggleHeadlights(),60);
-            ActionButton(root.transform,"CAMERA",new Vector2(.915f,.56f),new Vector2(.982f,.68f),()=>cameraRig.ToggleMode(),60);
-            ActionButton(root.transform,"RESET",new Vector2(.915f,.41f),new Vector2(.982f,.53f),()=>input.ResetVehicle(resetPoint),42);
+            // Brake and throttle are tall, high-contrast pedals at the lower right.
+            Pedal(root.transform,"BRAKE",new Vector2(.79f,.055f),new Vector2(.885f,.225f),RickshawInput.TouchControl.Brake,false);
+            Pedal(root.transform,"ACCELERATE",new Vector2(.895f,.055f),new Vector2(.99f,.275f),RickshawInput.TouchControl.Accelerate,true);
+            Pedal(root.transform,"REVERSE",new Vector2(.79f,.235f),new Vector2(.885f,.30f),RickshawInput.TouchControl.Reverse,false);
+            Pedal(root.transform,"HANDBRAKE",new Vector2(.895f,.29f),new Vector2(.99f,.35f),RickshawInput.TouchControl.Handbrake,false);
 
-            // Steering wheel ring and touch sectors.
-            Circle(root.transform,"Steering wheel outer",new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(.12f,.16f,.17f,.28f));
-            Circle(root.transform,"Steering wheel inner",new Vector2(.065f,.105f),new Vector2(.175f,.265f),new Color(.28f,.32f,.32f,.35f));
-            Spoke(root.transform,new Vector2(.113f,.10f),new Vector2(.127f,.245f),new Color(.72f,.76f,.74f,.85f),0f);
-            Spoke(root.transform,new Vector2(.067f,.145f),new Vector2(.116f,.16f),new Color(.72f,.76f,.74f,.85f),-25f);
-            Spoke(root.transform,new Vector2(.124f,.145f),new Vector2(.174f,.16f),new Color(.72f,.76f,.74f,.85f),25f);
-            Label(root.transform,"Steering hub","NY",20,new Vector2(.103f,.16f),new Vector2(.137f,.21f),TextAnchor.MiddleCenter);
-            var steeringSurface=CreateSurface(root.transform,"Analogue steering touch area",
-                new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(1f,1f,1f,.015f),48);
-            steeringSurface.AddComponent<SteeringWheelTouchControl>().Configure(input);
+            // Bottom-centre instrument binnacle with illuminated speed, fuel and gear.
+            Pill(root.transform,"Instrument cluster housing",new Vector2(.385f,.015f),new Vector2(.615f,.205f),new Color(.018f,.025f,.029f,.88f));
+            speedArc=Arc(root.transform,"Speedometer outer arc",new Vector2(.435f,.035f),new Vector2(.565f,.195f),new Color(.13f,.17f,.18f,1),.78f);
+            Arc(root.transform,"Speedometer gold arc",new Vector2(.435f,.035f),new Vector2(.565f,.195f),new Color(.95f,.68f,.08f,1),.68f);
+            speedLabel=Label(root.transform,"Speed readout","0",47,new Vector2(.455f,.075f),new Vector2(.545f,.155f),TextAnchor.MiddleCenter,Color.white,true);
+            Label(root.transform,"Speed unit","km/h",14,new Vector2(.46f,.045f),new Vector2(.54f,.09f),TextAnchor.MiddleCenter,new Color(.75f,.80f,.81f),true);
+            gearLabel=Label(root.transform,"Gear indicator","D",23,new Vector2(.565f,.07f),new Vector2(.60f,.145f),TextAnchor.MiddleCenter,new Color(.45f,1f,.30f),true);
+            fuelLabel=Label(root.transform,"Fuel status","FUEL",10,new Vector2(.397f,.055f),new Vector2(.435f,.10f),TextAnchor.MiddleCenter,new Color(.82f,.87f,.84f),true);
+            fuelArc=RectImage(root.transform,"Fuel gauge",new Vector2(.397f,.04f),new Vector2(.433f,.052f),new Color(.25f,.85f,.30f,1));
+            Label(root.transform,"Odometer","WESTERN GHATS  •  DRIVE SAFE",10,new Vector2(.43f,.018f),new Vector2(.57f,.043f),TextAnchor.MiddleCenter,new Color(.70f,.76f,.74f),true);
 
-            // Accelerator and brake pedals.
-            HeldButton(root.transform,"BRAKE",new Vector2(.80f,.075f),new Vector2(.89f,.205f),RickshawInput.TouchControl.Brake,42);
-            HeldButton(root.transform,"HANDBRAKE",new Vector2(.80f,.225f),new Vector2(.89f,.305f),RickshawInput.TouchControl.Handbrake,12);
-            HeldButton(root.transform,"ACCELERATE",new Vector2(.90f,.075f),new Vector2(.985f,.28f),RickshawInput.TouchControl.Accelerate,42);
-            HeldButton(root.transform,"REVERSE",new Vector2(.80f,.025f),new Vector2(.89f,.07f),RickshawInput.TouchControl.Reverse,12);
-
-            // Central instrument cluster.
-            // Minimal unboxed speed readout; avoid a dark panel over the road.
-            speedLabel=Label(root.transform,"Speed readout","0",42,new Vector2(.435f,.055f),new Vector2(.565f,.145f),TextAnchor.MiddleCenter);
-            Label(root.transform,"Speed unit","km/h",14,new Vector2(.45f,.025f),new Vector2(.55f,.075f),TextAnchor.MiddleCenter);
-            gearLabel=Label(root.transform,"Gear indicator","D",20,new Vector2(.57f,.055f),new Vector2(.60f,.13f),TextAnchor.MiddleCenter);
-            Label(root.transform,"Fuel status","FUEL  ━━━━━━━━━",11,new Vector2(.405f,.025f),new Vector2(.48f,.06f),TextAnchor.MiddleLeft);
-
-            pauseShade=CreateSurface(root.transform,"Pause shade",new Vector2(0,0),new Vector2(1,1),new Color(.025f,.04f,.045f,.55f),0);
-            Label(pauseShade.transform,"Paused title","JOURNEY PAUSED",38,new Vector2(.25f,.54f),new Vector2(.75f,.66f),TextAnchor.MiddleCenter);
-            ActionButton(pauseShade.transform,"RESUME",new Vector2(.40f,.36f),new Vector2(.60f,.46f),TogglePause,24);
+            pauseShade=CreateSurface(root.transform,"Pause shade",Vector2.zero,Vector2.one,new Color(.01f,.018f,.02f,.62f));
+            Label(pauseShade.transform,"Paused title","JOURNEY PAUSED",38,new Vector2(.25f,.54f),new Vector2(.75f,.66f),TextAnchor.MiddleCenter,Color.white,true);
+            ActionButton(pauseShade.transform,"RESUME JOURNEY",new Vector2(.40f,.36f),new Vector2(.60f,.46f),TogglePause,22);
             pauseShade.SetActive(false);
         }
 
         private void Update()
         {
-            if (speedLabel && vehicle) speedLabel.text=Mathf.RoundToInt(vehicle.SpeedKph).ToString();
-            if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
+            if(speedLabel&&vehicle) speedLabel.text=Mathf.RoundToInt(vehicle.SpeedKph).ToString();
+            if(gearLabel&&vehicle) gearLabel.text=vehicle.CurrentThrottleInput < -.05f ? "R" : "D";
+            if(distanceLabel&&vehicle) distanceLabel.text=(vehicle.DistanceTravelledMetres/1000f).ToString("0.0")+" km  /  36.3 km";
+            if(fuelArc&&vehicle) fuelArc.fillAmount=Mathf.Clamp01(1f-vehicle.DistanceTravelledMetres/36300f);
+            if(Input.GetKeyDown(KeyCode.Escape)) TogglePause();
         }
 
         private void SetVisible(bool visible)
         {
-            if (canvas) canvas.enabled=visible;
-            if (prototypeCanvas) prototypeCanvas.enabled=false;
-            if (!visible && paused) TogglePause();
+            if(canvas) canvas.enabled=visible;
+            if(prototypeCanvas) prototypeCanvas.enabled=false;
+            if(!visible&&paused) TogglePause();
         }
 
         private void TogglePause()
         {
             paused=!paused;
-            if (input) input.SetPaused(paused);
-            if (pauseShade) pauseShade.SetActive(paused);
-            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(!paused);
+            if(input) input.SetPaused(paused);
+            if(pauseShade) pauseShade.SetActive(paused);
+            if(CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(!paused);
         }
 
-        private void HeldButton(Transform parent,string title,Vector2 min,Vector2 max,RickshawInput.TouchControl control,int font)
+        private void Pedal(Transform parent,string title,Vector2 min,Vector2 max,RickshawInput.TouchControl control,bool throttle)
         {
-            bool steering=title.StartsWith("STEER");
-            var go=CreateSurface(parent,title,min,max,steering?new Color(.01f,.015f,.02f,.035f):new Color(.42f,.48f,.48f,.22f),48);
+            var go=CreateSurface(parent,title,min,max,throttle?new Color(.76f,.79f,.78f,.92f):new Color(.48f,.53f,.54f,.90f));
             go.AddComponent<DriveTouchButton>().Configure(input,control);
-            if(!steering) Label(go.transform,"Control label",title,font==0?15:font,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter);
+            var image=go.GetComponent<Image>(); image.sprite=RoundedSprite(); image.type=Image.Type.Sliced;
+            Outline outline=go.AddComponent<Outline>(); outline.effectColor=new Color(.03f,.045f,.05f,.95f); outline.effectDistance=new Vector2(2,-2);
+            Label(go.transform,"Pedal label",title,throttle?15:14,new Vector2(.05f,.06f),new Vector2(.95f,.94f),TextAnchor.MiddleCenter,throttle?new Color(.06f,.075f,.08f):Color.white,true);
+            for(int i=0;i<4;i++) RectImage(go.transform,"Pedal grip "+i,new Vector2(.25f,.25f+i*.13f),new Vector2(.75f,.28f+i*.13f),new Color(.08f,.10f,.11f,.55f));
         }
 
-        private void ActionButton(Transform parent,string title,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action,int font,
-            RickshawInput.TouchControl? held=null)
+        private void RoundAction(Transform parent,string title,string glyph,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action,int size)
         {
-            var go=CreateSurface(parent,title,min,max,new Color(.42f,.48f,.48f,.28f),48);
-            if(held.HasValue)go.AddComponent<DriveTouchButton>().Configure(input,held.Value);
-            else
-            {
-                var button=go.AddComponent<Button>();button.targetGraphic=go.GetComponent<Image>();
-                if(action!=null)button.onClick.AddListener(action);
-            }
-            Label(go.transform,"Control label",title,font,new Vector2(.04f,.04f),new Vector2(.96f,.96f),TextAnchor.MiddleCenter);
+            var go=CreateSurface(parent,title,min,max,new Color(.025f,.035f,.04f,.82f));
+            go.GetComponent<Image>().sprite=CircleSprite(); go.GetComponent<Image>().preserveAspect=true;
+            Outline outline=go.AddComponent<Outline>(); outline.effectColor=new Color(.68f,.72f,.71f,.7f); outline.effectDistance=new Vector2(2,-2);
+            var b=go.AddComponent<Button>(); b.targetGraphic=go.GetComponent<Image>(); b.onClick.AddListener(action);
+            Label(go.transform,"Icon",glyph,size,new Vector2(.05f,.05f),new Vector2(.95f,.95f),TextAnchor.MiddleCenter,Color.white,true);
+        }
+
+        private void ActionButton(Transform parent,string title,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action,int font)
+        {
+            var go=CreateSurface(parent,title,min,max,new Color(.07f,.09f,.10f,.86f));
+            go.GetComponent<Image>().sprite=RoundedSprite(); go.GetComponent<Image>().type=Image.Type.Sliced;
+            var b=go.AddComponent<Button>();b.targetGraphic=go.GetComponent<Image>();if(action!=null)b.onClick.AddListener(action);
+            Label(go.transform,"Control label",title,font,new Vector2(.04f,.04f),new Vector2(.96f,.96f),TextAnchor.MiddleCenter,Color.white,true);
+        }
+
+        private static Image Arc(Transform parent,string name,Vector2 min,Vector2 max,Color color,float fill)
+        {
+            var go=CreateSurface(parent,name,min,max,color);
+            Image image=go.GetComponent<Image>();image.sprite=CircleSprite();image.type=Image.Type.Filled;
+            image.fillMethod=Image.FillMethod.Radial360;image.fillOrigin=(int)Image.Origin360.Top;image.fillClockwise=true;image.fillAmount=fill;
+            image.preserveAspect=true;return image;
         }
 
         private static void Circle(Transform parent,string name,Vector2 min,Vector2 max,Color color)
         {
-            if(!circleSprite)
-            {
-                const int size=128;
-                var texture=new Texture2D(size,size,TextureFormat.RGBA32,false,true);
-                var pixels=new Color[size*size];
-                for(int y=0;y<size;y++)for(int x=0;x<size;x++)
-                {
-                    float dx=(x+.5f-size*.5f)/(size*.5f),dy=(y+.5f-size*.5f)/(size*.5f);
-                    float distance=Mathf.Sqrt(dx*dx+dy*dy);
-                    float alpha=Mathf.Clamp01((1f-distance)*size*.5f);
-                    pixels[y*size+x]=new Color(1f,1f,1f,alpha);
-                }
-                texture.SetPixels(pixels);texture.Apply();
-                circleSprite=Sprite.Create(texture,new Rect(0,0,size,size),new Vector2(.5f,.5f),100f);
-            }
-            var go=CreateSurface(parent,name,min,max,color,0);
-            go.GetComponent<Image>().sprite=circleSprite;
-            go.GetComponent<Image>().type=Image.Type.Simple;
-            go.GetComponent<Image>().preserveAspect=true;
+            var go=CreateSurface(parent,name,min,max,color);go.GetComponent<Image>().sprite=CircleSprite();go.GetComponent<Image>().preserveAspect=true;
         }
 
         private static void Spoke(Transform parent,Vector2 min,Vector2 max,Color color,float rotation)
         {
-            var go=CreateSurface(parent,"Steering wheel spoke",min,max,color,0);
-            ((RectTransform)go.transform).localRotation=Quaternion.Euler(0f,0f,rotation);
+            var go=CreateSurface(parent,"Steering wheel spoke",min,max,color);
+            ((RectTransform)go.transform).localRotation=Quaternion.Euler(0,0,rotation);
         }
 
-        private static GameObject CreateSurface(Transform parent,string name,Vector2 min,Vector2 max,Color color,float radius)
+        private static GameObject CreateSurface(Transform parent,string name,Vector2 min,Vector2 max,Color color)
         {
             var go=new GameObject(name+" control",typeof(RectTransform),typeof(Image));
-            go.transform.SetParent(parent,false);
-            var r=(RectTransform)go.transform;r.anchorMin=min;r.anchorMax=max;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
-            var image=go.GetComponent<Image>();image.color=color;image.raycastTarget=true;
-            return go;
+            go.transform.SetParent(parent,false);var r=(RectTransform)go.transform;
+            r.anchorMin=min;r.anchorMax=max;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
+            var image=go.GetComponent<Image>();image.color=color;image.raycastTarget=true;return go;
         }
 
-        private static void Panel(Transform parent,string name,Vector2 min,Vector2 max,Color color,float radius)
-        { CreateSurface(parent,name,min,max,color,radius); }
-
-        private static Image RectImage(Transform parent,string name,Vector2 min,Vector2 max,Color color,float radius)
-            => CreateSurface(parent,name,min,max,color,radius).GetComponent<Image>();
-
-        private static Text Label(Transform parent,string name,string value,int size,Vector2 min,Vector2 max,TextAnchor alignment)
+        private static void Pill(Transform parent,string name,Vector2 min,Vector2 max,Color color)
         {
-            var go=new GameObject(name,typeof(RectTransform),typeof(Text));
-            go.transform.SetParent(parent,false);
-            var rect=(RectTransform)go.transform;rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=Vector2.zero;rect.offsetMax=Vector2.zero;
-            var t=go.GetComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            t.text=value;t.fontSize=size;t.alignment=alignment;t.color=Color.white;t.raycastTarget=false;
-            t.resizeTextForBestFit=true;t.resizeTextMinSize=9;t.resizeTextMaxSize=size;
-            return t;
+            var go=CreateSurface(parent,name,min,max,color);go.GetComponent<Image>().sprite=RoundedSprite();go.GetComponent<Image>().type=Image.Type.Sliced;
+        }
+
+        private static Sprite CircleSprite()
+        {
+            if(circleSprite)return circleSprite;
+            const int n=128;var tex=new Texture2D(n,n,TextureFormat.RGBA32,false,true);
+            var pixels=new Color[n*n];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float dx=(x+.5f-n*.5f)/(n*.5f),dy=(y+.5f-n*.5f)/(n*.5f);
+                float d=Mathf.Sqrt(dx*dx+dy*dy);pixels[y*n+x]=new Color(1,1,1,Mathf.Clamp01((1-d)*n*.5f));
+            }
+            tex.SetPixels(pixels);tex.Apply();circleSprite=Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100);return circleSprite;
+        }
+
+        private static Sprite RoundedSprite()
+        {
+            const int n=64;var tex=new Texture2D(n,n,TextureFormat.RGBA32,false,true);
+            var pixels=new Color[n*n];float radius=12f;
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float dx=Mathf.Max(Mathf.Abs(x-31.5f)-20f,0),dy=Mathf.Max(Mathf.Abs(y-31.5f)-20f,0);
+                float d=Mathf.Sqrt(dx*dx+dy*dy);pixels[y*n+x]=new Color(1,1,1,Mathf.Clamp01(radius+.5f-d));
+            }
+            tex.SetPixels(pixels);tex.Apply();return Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(20,20,20,20));
+        }
+
+        private static Text Label(Transform parent,string name,string value,int size,Vector2 min,Vector2 max,TextAnchor alignment,Color color,bool bold=false)
+        {
+            var go=new GameObject(name,typeof(RectTransform),typeof(Text));go.transform.SetParent(parent,false);
+            var r=(RectTransform)go.transform;r.anchorMin=min;r.anchorMax=max;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
+            var t=go.GetComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.text=value;
+            t.fontSize=size;t.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;t.alignment=alignment;t.color=color;
+            t.raycastTarget=false;t.resizeTextForBestFit=true;t.resizeTextMinSize=9;t.resizeTextMaxSize=size;return t;
         }
 
         private void OnDestroy(){if(instance==this)instance=null;}
