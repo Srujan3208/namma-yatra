@@ -1,5 +1,6 @@
 import bpy
 import math
+import os
 from mathutils import Vector
 
 # Namma Yatra modular greybox asset kit.
@@ -160,8 +161,8 @@ bpy.context.view_layer.objects.active=bpy.context.selected_objects[0]
 for obj in bpy.context.selected_objects:
     obj.select_set(False)
 # Save editable source and export FBX for Unity.
-out_blend=bpy.path.abspath("//NammaYatra_Greybox_Kit.blend")
-out_fbx=bpy.path.abspath("//NammaYatra_Greybox_Kit.fbx")
+out_blend=os.path.join(os.getcwd(),"NammaYatra_Greybox_Kit.blend")
+out_fbx=os.path.join(os.getcwd(),"NammaYatra_Greybox_Kit.fbx")
 bpy.ops.wm.save_as_mainfile(filepath=out_blend)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.fbx(filepath=out_fbx, use_selection=True, apply_unit_scale=True, bake_space_transform=False, object_types={'MESH','EMPTY','CAMERA','LIGHT'}, mesh_smooth_type='FACE', add_leaf_bones=False, path_mode='AUTO')
