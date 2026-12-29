@@ -16,6 +16,7 @@ namespace NammaYatra.UI
         private RickshawInput input;
         private RickshawVehicleController vehicle;
         private VehicleCameraRig cameraRig;
+        private Transform resetPoint;
         private Canvas canvas;
         private Canvas prototypeCanvas;
         private Text speedLabel;
@@ -50,6 +51,7 @@ namespace NammaYatra.UI
             input = player.GetComponent<RickshawInput>();
             vehicle = player.GetComponent<RickshawVehicleController>();
             cameraRig = FindFirstObjectByType<VehicleCameraRig>();
+            resetPoint = GameObject.Find("Vehicle reset point")?.transform;
             GameObject oldHud = GameObject.Find("Driving HUD");
             prototypeCanvas = oldHud ? oldHud.GetComponent<Canvas>() : null;
             Build();
@@ -89,7 +91,7 @@ namespace NammaYatra.UI
             ActionButton(root.transform,"HORN",new Vector2(.018f,.56f),new Vector2(.085f,.68f),null,60,RickshawInput.TouchControl.Horn);
             ActionButton(root.transform,"LIGHTS",new Vector2(.018f,.42f),new Vector2(.085f,.54f),()=>input.ToggleHeadlights(),60);
             ActionButton(root.transform,"CAMERA",new Vector2(.915f,.56f),new Vector2(.982f,.68f),()=>cameraRig.ToggleMode(),60);
-            ActionButton(root.transform,"RESET",new Vector2(.915f,.41f),new Vector2(.982f,.53f),()=>input.ResetVehicle(null),42);
+            ActionButton(root.transform,"RESET",new Vector2(.915f,.41f),new Vector2(.982f,.53f),()=>input.ResetVehicle(resetPoint),42);
 
             // Steering wheel ring and touch sectors.
             Circle(root.transform,"Steering wheel outer",new Vector2(.035f,.06f),new Vector2(.205f,.31f),new Color(.12f,.16f,.17f,.28f));
