@@ -1,0 +1,65 @@
+name: Namma Yatra Blender greybox asset generation
+
+on:
+  push:
+    branches: [unity6/crazygames-complete]
+    paths:
+      - 'Tools/Blender/**'
+      - '.github/workflows/blender-greybox-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: namma-yatra-blender-greybox-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-greybox-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Generate editable Blender scene and Unity FBX
+        run: |
+          blender --background --factory-startup --python Tools/Blender/generate_greybox_kit.py
+          test -s NammaYatra_Greybox_Kit.blend
+          test -s NammaYatra_Greybox_Kit.fbx
+          mkdir -p Assets/Generated/Blender
+          cp NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/
+          cp NammaYatra_Greybox_Kit.fbx Assets/Generated/Blender/
+          ls -lh Assets/Generated/Blender/
+
+      - name: Commit generated assets to the development branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.fbx
+          if git diff --cached --quiet; then
+            echo "Generated Blender assets are unchanged."
+            exit 0
+          fi
+          git commit -m "Generate Namma Yatra modular greybox 3D asset kit"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Summarise generated assets
+        run: |
+          {
+            echo "## Blender asset generation succeeded"
+            echo "- Blender was installed in the GitHub Actions runner."
+            echo "- Editable source: Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend"
+            echo "- Unity interchange: Assets/Generated/Blender/NammaYatra_Greybox_Kit.fbx"
+            echo "- Contents: modular road pieces, hairpin and S-curve, bridge, guardrail, terrain blockout, trees, rocks, rickshaw, traffic vehicles and temple massing."
+            echo "- These are first-pass greybox models, not final photorealistic assets or surveyed route geometry."
+          } >> "$GITHUB_STEP_SUMMARY"
