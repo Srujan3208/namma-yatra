@@ -251,6 +251,8 @@ namespace NammaYatra.Prototype
             // Detailed mechanical/trim assemblies are parented to the animated wheel and chassis transforms.
             try { RickshawVisualDetailBuilder.Build(root.transform, frontVisual, leftVisual, rightVisual); }
             catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Optional vehicle detailing failed; retaining base rickshaw: " + ex); }
+            try { RickshawBlenderVisualLoader.Apply(root.transform); }
+            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Blender] Model integration failed; retaining procedural vehicle: " + ex); }
 
             var lamps = new Light[2];
             for (int i = 0; i < 2; i++)
