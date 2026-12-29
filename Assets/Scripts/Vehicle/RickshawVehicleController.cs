@@ -29,6 +29,10 @@ namespace NammaYatra.Vehicle
         [SerializeField, Range(0f, 12f)] private float uprightStrength = 0f;
         [SerializeField, Range(0f, 8f)] private float angularDamping = .45f;
         [SerializeField, Range(0f, 8f)] private float lateralDamping = .45f;
+        [SerializeField, Range(0f, 12000f)] private float frontAntiRoll = 3200f;
+        [SerializeField, Range(0f, 12000f)] private float rearAntiRoll = 4600f;
+        [SerializeField, Range(.1f, 2f)] private float forwardGrip = 1.15f;
+        [SerializeField, Range(.1f, 2f)] private float sidewaysGrip = 1.35f;
         [Header("Vehicle effects")]
         [SerializeField] private Light[] headlamps;
         [SerializeField] private AudioSource hornAudio;
@@ -66,6 +70,29 @@ namespace NammaYatra.Vehicle
             rearLeftWheelVisual = rearLeftVisual;
             rearRightWheelVisual = rearRightVisual;
             steeringVisual = steeringHandlebar;
+            ConfigureWheel(frontWheel, true);
+            ConfigureWheel(rearLeftWheel, false);
+            ConfigureWheel(rearRightWheel, false);
+        }
+
+        private void ConfigureWheel(WheelCollider wheel, bool steering)
+        {
+            if (!wheel) return;
+            wheel.suspensionDistance = steering ? .20f : .23f;
+            JointSpring spring = wheel.suspensionSpring;
+            spring.spring = steering ? 24000f : 28500f;
+            spring.damper = steering ? 3600f : 4200f;
+            spring.targetPosition = .52f;
+            wheel.suspensionSpring = spring;
+            wheel.forceAppPointDistance = .12f;
+            wheel.mass = steering ? 18f : 22f;
+            wheel.wheelDampingRate = 1.1f;
+            WheelFrictionCurve f = wheel.forwardFriction;
+            f.extremumSlip = .38f; f.extremumValue = 1f; f.asymptoteSlip = .8f; f.asymptoteValue = .72f; f.stiffness = forwardGrip;
+            wheel.forwardFriction = f;
+            WheelFrictionCurve s = wheel.sidewaysFriction;
+            s.extremumSlip = .24f; s.extremumValue = 1f; s.asymptoteSlip = .55f; s.asymptoteValue = .78f; s.stiffness = sidewaysGrip;
+            wheel.sidewaysFriction = s;
         }
 
         public void ConfigureEffects(Light[] lamps, AudioSource horn)
@@ -146,7 +173,26 @@ namespace NammaYatra.Vehicle
             rearLeftWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
             rearRightWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
 
+            ApplyAntiRoll(frontWheel, null, frontAntiRoll);
+            ApplyAntiRoll(rearLeftWheel, rearRightWheel, rearAntiRoll);
             ApplyStability();
+        }
+
+        private void ApplyAntiRoll(WheelCollider left, WheelCollider right, float force)
+        {
+            if (force <= 0f || !left) return;
+            float leftTravel = GetSuspensionTravel(left);
+            float rightTravel = right ? GetSuspensionTravel(right) : leftTravel;
+            float antiRollForce = (leftTravel - rightTravel) * force;
+            if (left.GetGroundHit(out WheelHit leftHit)) body.AddForceAtPosition(left.transform.up * -antiRollForce, leftHit.point, ForceMode.Force);
+            if (right && right.GetGroundHit(out WheelHit rightHit)) body.AddForceAtPosition(right.transform.up * antiRollForce, rightHit.point, ForceMode.Force);
+        }
+
+        private static float GetSuspensionTravel(WheelCollider wheel)
+        {
+            if (!wheel || !wheel.GetGroundHit(out WheelHit hit)) return 1f;
+            Vector3 local = wheel.transform.InverseTransformPoint(hit.point);
+            return Mathf.Clamp01((-local.y - wheel.radius) / Mathf.Max(.01f, wheel.suspensionDistance));
         }
 
         private void ApplyStability()
