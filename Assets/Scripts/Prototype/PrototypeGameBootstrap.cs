@@ -35,7 +35,9 @@ namespace NammaYatra.Prototype
         private void Start()
         {
             Application.targetFrameRate = 60;
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            // Do not force browser orientation at startup. Mobile browsers require a user gesture/fullscreen
+            // before orientation lock; forcing it here throws "TypeError: Permissions check failed" in WebGL.
+            // The responsive WebGL template handles portrait and landscape layouts without a permission prompt.
             QualitySettings.vSyncCount = 0;
             BuildLighting();
             if (createTestRoad) BuildRoad();
