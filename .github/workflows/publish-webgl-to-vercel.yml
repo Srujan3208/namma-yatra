@@ -19,15 +19,20 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download verified Unity WebGL artifact
+      - name: Download successful Unity WebGL artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: "52491274686"
+          RUN_ID: "52491491191"
         run: |
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-artifact
           test -f /tmp/namma-yatra-artifact/NammaYatra/index.html
 
-      - name: Preserve branded web loader\n        run: git show origin/webgl-deploy:index.html > /tmp/namma-yatra-index.html\n\n      - name: Create isolated static deployment branch
+      - name: Preserve branded responsive loader
+        run: |
+          git fetch origin webgl-deploy
+          git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
+
+      - name: Publish build files to isolated deployment branch
         shell: bash
         run: |
           set -euo pipefail
@@ -36,7 +41,8 @@ jobs:
           git switch --orphan webgl-deploy
           git rm -rf . >/dev/null 2>&1 || true
           git clean -fdx
-          cp -a /tmp/namma-yatra-artifact/NammaYatra/. .\n          cp /tmp/namma-yatra-index.html ./index.html
+          cp -a /tmp/namma-yatra-artifact/NammaYatra/. .
+          cp /tmp/namma-yatra-index.html ./index.html
           cat > vercel.json <<'JSON'
           {
             "headers": [
@@ -68,5 +74,5 @@ jobs:
           }
           JSON
           git add -A
-          git commit -m "Publish Namma Yatra WebGL build"
+          git commit -m "Publish Namma Yatra WebGL build with updated startup fix"
           git push origin HEAD:webgl-deploy --force
