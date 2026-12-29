@@ -514,7 +514,7 @@ namespace NammaYatra.Prototype
         {
             if (!CrazyGamesPlatform.Instance)
                 new GameObject("CrazyGames Platform").AddComponent<CrazyGamesPlatform>();
-            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(true);
+            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(false);
         }
 
         private void OnDestroy()
