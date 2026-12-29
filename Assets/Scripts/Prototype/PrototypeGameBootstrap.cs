@@ -489,6 +489,15 @@ namespace NammaYatra.Prototype
                 new Vector2(0f, 70f), new Vector2(0f, 80f), new Vector2(0f, .5f), Vector2.one);
             CreateActionButton(pausePanel.transform, "RESUME", new Vector2(0f, -35f),
                 new Vector2(220f, 64f), new Vector2(.5f, .5f), new Vector2(.5f, .5f), TogglePause);
+            CreateActionButton(pausePanel.transform, "SETTINGS", new Vector2(-235f, -135f),
+                new Vector2(190f, 58f), new Vector2(.5f, .5f), new Vector2(.5f, .5f),
+                () => { if (NammaYatra.UI.OpeningExperienceRuntime.Instance) NammaYatra.UI.OpeningExperienceRuntime.Instance.ShowSettingsFromPause(); });
+            CreateActionButton(pausePanel.transform, "RESTART", new Vector2(0f, -135f),
+                new Vector2(190f, 58f), new Vector2(.5f, .5f), new Vector2(.5f, .5f),
+                () => { if (input) input.ResetVehicle(resetPoint); if (paused) TogglePause(); });
+            CreateActionButton(pausePanel.transform, "MAIN MENU", new Vector2(235f, -135f),
+                new Vector2(190f, 58f), new Vector2(.5f, .5f), new Vector2(.5f, .5f),
+                () => { if (NammaYatra.UI.OpeningExperienceRuntime.Instance) NammaYatra.UI.OpeningExperienceRuntime.Instance.ReturnToMainMenu(); });
             pausePanel.SetActive(false);
         }
 
