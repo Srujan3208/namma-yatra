@@ -31,7 +31,7 @@ jobs:
           sudo apt-get install -y blender
           blender --version
 
-      - name: Generate editable Blender scene and Unity FBX
+      - name: Generate editable Blender greybox scene and Unity OBJ kit
         run: |
           blender --background --factory-startup --python Tools/Blender/generate_greybox_kit.py
           test -s NammaYatra_Greybox_Kit.blend
@@ -76,17 +76,20 @@ jobs:
             NammaYatra_RealWorld_Route.mtl
             NammaYatra_Greybox_Kit.blend
             NammaYatra_Greybox_Kit.obj
+            NammaYatra_Greybox_Kit.mtl
             NammaYatra_Rickshaw_Body.obj
+            NammaYatra_Rickshaw_Body.mtl
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl
-            Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj
+            Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl
+            Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl
 
       - name: Commit generated assets to the development branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj
+          git add Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj
           if git diff --cached --quiet; then
             echo "Generated Blender assets are unchanged."
             exit 0
@@ -101,8 +104,10 @@ jobs:
           {
             echo "## Blender asset generation succeeded"
             echo "- Blender was installed in the GitHub Actions runner."
-            echo "- Editable source: Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend"
-            echo "- Unity interchange: Assets/Generated/Blender/NammaYatra_Greybox_Kit.fbx\n            echo "- Production rickshaw body: Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.fbx""
+            echo "- Editable georeferenced Blender source: Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend"
+            echo "- Unity interchange scene: NammaYatra_RealWorld_Route.obj + .mtl"
+            echo "- Detailed black-and-yellow rickshaw shell: NammaYatra_Rickshaw_Body.obj + .mtl"
+            echo "- Source data: OSM/OSRM route, Copernicus GLO-30 DSM, OSM roadside features."
             echo "- Contents: modular road pieces, hairpin and S-curve, bridge, guardrail, terrain blockout, trees, rocks, rickshaw, traffic vehicles and temple massing."
             echo "- These are first-pass greybox models, not final photorealistic assets or surveyed route geometry."
           } >> "$GITHUB_STEP_SUMMARY"
