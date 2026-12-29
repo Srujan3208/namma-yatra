@@ -60,11 +60,51 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),earth);ground.rotat
 const pmrem=new THREE.PMREMGenerator(renderer);scene.background=new THREE.Color(0x91b2b8);
 new RGBELoader().setDataType(THREE.HalfFloatType).load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/rainforest_trail_1k.hdr',hdr=>{try{const env=pmrem.fromEquirectangular(hdr);scene.environment=env.texture;scene.background=env.texture;hdr.dispose();pmrem.dispose()}catch(e){console.warn('HDRI fallback',e)}},undefined,e=>console.warn('HDRI unavailable; procedural sky retained',e));
 const skyGeo=new THREE.SphereGeometry(480,32,16),skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x4d7d91)},bottom:{value:new THREE.Color(0xc3d4c8)}},vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vP;uniform vec3 top;uniform vec3 bottom;void main(){float h=normalize(vP).y;gl_FragColor=vec4(mix(bottom,top,smoothstep(-.2,.8,h)),1.0);}'});const sky=new THREE.Mesh(skyGeo,skyMat);scene.add(sky);
-// Road geometry with banked bends, edge paint and roadside crash barriers
-const roadGroup=new THREE.Group();scene.add(roadGroup);const points=[];for(let i=0;i<=180;i++){const z=12-i*2.15;const x=2.4*Math.sin(i*.035)+1.1*Math.sin(i*.012);points.push(new THREE.Vector3(x,0,z))}
-const curve=new THREE.CatmullRomCurve3(points);const roadWidth=9.5,segments=600,verts=[],uv=[],indices=[];for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();for(const s of [-1,1]){const v=p.clone().addScaledVector(side,s*roadWidth/2);v.y=.02;verts.push(v.x,v.y,v.z);uv.push(s*.5,t*35)}if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;roadGroup.add(road);
-const lineMat=mat(0xf2e7c2,.7),railMat=mat(0x9aa8a2,.36,.65),shoulderMat=mat(0x777c69,.95);const edgeMeshes=[];for(const side of [-1,1]){const lineGeo=new THREE.BufferGeometry(),lineV=[];for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();const v=p.clone().addScaledVector(n,side*(roadWidth/2-.12));lineV.push(v.x,.065,v.z)}lineGeo.setAttribute('position',new THREE.Float32BufferAttribute(lineV,3));const line=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xf2e7c2}));roadGroup.add(line);edgeMeshes.push(line)}
-const centerDashes=[];for(let i=0;i<60;i++){const p=curve.getPoint(i/60),dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,2.2),lineMat);dash.position.set(p.x,.075,p.z);dash.rotation.y=-curve.getTangent(i/60).x*.4;roadGroup.add(dash);centerDashes.push(dash)}
+// Curving two-lane Western Ghats road with shoulders, surveyed-style markings and guardrails
+const roadGroup=new THREE.Group();scene.add(roadGroup);
+const points=[];for(let i=0;i<=180;i++){const z=12-i*2.15;const x=2.4*Math.sin(i*.035)+1.1*Math.sin(i*.012);points.push(new THREE.Vector3(x,0,z))}
+const curve=new THREE.CatmullRomCurve3(points),roadWidth=7.2,segments=720;
+function ribbon(offsetA,offsetB,y,material,repeat=1){
+ const positions=[],uvs=[],indices=[];
+ for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  for(const off of [offsetA,offsetB]){const v=p.clone().addScaledVector(n,off);positions.push(v.x,y,v.z);uvs.push((off-offsetA)/Math.max(.001,offsetB-offsetA),t*repeat)}
+  if(i<segments){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3)}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
+ const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;roadGroup.add(mesh);return mesh;
+}
+const shoulderMat=new THREE.MeshStandardMaterial({color:0x777668,roughness:.98}),roadMat= new THREE.MeshPhysicalMaterial({color:0x424849,roughness:.32,metalness:.04,clearcoat:.72,clearcoatRoughness:.2});
+roadMat.map=texture(256,'color',3,35);roadMat.normalMap=texture(256,'normal',3,35);roadMat.normalScale.set(.22,.22);roadMat.roughnessMap=texture(256,'rough',3,35);roadMat.aoMap=texture(256,'ao',3,35);roadMat.aoMapIntensity=.75;
+ribbon(-roadWidth/2-.95,-roadWidth/2,.012,shoulderMat,35);ribbon(roadWidth/2,roadWidth/2+.95,.012,shoulderMat,35);
+ribbon(-roadWidth/2,roadWidth/2,.035,roadMat,35);
+const whitePaint=new THREE.MeshStandardMaterial({color:0xf2f0df,roughness:.55,metalness:.02,emissive:0x171713,emissiveIntensity:.08});
+const yellowPaint=new THREE.MeshStandardMaterial({color:0xf4c52d,roughness:.52,emissive:0x382508,emissiveIntensity:.08});
+const edgeWidth=.13;
+ribbon(-roadWidth/2+.08-edgeWidth/2,-roadWidth/2+.08+edgeWidth/2,.072,whitePaint,35);
+ribbon(roadWidth/2-.08-edgeWidth/2,roadWidth/2-.08+edgeWidth/2,.072,whitePaint,35);
+// Dashed centreline: individually oriented painted bars, with solid yellow no-overtake sections on tight bends.
+const centerDashes=[];
+for(let i=0;i<100;i++){
+ const t=(i+.5)/100,p=curve.getPoint(t),tan=curve.getTangent(t),tight=Math.abs(tan.x)>.22;
+ const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,tight?3.4:1.55),tight?yellowPaint:whitePaint);
+ dash.position.set(p.x,.085,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);roadGroup.add(dash);centerDashes.push(dash);
+}
+// Reflective raised lane studs along both edge lines
+const studs=[];
+for(let i=0;i<180;i++){const t=i/180,p=curve.getPoint(t),tan=curve.getTangent(t),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+ for(const s of [-1,1]){const stud=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshStandardMaterial({color:0xf5e8b7,metalness:.25,roughness:.28,emissive:0x4c3d1b,emissiveIntensity:.16}));stud.position.copy(p).addScaledVector(n,s*(roadWidth/2-.32));stud.position.y=.105;roadGroup.add(stud);studs.push(stud)}
+}
+// Steel W-beam guardrails, posts and black/yellow hazard reflectors on exposed bends
+const railMat=new THREE.MeshStandardMaterial({color:0x9aa5a4,metalness:.72,roughness:.3});
+for(const side of [-1,1]){
+ const railPoints=[],lowerPoints=[];
+ for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();railPoints.push(p.clone().addScaledVector(n,side*(roadWidth/2+1.15)).add(new THREE.Vector3(0,.9,0)));lowerPoints.push(p.clone().addScaledVector(n,side*(roadWidth/2+1.15)).add(new THREE.Vector3(0,.55,0)))}
+ const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPoints),segments,.075,8,false),railMat);roadGroup.add(rail);
+ const lower=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lowerPoints),segments,.045,6,false),railMat);roadGroup.add(lower);
+ for(let i=0;i<=segments;i+=10){const p=curve.getPoint(i/segments),tan=curve.getTangent(i/segments),n=new THREE.Vector3(-tan.z,0,tan.x).normalize(),post=new THREE.Mesh(new THREE.BoxGeometry(.12,.9,.12),railMat);post.position.copy(p).addScaledVector(n,side*(roadWidth/2+1.15));post.position.y=.45;post.castShadow=true;roadGroup.add(post);
+  if(i%30===0){const marker=new THREE.Mesh(new THREE.BoxGeometry(.16,.3,.045),new THREE.MeshStandardMaterial({color:0xf1bd32,roughness:.5,emissive:0x382000,emissiveIntensity:.2}));marker.position.copy(post.position).add(new THREE.Vector3(0,.62,0));marker.rotation.y=Math.atan2(tan.x,tan.z);roadGroup.add(marker)}
+ }
+}
 // Hills and Western Ghats forest
 const hillMats=[0x35553d,0x426748,0x52764b,0x294735].map(c=>mat(c));for(let i=0;i<75;i++){const side=i%2?1:-1,z=-20-Math.random()*360,x=side*(18+Math.random()*90),h=18+Math.random()*55;const hill=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*25,h,9),hillMats[i%4]);hill.position.set(x,h*.42-2,z);hill.scale.z=1.8;scene.add(hill)}
 // 8 leaf transmission / SSS approximation
