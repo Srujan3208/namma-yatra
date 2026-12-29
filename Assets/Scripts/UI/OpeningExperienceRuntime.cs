@@ -156,6 +156,7 @@ namespace NammaYatra.UI
 
             portraitPanel = Panel(root.transform, "Rotate device overlay", new Color(.16f, .22f, .23f, .28f),
                 Vector2.zero, Vector2.one);
+            portraitPanel.GetComponent<Image>().raycastTarget = false;
             Label(portraitPanel.transform, "Rotate title", "SWITCHING TO LANDSCAPE", 34,
                 new Vector2(.08f, .48f), new Vector2(.84f, .14f), TextAnchor.MiddleCenter);
             Label(portraitPanel.transform, "Rotate description", "Please allow fullscreen. If rotation is unavailable, turn your phone sideways.",
@@ -183,7 +184,7 @@ namespace NammaYatra.UI
         {
             bool portrait = Screen.height > Screen.width;
             if (portraitPanel) portraitPanel.SetActive(portrait);
-            if (mainPanel) mainPanel.SetActive(!portrait && mainPanel == ActivePanel);
+            if (mainPanel) mainPanel.SetActive(mainPanel == ActivePanel);
             if (portrait && input) input.SetInputLocked(true);
         }
 
