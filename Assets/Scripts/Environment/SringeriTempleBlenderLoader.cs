@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace NammaYatra.Environment
 {
-    /// <summary>Places the Blender temple study at its georeferenced Sringeri location.</summary>
+    /// <summary>Places the separately exported Blender temple model at its georeferenced Sringeri destination; source geometry is aligned to the Copernicus terrain UTM frame.</summary>
     public sealed class SringeriTempleBlenderLoader : MonoBehaviour
     {
         private const double OriginLon = 75.067682d;
