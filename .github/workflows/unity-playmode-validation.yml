@@ -54,7 +54,7 @@ jobs:
           testMode: PlayMode
           artifactsPath: artifacts
           githubToken: ${{ secrets.GITHUB_TOKEN }}
-          cliVersion: 0.1.86
+          cliVersion: v0.1.86
       - name: Explain skipped Unity tests
         if: steps.license.outputs.configured != 'true'
         shell: bash
