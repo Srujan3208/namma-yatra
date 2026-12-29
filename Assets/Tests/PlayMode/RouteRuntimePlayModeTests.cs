@@ -230,7 +230,7 @@ namespace NammaYatra.Tests
                 "Planar reflections must remain enabled on every quality tier.");
             Assert.IsTrue(RenderSettings.fog,"Western Ghats atmospheric fog is disabled.");
 
-            // Regression guard for the user-reported near-black mobile/WebGL scene.
+            // Regression guard for the user-reported near-black mobile/WebGL scene; validates the active weather-controlled sun.
             Assert.GreaterOrEqual(RenderSettings.ambientIntensity,1.5f,
                 "Natural daylight ambient fill must remain bright enough for readable terrain and vehicle materials.");
             Light daylight=GameObject.Find("Prototype daylight")?.GetComponent<Light>();
