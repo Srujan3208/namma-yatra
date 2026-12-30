@@ -1,0 +1,107 @@
+name: Publish Namma Yatra latest WebGL preview
+
+on:
+  workflow_run:
+    workflows: ["Namma Yatra WebGL build validation"]
+    types: [completed]
+    branches: [unity6/crazygames-complete]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Download exact successful V12 import artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID="${{ github.event.workflow_run.id }}"
+          SOURCE_COMMIT="${{ github.event.workflow_run.head_sha }}"
+          echo "Using successful WebGL validation run $RUN_ID for source commit $SOURCE_COMMIT"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-webgl
+          if [[ -f /tmp/namma-yatra-webgl/index.html ]]; then
+            BUILD_ROOT=/tmp/namma-yatra-webgl
+          elif [[ -f /tmp/namma-yatra-webgl/NammaYatra/index.html ]]; then
+            BUILD_ROOT=/tmp/namma-yatra-webgl/NammaYatra
+          else
+            echo "Unity WebGL index.html missing from artifact" >&2
+            find /tmp/namma-yatra-webgl -maxdepth 3 -type f | head -80
+            exit 1
+          fi
+          echo "$BUILD_ROOT" > /tmp/namma-yatra-build-root
+          echo "$RUN_ID" > /tmp/namma-yatra-build-run-id
+          echo "$SOURCE_COMMIT" > /tmp/namma-yatra-source-commit
+
+      - name: Preserve preview loader and publish verified V12 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin webgl-deploy
+          git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
+          if git cat-file -e FETCH_HEAD:vercel.json 2>/dev/null; then
+            git show FETCH_HEAD:vercel.json > /tmp/namma-yatra-vercel.json
+          else
+            cat > /tmp/namma-yatra-vercel.json <<'JSON'
+          {
+            "headers": [
+              { "source": "/Build/(.*\\.data\\.unityweb)", "headers": [{ "key": "Content-Type", "value": "application/octet-stream" }, { "key": "Content-Encoding", "value": "br" }, { "key": "Cache-Control", "value": "public, max-age=60, no-transform" }] },
+              { "source": "/Build/(.*\\.wasm\\.unityweb)", "headers": [{ "key": "Content-Type", "value": "application/wasm" }, { "key": "Content-Encoding", "value": "br" }, { "key": "Cache-Control", "value": "public, max-age=60, no-transform" }] },
+              { "source": "/Build/(.*\\.framework\\.js\\.unityweb)", "headers": [{ "key": "Content-Type", "value": "application/javascript; charset=utf-8" }, { "key": "Content-Encoding", "value": "br" }, { "key": "Cache-Control", "value": "public, max-age=60, no-transform" }] },
+              { "source": "/Build/(.*\\.loader\\.js)", "headers": [{ "key": "Content-Type", "value": "application/javascript; charset=utf-8" }] }
+            ]
+          }
+          JSON
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan webgl-deploy
+          git rm -rf . >/dev/null 2>&1 || true
+          git clean -fdx
+          BUILD_ROOT="$(cat /tmp/namma-yatra-build-root)"
+          cp -a "$BUILD_ROOT"/. .
+          cp /tmp/namma-yatra-index.html ./index.html
+          cp /tmp/namma-yatra-vercel.json ./vercel.json
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          build = Path("Build")
+          html = Path("index.html").read_text(encoding="utf-8")
+          specs = {
+              "loader": ("*.loader.js", r'(?m)(const loaderUrl=buildUrl\+")[^"]+(";)'),
+              "data": ("*.data.unityweb", r'(?m)(dataUrl:buildUrl\+")[^"]+(",)'),
+              "framework": ("*.framework.js.unityweb", r'(?m)(frameworkUrl:buildUrl\+")[^"]+(",)'),
+              "wasm": ("*.wasm.unityweb", r'(?m)(codeUrl:buildUrl\+")[^"]+(",)'),
+          }
+          for label, (glob, pattern) in specs.items():
+              files = sorted(build.glob(glob))
+              if len(files) != 1:
+                  raise SystemExit(f"Expected one {label} file for {glob}, found {len(files)}")
+              html, count = re.subn(pattern, lambda m: m.group(1)+files[0].name+m.group(2), html)
+              if count != 1:
+                  raise SystemExit(f"Expected one {label} reference in loader, replaced {count}")
+              print(f"Verified {label}: {files[0].name}")
+          Path("index.html").write_text(html, encoding="utf-8")
+          PY
+
+          cat > deployment-provenance.txt <<EOF
+          source_branch=unity6/crazygames-complete
+          source_commit=$(cat /tmp/namma-yatra-source-commit)
+          build_workflow_run=$(cat /tmp/namma-yatra-build-run-id)
+          artifact=NammaYatra-WebGL
+          unity_version=6000.6.12f1
+          EOF
+          git add -A
+          git commit -m "Publish verified Namma Yatra V12 WebGL preview"
+          git push origin HEAD:webgl-deploy --force
