@@ -54,19 +54,34 @@ namespace NammaYatra.UI
                 yield return null;
             }
 
-            if (!vehicle || !input || !cameraRig || !drivingCanvas)
+            // Resolve scene objects by component as well as by their expected names. Scene
+            // renames must not silently leave players trapped in the prototype HUD.
+            if (!vehicle) vehicle = FindFirstObjectByType<RickshawVehicleController>();
+            if (vehicle && !input) input = vehicle.GetComponent<RickshawInput>();
+            if (!cameraRig) cameraRig = FindFirstObjectByType<VehicleCameraRig>();
+            if (!drivingCanvas)
             {
-                Debug.LogError("[Namma Yatra Opening] Required player, camera or driving HUD was not created.");
+                var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+                drivingCanvas = canvases.FirstOrDefault(c =>
+                    c.name.ToLowerInvariant().Contains("driving") ||
+                    c.GetComponentsInChildren<Text>(true).Any(t =>
+                        t.text.ToLowerInvariant().Contains("journey")));
+            }
+
+            if (!vehicle || !input || !cameraRig)
+            {
+                Debug.LogError("[Namma Yatra Opening] Cannot open the menu: player, input or camera component is missing. " +
+                    $"vehicle={(bool)vehicle}, input={(bool)input}, camera={(bool)cameraRig}, hud={(bool)drivingCanvas}");
                 yield break;
             }
 
             input.SetInputLocked(true);
             cameraRig.SetMenuPresentation(true);
-            drivingCanvas.enabled = false;
+            if (drivingCanvas) drivingCanvas.enabled = false;
             BuildMenu();
             ShowPanel(mainPanel);
             UpdateOrientationGate();
-            Debug.Log("[Namma Yatra Opening] Main menu, route, garage, settings and landscape gate initialized.");
+            Debug.Log("[Namma Yatra Opening] Main menu, route, settings and landscape gate initialized.");
         }
 
         private void BuildMenu()
