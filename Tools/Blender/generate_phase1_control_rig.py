@@ -4,7 +4,7 @@ from mathutils import Vector
 OUT=os.getcwd()
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene; scene.unit_settings.system="METRIC"
-scene.render.engine="BLENDER_EEVEE_NEXT"; scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
+scene.render.engine="BLENDER_EEVEE"; scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"; scene.view_settings.look="AgX - Medium High Contrast"
 def mat(n,c,metal=0,rough=.5):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; b=m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value=(*c,1); b.inputs["Metallic"].default_value=metal; b.inputs["Roughness"].default_value=rough; return m
@@ -65,7 +65,15 @@ bpy.ops.object.camera_add(location=(6,-8,5)); cam=bpy.context.object; cam.data.l
 scene.render.filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig_Review.png")
 bpy.ops.render.render(write_still=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.blend"))
-bpy.ops.object.select_all(action="SELECT"); bpy.ops.wm.obj_export(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.obj"),export_selected_objects=True,export_materials=True,export_uv=True,export_normals=True,forward_axis="NEGATIVE_Z",up_axis="Y")
-for f in ["NammaYatra_Phase1_ControlRig.blend","NammaYatra_Phase1_ControlRig.obj","NammaYatra_Phase1_ControlRig_Review.png"]:
+bpy.ops.object.select_all(action="DESELECT")
+for obj in scene.objects:
+    if obj.type in {"MESH", "EMPTY"}:
+        obj.select_set(True)
+bpy.context.view_layer.objects.active = next((o for o in scene.objects if o.type == "MESH"), None)
+# FBX preserves the named wheel/control empties and their parent relationships for Unity.
+bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.fbx"),use_selection=True,apply_unit_scale=True,apply_scale_options="FBX_SCALE_ALL",bake_space_transform=False,object_types={"MESH","EMPTY"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False)
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.wm.obj_export(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.obj"),export_selected_objects=True,export_materials=True,export_uv=True,export_normals=True,forward_axis="NEGATIVE_Z",up_axis="Y")
+for f in ["NammaYatra_Phase1_ControlRig.blend","NammaYatra_Phase1_ControlRig.obj","NammaYatra_Phase1_ControlRig.fbx","NammaYatra_Phase1_ControlRig_Review.png"]:
  if not os.path.isfile(os.path.join(OUT,f)) or os.path.getsize(os.path.join(OUT,f))<1000: raise RuntimeError("Missing Phase 1 output: "+f)
-print("NAMMA_YATRA_PHASE1_CONTROL_RIG_OK")
+print("NAMMA_YATRA_PHASE1_CONTROL_RIG_OK | BLEND + FBX + OBJ + REVIEW PNG")
