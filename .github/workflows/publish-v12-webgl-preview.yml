@@ -1,11 +1,10 @@
 name: Publish Namma Yatra latest WebGL preview
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Namma Yatra WebGL build validation"]
+    types: [completed]
     branches: [unity6/crazygames-complete]
-    paths:
-      - .github/workflows/publish-v12-webgl-preview.yml
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,6 +12,7 @@ permissions:
 
 jobs:
   publish:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -26,8 +26,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          RUN_ID="52763429910"
-          echo "Using successful WebGL validation run $RUN_ID"
+          RUN_ID="${{ github.event.workflow_run.id }}"
+          SOURCE_COMMIT="${{ github.event.workflow_run.head_sha }}"
+          echo "Using successful WebGL validation run $RUN_ID for source commit $SOURCE_COMMIT"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-webgl
           if [[ -f /tmp/namma-yatra-webgl/index.html ]]; then
             BUILD_ROOT=/tmp/namma-yatra-webgl
@@ -40,6 +41,7 @@ jobs:
           fi
           echo "$BUILD_ROOT" > /tmp/namma-yatra-build-root
           echo "$RUN_ID" > /tmp/namma-yatra-build-run-id
+          echo "$SOURCE_COMMIT" > /tmp/namma-yatra-source-commit
 
       - name: Preserve preview loader and publish verified V12 build
         shell: bash
@@ -95,7 +97,7 @@ jobs:
 
           cat > deployment-provenance.txt <<EOF
           source_branch=unity6/crazygames-complete
-          source_commit=efc93fc269f9a9d687809360ad829aa54c2e51cd
+          source_commit=$(cat /tmp/namma-yatra-source-commit)
           build_workflow_run=$(cat /tmp/namma-yatra-build-run-id)
           artifact=NammaYatra-WebGL
           unity_version=6000.6.12f1
