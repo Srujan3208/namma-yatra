@@ -11,7 +11,7 @@ namespace NammaYatra.Vehicle
         private Transform vehicle, model;
         private Rigidbody body;
         private Vector3 follow;
-        private float lastSpeed, shake, roll, pitch;
+        private float lastSpeed, shake, roll;
         private bool ready;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -40,14 +40,8 @@ namespace NammaYatra.Vehicle
             lastSpeed = speed;
             float yaw = body ? body.angularVelocity.y : 0f;
 
-            // Body motion: lean out of corners, dive under braking, buzz with the engine.
+            // Body motion is handled by RickshawRig; only the camera bank uses roll here.
             roll = Mathf.Lerp(roll, Mathf.Clamp(yaw * speed * .9f, -7f, 7f), 6f * dt);
-            pitch = Mathf.Lerp(pitch, Mathf.Clamp(-accel * .55f, -3f, 4f), 5f * dt);
-            if (model)
-            {
-                model.localRotation = Quaternion.Euler(pitch, 0f, roll);
-                model.localPosition = Vector3.up * (Mathf.Sin(Time.time * (22f + speed * 2f)) * (.004f + speed * .0004f));
-            }
 
             shake = Mathf.MoveTowards(shake, accel < -6f ? .08f : speed * .0012f, dt * .4f);
             Vector3 offset = Offsets[View];

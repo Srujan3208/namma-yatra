@@ -97,54 +97,48 @@ namespace NammaYatra.UI
             scaler.matchWidthOrHeight = .5f;
             Transform t = go.transform;
 
-            Place(t, "pill", 185, 46, 340, 74);
-            Words(t, "<b><i>Namma Yatra</i></b>", 185, 34, 34);
-            Words(t, "<i>Someshwara – Agumbe – Sringeri</i>", 185, 66, 17);
-            routePanel = Place(t, "pill", 839, 52, 466, 86);
-            Words(t, "Someshwara  →  Agumbe  →  Sringeri", 839, 28, 22);
-            var track = Place(t, "pill", 839, 57, 414, 10);
-            track.GetComponent<RawImage>().color = new Color(3f, 3f, 3f, 1f);
+            // Centres and sizes are measured from the reference picture.
+            Place(t, "ref_title", 213, 55, 378, 74);
+            routePanel = Place(t, "ref_route", 839.5f, 51, 467, 86);
+            var track = Place(t, "pill", 839, 57, 414, 8);
             progress = Place(track, "pill", 0, 0, 0, 0);
             progress.GetComponent<RawImage>().texture = null;
             progress.GetComponent<RawImage>().color = new Color(1f, .75f, .1f);
             progress.anchorMin = Vector2.zero; progress.anchorMax = new Vector2(0f, 1f);
-            distance = Words(t, "", 839, 80, 19);
-            Place(t, "pill", 1358, 42, 118, 46); Words(t, "24°C", 1358, 42, 21);
-            Place(t, "pill", 1498, 42, 138, 46); clock = Words(t, "", 1498, 42, 20);
+            distance = Words(t, "", 839, 80, 18);
+            Place(t, "ref_weather", 1359, 40.5f, 120, 43);
+            Place(t, "ref_time", 1499.5f, 40.5f, 139, 43); clock = Words(t, "", 1513, 41, 18);
 
-            Button(t, "horn", 56, 357, 92, 92, down => input.SetTouch(RickshawInput.TouchControl.Horn, down));
-            Button(t, "light", 56, 459, 92, 92, down => { if (down) input.ToggleHeadlights(); });
-            Button(t, "camera", 1627, 328, 92, 92, down => { if (down) DriveFeel.NextView(); });
-            Button(t, "map", 1627, 428, 92, 92, down => { if (down) routePanel.gameObject.SetActive(!routePanel.gameObject.activeSelf); });
-            Button(t, "pause", 1627, 47, 82, 82, down =>
+            Button(t, "ref_horn", 56, 357, 88, 88, down => input.SetTouch(RickshawInput.TouchControl.Horn, down));
+            Button(t, "ref_light", 56, 459, 88, 88, down => { if (down) input.ToggleHeadlights(); });
+            Button(t, "ref_camera", 1627, 328, 86, 86, down => { if (down) DriveFeel.NextView(); });
+            Button(t, "ref_map", 1627, 428, 86, 86, down => { if (down) routePanel.gameObject.SetActive(!routePanel.gameObject.activeSelf); });
+            Button(t, "ref_pause", 1628.5f, 51, 73, 72, down =>
             {
                 var menu = FindFirstObjectByType<OpeningExperienceRuntime>();
                 if (!down && menu) menu.ReturnToMainMenu();
             });
-            Text fx = null;
-            Button(t, "pill", 1627, 222, 92, 56, down => { if (!down) { NammaYatra.Rendering.TwelveEffects.Step(); fx.text = "FX " + NammaYatra.Rendering.TwelveEffects.Level; } });
-            fx = Words(t, "FX 12", 1627, 222, 22);
-            Button(t, "brake", 1449, 839, 122, 132, down => input.SetTouch(RickshawInput.TouchControl.Brake, down));
-            Button(t, "gas", 1583, 809, 116, 214, Throttle);
+            Button(t, "ref_brake", 1448, 840, 118, 94, down => input.SetTouch(RickshawInput.TouchControl.Brake, down));
+            Button(t, "ref_gas", 1584, 811.5f, 104, 173, Throttle);
 
-            Place(t, "gearbox", 1628, 576, 80, 190);
-            knob = Place(t, "knob", 1628, 532, 58, 58);
+            Place(t, "ref_gear", 1628, 576.5f, 82, 165);
+            knob = Place(t, "knob", 1635, 531, 40, 40);
             string[] names = { "D", "N", "R" };
             for (int i = 0; i < 3; i++)
             {
                 int index = i;
-                Words(t, names[i], 1628, 532 + i * 45, 28);
-                var hit = Place(t, "knob", 1628, 532 + i * 45, 72, 44);
+                Words(t, names[i], 1635, 531 + i * 45, 28);
+                var hit = Place(t, "knob", 1628, 531 + i * 45, 72, 44);
                 hit.GetComponent<RawImage>().color = Color.clear;
                 hit.gameObject.AddComponent<EventTrigger>().triggers.Add(Click(() => { Throttle(false); gear = index; }));
             }
 
-            Place(t, "dial", 850, 882, 200, 174);
-            needle = Place(t, "needle", 850, 895, 8, 86);
+            Place(t, "ref_cluster", 858.5f, 865.5f, 463, 151);
+            needle = Place(t, "needle", 850, 868, 6, 66);
             needle.pivot = new Vector2(.5f, .08f);
-            speed = Words(t, "", 850, 868, 42);
+            speed = Words(t, "", 850, 852, 40);
 
-            var wheel = Place(t, "wheel", 231, 762, 308, 308);
+            var wheel = Place(t, "ref_wheel", 233, 764, 308, 308);
             wheel.gameObject.AddComponent<SteeringWheelControl>().Bind(input);
         }
 
@@ -175,7 +169,7 @@ namespace NammaYatra.UI
             float v = body ? body.linearVelocity.magnitude : 0f;
             metres += v * Time.deltaTime;
             float kmh = v * 3.6f;
-            speed.text = "<b>" + Mathf.RoundToInt(kmh) + "</b>\n<size=18>km/h</size>";
+            speed.text = "<b><i>" + Mathf.RoundToInt(kmh) + "</i></b>";
             distance.text = (metres / 1000f).ToString("0.0") + " km / 36.3 km";
             progress.anchorMax = new Vector2(Mathf.Clamp01(metres / 36300f), 1f);
             clock.text = DateTime.Now.ToString("h:mm tt");
@@ -186,9 +180,9 @@ namespace NammaYatra.UI
             needleAngle += needleVelocity * dt;
             needle.localEulerAngles = new Vector3(0f, 0f, needleAngle + (gas ? Mathf.Sin(Time.time * 40f) * .6f : 0f));
             // Gear knob eases between positions along a slight arc.
-            float y = Mathf.Lerp(knob.anchorMin.y, 1f - (532 + gear * 45) / 941f, 1f - Mathf.Exp(-14f * dt));
-            float bend = Mathf.Abs(y - (1f - (532 + gear * 45) / 941f)) * 60f;
-            knob.anchorMin = knob.anchorMax = new Vector2(1628f / 1672f, y);
+            float y = Mathf.Lerp(knob.anchorMin.y, 1f - (531 + gear * 45) / 941f, 1f - Mathf.Exp(-14f * dt));
+            float bend = Mathf.Abs(y - (1f - (531 + gear * 45) / 941f)) * 60f;
+            knob.anchorMin = knob.anchorMax = new Vector2(1635f / 1672f, y);
             knob.anchoredPosition = new Vector2(-bend, 0f);
         }
     }

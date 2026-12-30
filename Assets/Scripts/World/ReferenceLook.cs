@@ -1,4 +1,3 @@
-using System;
 using NammaYatra.Vehicle;
 using Surface_ = NammaYatra.Rendering.ProceduralSurface;
 using UnityEngine;
@@ -58,7 +57,15 @@ namespace NammaYatra.World
                     else if (key.StartsWith("moss")) materials[m] = moss;
                     else if (key.StartsWith("bark")) materials[m] = bark;
                     else if (key.StartsWith("leaf")) materials[m] = leaf;
-                    else materials[m].enableInstancing = true;
+                    else
+                    {
+                        // OBJ import keeps colour only; restore the glossy paint and metal.
+                        materials[m].enableInstancing = true;
+                        float gloss = key.StartsWith("glass") ? .95f : key.StartsWith("chrome") ? .82f
+                            : key.StartsWith("paint") || key.StartsWith("yellow") || key.StartsWith("lamp") || key.StartsWith("busred") || key.StartsWith("carwhite") ? .8f : .3f;
+                        materials[m].SetFloat("_Glossiness", gloss);
+                        materials[m].SetFloat("_Metallic", key.StartsWith("chrome") ? .9f : 0f);
+                    }
                 }
                 renderer.sharedMaterials = materials;
             }
@@ -90,49 +97,31 @@ namespace NammaYatra.World
             if (!road) return;
             // The road ribbon stores three vertices per point: edge, centre, edge.
             Vector3[] v = road.GetComponent<MeshFilter>().sharedMesh.vertices;
-            var random = new System.Random(36);
-            Func<float, float, float> range = (min, max) => Mathf.Lerp(min, max, (float)random.NextDouble());
-            int count = Mathf.Min(Points, v.Length / 3 - 1);
-            for (int i = 0; i < count; i++)
+            // Cliff, plants, trees, valley, waterfalls and rail are built from the shared geometry.
+            GhatBuilder.Build(road, v, transform, rock, moss, bark, leaf);
+            for (int i = 0; i < Mathf.Min(Points, v.Length / 3 - 1); i++)
             {
                 Vector3 c = road.transform.TransformPoint(v[i * 3 + 1]);
-                Vector3 n = road.transform.TransformPoint(v[i * 3 + 4]);
-                Vector3 step = n - c;
+                Vector3 step = road.transform.TransformPoint(v[i * 3 + 4]) - c;
                 if (step.sqrMagnitude < .01f) continue;
                 Quaternion face = Quaternion.LookRotation(step);
                 Vector3 right = Vector3.Cross(Vector3.up, step).normalized;
-                Vector3 mid = (c + n) * .5f;
-                Model("guardrail", mid + right * 3.4f, face, new Vector3(1f, 1f, step.magnitude / 4f));
-                Model("marker", c - right * 3.2f, face, Vector3.one);
-                for (int k = 0; k < 2; k++)
-                    Model("rock", mid - right * (8f + k * .7f) + Vector3.up * (.8f + k * 2.4f),
-                        Quaternion.Euler(0f, range(0f, 360f), 0f), Vector3.one * range(2.2f, 3f));
-                if (i % 2 == 0)
-                    for (int k = 0; k < 3; k++)
-                        Model("fern", c - right * range(3.6f, 6f) + step * k / 3f,
-                            Quaternion.Euler(0f, range(0f, 360f), 0f), Vector3.one * range(.9f, 1.5f));
-                if (i % 3 == 0)
-                {
-                    Model("tree", mid + right * range(5.5f, 9f) - Vector3.up, Quaternion.Euler(0f, range(0f, 360f), 0f), Vector3.one * range(.8f, 1.1f));
-                    Model("tree", mid - right * range(10f, 12f) + Vector3.up * 3f, Quaternion.Euler(0f, range(0f, 360f), 0f), Vector3.one * range(.8f, 1f));
-                }
-                if (i == 3) BuildSign(c - right * 4.6f, face);
-                if (i == count - 8) Model("temple", c + right * 18f, face, Vector3.one);
+                if (i == 3) BuildSign(c - right * 3.9f, face);
+                if (i == Points - 8) Model("temple", c + right * 30f, face, Vector3.one);
             }
         }
 
         private void BuildSign(Vector3 at, Quaternion face)
         {
             Model("sign", at, face, Vector3.one * .85f);
-            var text = new GameObject("Sign text").AddComponent<TextMesh>();
-            text.transform.SetParent(transform, false);
-            text.transform.SetPositionAndRotation(at + Vector3.up * 2.12f - face * Vector3.forward * .08f, face);
-            text.text = "Agumbe Ghat  \u2191";
-            text.font = Font();
-            text.GetComponent<MeshRenderer>().sharedMaterial = text.font.material;
-            text.anchor = TextAnchor.MiddleCenter;
-            text.fontSize = 64;
-            text.characterSize = .04f;
+            // The board face, with its Kannada lettering, comes straight from the reference picture.
+            var board = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(board.GetComponent<Collider>());
+            board.transform.SetParent(transform, false);
+            board.transform.SetPositionAndRotation(at + Vector3.up * 2.12f - face * Vector3.forward * .08f, face);
+            board.transform.localScale = new Vector3(2.26f, 1.86f, 1f);
+            var material = new Material(Shader.Find("Unlit/Texture")) { mainTexture = Resources.Load<Texture2D>("Hud/ref_sign") };
+            board.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         private Font Font() => font ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
