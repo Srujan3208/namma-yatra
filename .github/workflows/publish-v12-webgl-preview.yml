@@ -47,7 +47,20 @@ jobs:
           set -euo pipefail
           git fetch origin webgl-deploy
           git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
-          git show FETCH_HEAD:vercel.json > /tmp/namma-yatra-vercel.json
+          if git cat-file -e FETCH_HEAD:vercel.json 2>/dev/null; then
+            git show FETCH_HEAD:vercel.json > /tmp/namma-yatra-vercel.json
+          else
+            cat > /tmp/namma-yatra-vercel.json <<'JSON'
+          {
+            "headers": [
+              { "source": "/Build/(.*\\.data\\.unityweb)", "headers": [{ "key": "Content-Type", "value": "application/octet-stream" }, { "key": "Content-Encoding", "value": "br" }, { "key": "Cache-Control", "value": "public, max-age=60, no-transform" }] },
+              { "source": "/Build/(.*\\.wasm\\.unityweb)", "headers": [{ "key": "Content-Type", "value": "application/wasm" }, { "key": "Content-Encoding", "value": "br" }, { "key": "Cache-Control", "value": "public, max-age=60, no-transform" }] },
+              { "source": "/Build/(.*\\.framework\\.js\\.unityweb)", "headers": [{ "key": "Content-Type", "value": "application/javascript; charset=utf-8" }, { "key": "Content-Encoding", "value": "br" }, { "key": "Cache-Control", "value": "public, max-age=60, no-transform" }] },
+              { "source": "/Build/(.*\\.loader\\.js)", "headers": [{ "key": "Content-Type", "value": "application/javascript; charset=utf-8" }] }
+            ]
+          }
+          JSON
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --orphan webgl-deploy
