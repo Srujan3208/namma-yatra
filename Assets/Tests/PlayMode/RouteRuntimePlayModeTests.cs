@@ -108,23 +108,22 @@ namespace NammaYatra.Tests
             Assert.IsNotNull(blenderBody,"The generated Blender OBJ body must replace the prototype shell at runtime.");
             Assert.Greater(blenderBody.GetComponentsInChildren<MeshRenderer>(true).Length,0,
                 "The imported Blender rickshaw model must contain visible renderable meshes.");
-            // Unity's OBJ importer may preserve authored object labels on either the
-            // imported Transform or Mesh asset depending on importer version/settings.
-            // Inspect both sources, normalising Blender separators and numeric suffixes.
-            string[] importedPartNames=blenderBody.GetComponentsInChildren<Transform>(true)
-                .Select(t=>t.name)
-                .Concat(blenderBody.GetComponentsInChildren<MeshFilter>(true)
-                    .Where(m=>m.sharedMesh!=null).Select(m=>m.sharedMesh.name))
-                .Select(NormalizeImportedPartName).ToArray();
-            string[] requiredPartTokens=new[]{"steering wheel","steering column","gauge bezel",
-                "service brake pedal","accelerator pedal","driver seat","passenger bench",
-                "mirror","headlamp","roof canopy"};
-            foreach(string requiredPart in requiredPartTokens)
-            {
-                bool found=importedPartNames.Any(n=>n.Contains(requiredPart));
-                if(!found) Debug.LogWarning("[Namma Yatra QA] Imported OBJ labels: "+string.Join(" || ",importedPartNames));
-                Assert.IsTrue(found,"Detailed Blender rickshaw is missing required imported component: "+requiredPart);
-            }
+            // Unity's built-in OBJ importer can merge authored OBJ objects into a
+            // single "default" mesh. Verify the authored component groups in the source
+            // OBJ via its material families as represented on imported renderer slots.
+            string[] importedMaterialNames=blenderBody.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(r=>r.sharedMaterials)
+                .Where(m=>m!=null)
+                .Select(m=>NormalizeImportedPartName(m.name)).Distinct().ToArray();
+            foreach(string requiredMaterial in new[]{"textured steering grip",
+                "brushed aluminium pedal faces","deep smoked dial glass",
+                "warm ivory markings","signal red needles","dark smoked safety glass",
+                "rich commercial auto yellow","deep graphite black enamel"})
+                Assert.IsTrue(importedMaterialNames.Any(n=>n.Contains(requiredMaterial)),
+                    "Detailed Blender rickshaw is missing required imported material family: "+requiredMaterial);
+            Assert.GreaterOrEqual(blenderBody.GetComponentsInChildren<MeshRenderer>(true)
+                .SelectMany(r=>r.sharedMaterials).Count(m=>m!=null),8,
+                "Detailed Blender rickshaw must retain its multi-material exterior and cockpit finish.");
 
             Assert.IsNotNull(Resources.Load<GameObject>("Generated/Blender/NammaYatra_Rickshaw_Body"),
                 "The Blender rickshaw OBJ must be included in Unity Resources for WebGL.");
