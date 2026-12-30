@@ -279,7 +279,9 @@ for material in bpy.data.materials:
 
 # Save an editable native Blender master and configure a clean studio preview.
 scene=bpy.context.scene
-scene.render.engine="BLENDER_EEVEE"
+scene.render.engine="CYCLES"
+scene.cycles.device="CPU"
+scene.cycles.samples=16
 scene.render.resolution_x=1600
 scene.render.resolution_y=1200
 scene.render.resolution_percentage=100
