@@ -27,14 +27,9 @@ namespace NammaYatra.Vehicle
                 return false;
             }
 
-            foreach (string partName in ReplacedPrototypeParts)
-            {
-                Transform part = vehicleRoot.Find(partName);
-                if (!part) continue;
-                foreach (Renderer renderer in part.GetComponentsInChildren<Renderer>(true))
-                    renderer.enabled = false;
-            }
-
+            // Instantiate and validate the imported mesh before hiding any fallback geometry.
+            // If the OBJ importer returns an empty or mis-scaled model, the procedural body
+            // must remain visible rather than leaving the vehicle with missing body panels.
             GameObject instance = Object.Instantiate(model, vehicleRoot, false);
             instance.name = "Blender production rickshaw body shell";
             instance.transform.localPosition = Vector3.zero;
@@ -59,6 +54,14 @@ namespace NammaYatra.Vehicle
                 Object.Destroy(instance);
                 Debug.LogError("[Namma Yatra Blender] Imported OBJ dimensions are outside the expected rickshaw envelope (including mirrors): " + size);
                 return false;
+            }
+
+            foreach (string partName in ReplacedPrototypeParts)
+            {
+                Transform part = vehicleRoot.Find(partName);
+                if (!part) continue;
+                foreach (Renderer renderer in part.GetComponentsInChildren<Renderer>(true))
+                    renderer.enabled = false;
             }
 
             foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
