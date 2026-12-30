@@ -12,10 +12,10 @@ namespace NammaYatra.Rendering
     {
         [SerializeField, Range(0f, 1f)] private float motionBlur = .32f;
         [SerializeField, Range(0f, 1f)] private float ambientOcclusion = .34f;
-        [SerializeField, Range(.5f, 1.5f)] private float exposure = .86f;
-        [SerializeField, Range(.5f, 1.5f)] private float contrast = 1.08f;
-        [SerializeField, Range(0f, 1.5f)] private float saturation = .98f;
-        [SerializeField, Range(-.2f, .2f)] private float warmShift = .008f;
+        [SerializeField, Range(.5f, 1.5f)] private float exposure = .74f;
+        [SerializeField, Range(.5f, 1.5f)] private float contrast = 1.16f;
+        [SerializeField, Range(0f, 1.5f)] private float saturation = 1.04f;
+        [SerializeField, Range(-.2f, .2f)] private float warmShift = 0f;
 
         private Material material;
         private Camera attachedCamera;
