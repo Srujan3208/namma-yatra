@@ -83,12 +83,10 @@ jobs:
           blender --background --factory-startup --python Tools/Blender/generate_phase1_control_rig.py
           test -s NammaYatra_Phase1_ControlRig.blend
           test -s NammaYatra_Phase1_ControlRig.obj
-          test -s NammaYatra_Phase1_ControlRig.fbx
           test -s NammaYatra_Phase1_ControlRig_Review.png
           mkdir -p Assets/Generated/Blender
           cp NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/
           cp NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/
-          cp NammaYatra_Phase1_ControlRig.fbx Assets/Generated/Blender/
           cp NammaYatra_Phase1_ControlRig_Review.png Assets/Generated/Blender/
 
       - name: Upload Blender source and Unity interchange package
@@ -115,7 +113,6 @@ jobs:
             Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj
-            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.fbx
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj
@@ -127,7 +124,6 @@ jobs:
             Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl
             NammaYatra_Phase1_ControlRig.blend
             NammaYatra_Phase1_ControlRig.obj
-            NammaYatra_Phase1_ControlRig.fbx
             NammaYatra_Phase1_ControlRig_Review.png
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj
@@ -137,7 +133,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.fbx Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
+          git add Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
           if git diff --cached --quiet; then
             echo "Generated Blender assets are unchanged."
             exit 0

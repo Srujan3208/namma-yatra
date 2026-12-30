@@ -71,7 +71,18 @@ for obj in scene.objects:
         obj.select_set(True)
 bpy.context.view_layer.objects.active = next((o for o in scene.objects if o.type == "MESH"), None)
 # FBX preserves the named wheel/control empties and their parent relationships for Unity.
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.fbx"),use_selection=True,apply_unit_scale=True,apply_scale_options="FBX_SCALE_ALL",bake_space_transform=False,object_types={"MESH","EMPTY"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False)
+# Blender 5.0 FBX exporter no longer exposes use_selection. Filter object_types,
+# and temporarily hide non-asset cameras/lights so only rig meshes and empties export.
+_hidden = []
+for _obj in scene.objects:
+    if _obj.type not in {"MESH", "EMPTY"}:
+        _hidden.append((_obj, _obj.hide_get()))
+        _obj.hide_set(True)
+try:
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.fbx"),apply_unit_scale=True,apply_scale_options="FBX_SCALE_ALL",bake_space_transform=False,object_types={"MESH","EMPTY"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False)
+finally:
+    for _obj, _was_hidden in _hidden:
+        _obj.hide_set(_was_hidden)
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.wm.obj_export(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.obj"),export_selected_objects=True,export_materials=True,export_uv=True,export_normals=True,forward_axis="NEGATIVE_Z",up_axis="Y")
 for f in ["NammaYatra_Phase1_ControlRig.blend","NammaYatra_Phase1_ControlRig.obj","NammaYatra_Phase1_ControlRig.fbx","NammaYatra_Phase1_ControlRig_Review.png"]:
