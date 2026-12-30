@@ -1,5 +1,5 @@
 name: Publish Namma Yatra WebGL to Cloudflare preview source
-# Re-run publication after a verified Unity WebGL build.
+# Re-run publication after a verified Unity WebGL build. Latest-source republish.
 
 on:
   push:
