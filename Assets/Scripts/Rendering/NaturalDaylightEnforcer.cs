@@ -66,7 +66,7 @@ namespace NammaYatra.Rendering
             RenderSettings.ambientSkyColor = new Color(.78f, .86f, .94f);
             RenderSettings.ambientEquatorColor = new Color(.69f, .76f, .68f);
             RenderSettings.ambientGroundColor = new Color(.50f, .53f, .43f);
-            RenderSettings.ambientIntensity = 0.82f;
+            RenderSettings.ambientIntensity = 1.5f;
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, new Color(.78f, .84f, .82f), .12f);
             RenderSettings.fogStartDistance = 240f;
             RenderSettings.fogEndDistance = 1250f;
