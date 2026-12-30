@@ -36,7 +36,7 @@ permissions:
 jobs:
   build-webgl:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    name: Unity 6000.7.1f1 WebGL build
+    name: Unity 6000.6.12f1 WebGL build
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -67,7 +67,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: .
-          unityVersion: 6000.7.1f1
+          unityVersion: 6000.6.12f1
           containerRegistryImageVersion: 4
           targetPlatform: WebGL
           buildName: NammaYatra
