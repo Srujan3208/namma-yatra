@@ -1,16 +1,18 @@
 name: Publish Namma Yatra WebGL to Cloudflare preview source
-# Re-run publication after a verified Unity WebGL build. Latest-source republish.
+# Publish only the artifact produced by the exact successful Unity build run.
+# Never select "latest successful" implicitly: that can republish stale gameplay.
 
 on:
-  push:
-    branches: [unity6/crazygames-complete, feature/namma-yatra-v7-gameplay-preview]
-    paths:
-      - .github/workflows/publish-webgl-to-vercel.yml
   workflow_run:
     workflows: ["Namma Yatra WebGL build validation"]
     types: [completed]
     branches: [unity6/crazygames-complete, feature/namma-yatra-v7-gameplay-preview]
   workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Exact successful Namma Yatra WebGL build workflow run ID"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -18,38 +20,66 @@ permissions:
 
 jobs:
   publish-static-build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout deployment source
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Select and download successful Unity WebGL artifact
+      - name: Validate exact build run and download its artifact
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          EVENT_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          MANUAL_BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        shell: bash
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "workflow_run" ]]; then
             RUN_ID="$EVENT_RUN_ID"
+            EXPECTED_SHA="$EVENT_HEAD_SHA"
+            EXPECTED_BRANCH="$EVENT_HEAD_BRANCH"
           else
-            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Namma Yatra WebGL build validation" --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+            RUN_ID="$MANUAL_BUILD_RUN_ID"
+            [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::build_run_id must be numeric"; exit 1; }
+            RUN_JSON="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json name,conclusion,headSha,headBranch)"
+            NAME="$(jq -r '.name' <<<"$RUN_JSON")"
+            CONCLUSION="$(jq -r '.conclusion' <<<"$RUN_JSON")"
+            EXPECTED_SHA="$(jq -r '.headSha' <<<"$RUN_JSON")"
+            EXPECTED_BRANCH="$(jq -r '.headBranch' <<<"$RUN_JSON")"
+            [[ "$NAME" == "Namma Yatra WebGL build validation" ]] || { echo "::error::Selected run is not the Unity WebGL build workflow"; exit 1; }
+            [[ "$CONCLUSION" == "success" ]] || { echo "::error::Selected Unity build did not succeed"; exit 1; }
           fi
-          test -n "$RUN_ID" && test "$RUN_ID" != "null"
-          echo "Publishing WebGL artifact from workflow run $RUN_ID"
+
+          [[ -n "$RUN_ID" && "$RUN_ID" != "null" ]] || { echo "::error::Missing exact build run ID"; exit 1; }
+          [[ -n "$EXPECTED_SHA" && "$EXPECTED_SHA" != "null" ]] || { echo "::error::Missing build source SHA"; exit 1; }
+          [[ "$EXPECTED_BRANCH" == "unity6/crazygames-complete" || "$EXPECTED_BRANCH" == "feature/namma-yatra-v7-gameplay-preview" ]] || { echo "::error::Unexpected build branch: $EXPECTED_BRANCH"; exit 1; }
+
+          RUN_JSON="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json name,conclusion,headSha,headBranch)"
+          [[ "$(jq -r '.name' <<<"$RUN_JSON")" == "Namma Yatra WebGL build validation" ]] || { echo "::error::Wrong workflow for selected artifact"; exit 1; }
+          [[ "$(jq -r '.conclusion' <<<"$RUN_JSON")" == "success" ]] || { echo "::error::Build run is not successful"; exit 1; }
+          [[ "$(jq -r '.headSha' <<<"$RUN_JSON")" == "$EXPECTED_SHA" ]] || { echo "::error::Build SHA mismatch"; exit 1; }
+          [[ "$(jq -r '.headBranch' <<<"$RUN_JSON")" == "$EXPECTED_BRANCH" ]] || { echo "::error::Build branch mismatch"; exit 1; }
+
+          mkdir -p /tmp/namma-yatra-artifact
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-artifact
           test -f /tmp/namma-yatra-artifact/NammaYatra/index.html
-          echo "$RUN_ID" > /tmp/namma-yatra-run-id
+          printf '%s\n' "$RUN_ID" > /tmp/namma-yatra-run-id
+          printf '%s\n' "$EXPECTED_SHA" > /tmp/namma-yatra-source-sha
+          printf '%s\n' "$EXPECTED_BRANCH" > /tmp/namma-yatra-source-branch
+          echo "Validated exact WebGL artifact: run=$RUN_ID branch=$EXPECTED_BRANCH sha=$EXPECTED_SHA"
 
       - name: Preserve branded responsive loader
         run: |
+          set -euo pipefail
           git fetch origin webgl-deploy
           git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
 
-      - name: Publish build files with synchronized Unity asset hashes
+      - name: Prepare and validate published WebGL files
         shell: bash
         run: |
           set -euo pipefail
@@ -77,27 +107,27 @@ jobs:
               files = sorted(build.glob(glob))
               if len(files) != 1:
                   raise SystemExit(f"Expected exactly one {label} asset matching {glob}; found {len(files)}")
-              filename = files[0].name
-              html, count = re.subn(pattern, lambda m: m.group(1) + filename + m.group(2), html)
+              html, count = re.subn(pattern, lambda m: m.group(1) + files[0].name + m.group(2), html)
               if count != 1:
-                  raise SystemExit(f"Expected exactly one branded loader reference for {label}; replaced {count}")
-              print(f"Synchronized {label}: {filename}")
+                  raise SystemExit(f"Expected exactly one loader reference for {label}; replaced {count}")
+              print(f"Synchronized {label}: {files[0].name}")
           Path("index.html").write_text(html, encoding="utf-8")
-          PY
 
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          refs = re.findall(r'(?:loaderUrl|dataUrl|frameworkUrl|codeUrl)=?[^"]*"([^"]+)"', html)
           required = re.findall(r'(?:loaderUrl=buildUrl[+]|dataUrl:buildUrl[+]|frameworkUrl:buildUrl[+]|codeUrl:buildUrl[+])"([^"]+)"', html)
           if len(required) != 4:
-              raise SystemExit(f"Expected four Unity build asset references, found {len(required)}")
+              raise SystemExit(f"Expected four Unity asset references, found {len(required)}")
           for filename in required:
-              if not (Path("Build") / filename).is_file():
-                  raise SystemExit(f"index.html references missing Unity asset: {filename}")
-          print("Verified all four Unity WebGL asset references exist in Build/.")
+              if not (build / filename).is_file():
+                  raise SystemExit(f"index.html references missing asset: {filename}")
+          print("Verified all four Unity WebGL asset references.")
           PY
+
+          cat > deployment-provenance.txt <<EOF
+          build_run_id=$(cat /tmp/namma-yatra-run-id)
+          source_branch=$(cat /tmp/namma-yatra-source-branch)
+          source_commit=$(cat /tmp/namma-yatra-source-sha)
+          published_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          EOF
 
           cat > vercel.json <<'JSON'
           {
@@ -127,5 +157,5 @@ jobs:
           }
           JSON
           git add -A
-          git commit -m "Fix WebGL preview asset hash mismatch and publish"
+          git commit -m "Publish verified Namma Yatra WebGL build"
           git push origin HEAD:webgl-deploy --force
