@@ -26,11 +26,13 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y curl xz-utils libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxrender1 libxfixes3 libxext6 libx11-6 libxxf86vm1 libxkbcommon0
-          curl -fL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz -o /tmp/blender.tar.xz
-          curl -fL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.17.sha256 -o /tmp/blender.sha256
-          grep 'blender-4.5.17-linux-x64.tar.xz' /tmp/blender.sha256 > /tmp/blender-check.txt
-          (cd /tmp && sha256sum -c blender-check.txt)
-          tar -xJf /tmp/blender.tar.xz -C /opt
+          # Use the official Blender mirror: GitHub-hosted runners received HTTP 403
+          # from download.blender.org. This is the official Linux x86_64 LTS archive.
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 \
+            https://mirror.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz \
+            -o /tmp/blender-4.5.17-linux-x64.tar.xz
+          echo "b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d  /tmp/blender-4.5.17-linux-x64.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/blender-4.5.17-linux-x64.tar.xz -C /opt
           echo "/opt/blender-4.5.17-linux-x64" >> "$GITHUB_PATH"
           /opt/blender-4.5.17-linux-x64/blender --version
       - name: Real Blender FBX exporter preflight
