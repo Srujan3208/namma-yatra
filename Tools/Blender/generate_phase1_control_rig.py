@@ -4,7 +4,8 @@ from mathutils import Vector
 OUT=os.getcwd()
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene; scene.unit_settings.system="METRIC"
-scene.render.engine="BLENDER_EEVEE"; scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
+engine_ids = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engine_ids else "BLENDER_EEVEE" scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"; scene.view_settings.look="AgX - Medium High Contrast"
 def mat(n,c,metal=0,rough=.5):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; b=m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value=(*c,1); b.inputs["Metallic"].default_value=metal; b.inputs["Roughness"].default_value=rough; return m
@@ -78,40 +79,26 @@ for obj in scene.objects:
     if obj.type in {"MESH", "EMPTY"}:
         obj.select_set(True)
 bpy.context.view_layer.objects.active = next((o for o in scene.objects if o.type == "MESH"), None)
-# FBX preserves the named wheel/control empties and their parent relationships for Unity.
-# Blender 5.0 FBX exporter no longer exposes use_selection. Filter object_types,
-# and temporarily hide non-asset cameras/lights so only rig meshes and empties export.
-# Blender releases have changed FBX operator properties. Inspect the live RNA
-# contract and pass only supported properties; never guess a version-specific kwarg.
-_hidden = []
-for _obj in scene.objects:
-    if _obj.type not in {"MESH", "EMPTY"}:
-        _hidden.append((_obj, _obj.hide_get()))
-        _obj.hide_set(True)
-try:
-    fbx_operator = bpy.ops.export_scene.fbx
-    fbx_properties = {prop.identifier for prop in fbx_operator.get_rna_type().properties}
-    fbx_options = {
-        "filepath": os.path.join(OUT, "NammaYatra_Phase1_ControlRig.fbx"),
-        "apply_unit_scale": True,
-        "apply_scale_options": "FBX_SCALE_ALL",
-        "bake_space_transform": False,
-        "object_types": {"MESH", "EMPTY"},
-        "axis_forward": "-Z",
-        "axis_up": "Y",
-        "add_leaf_bones": False,
-        "use_selection": True,
-    }
-    fbx_options = {key: value for key, value in fbx_options.items() if key in fbx_properties}
-    if "filepath" not in fbx_options:
-        raise RuntimeError("Blender FBX exporter does not expose a filepath property")
-    print("FBX exporter supported properties:", sorted(fbx_properties))
-    print("FBX exporter selected options:", sorted(fbx_options))
-    fbx_operator(**fbx_options)
-finally:
-    for _obj, _was_hidden in _hidden:
-        _obj.hide_set(_was_hidden)
+# FBX preserves named wheel/control empties and their parent hierarchy.
+# Blender 4.5 LTS is pinned in CI; its FBX operator is tested before production.
 fbx_path = os.path.join(OUT, "NammaYatra_Phase1_ControlRig.fbx")
+bpy.ops.object.select_all(action="DESELECT")
+asset_objects = [obj for obj in scene.objects if obj.type in {"MESH", "EMPTY"}]
+for obj in asset_objects:
+    obj.hide_set(False)
+    obj.select_set(True)
+bpy.context.view_layer.objects.active = next((obj for obj in asset_objects if obj.type == "MESH"), None)
+bpy.ops.export_scene.fbx(
+    filepath=fbx_path,
+    use_selection=True,
+    object_types={"MESH", "EMPTY"},
+    apply_unit_scale=True,
+    apply_scale_options="FBX_SCALE_ALL",
+    bake_space_transform=False,
+    axis_forward="-Z",
+    axis_up="Y",
+    add_leaf_bones=False,
+)
 if not os.path.isfile(fbx_path) or os.path.getsize(fbx_path) < 1000:
     raise RuntimeError("FBX exporter did not produce a valid rig file")
 bpy.ops.object.select_all(action="SELECT")
