@@ -5,7 +5,8 @@ OUT=os.getcwd()
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene; scene.unit_settings.system="METRIC"
 engine_ids = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
-scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engine_ids else "BLENDER_EEVEE" scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
+scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engine_ids else "BLENDER_EEVEE"
+scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"; scene.view_settings.look="AgX - Medium High Contrast"
 def mat(n,c,metal=0,rough=.5):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; b=m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value=(*c,1); b.inputs["Metallic"].default_value=metal; b.inputs["Roughness"].default_value=rough; return m
