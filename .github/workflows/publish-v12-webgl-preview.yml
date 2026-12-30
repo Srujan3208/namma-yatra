@@ -1,0 +1,81 @@
+name: Publish Namma Yatra V12 WebGL preview
+
+on:
+  push:
+    branches: [unity6/crazygames-complete]
+    paths:
+      - .github/workflows/publish-v12-webgl-preview.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Download exact successful V12 import artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Import V12 Unity project and build WebGL" --branch unity6/crazygames-complete --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          test -n "$RUN_ID" && test "$RUN_ID" != "null"
+          echo "Using V12 import run $RUN_ID"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-V12-WebGL --dir /tmp/namma-yatra-v12
+          test -f /tmp/namma-yatra-v12/NammaYatra/index.html
+          echo "$RUN_ID" > /tmp/namma-yatra-v12-run-id
+
+      - name: Preserve preview loader and publish verified V12 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin webgl-deploy
+          git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan webgl-deploy
+          git rm -rf . >/dev/null 2>&1 || true
+          git clean -fdx
+          cp -a /tmp/namma-yatra-v12/NammaYatra/. .
+          cp /tmp/namma-yatra-index.html ./index.html
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          build = Path("Build")
+          html = Path("index.html").read_text(encoding="utf-8")
+          specs = {
+              "loader": ("*.loader.js", r'(?m)(const loaderUrl=buildUrl\+")[^"]+("; )'),
+              "data": ("*.data.unityweb", r'(?m)(dataUrl:buildUrl\+")[^"]+(",)'),
+              "framework": ("*.framework.js.unityweb", r'(?m)(frameworkUrl:buildUrl\+")[^"]+(",)'),
+              "wasm": ("*.wasm.unityweb", r'(?m)(codeUrl:buildUrl\+")[^"]+(",)'),
+          }
+          for label, (glob, pattern) in specs.items():
+              files = sorted(build.glob(glob))
+              if len(files) != 1:
+                  raise SystemExit(f"Expected one {label} file for {glob}, found {len(files)}")
+              html, count = re.subn(pattern, lambda m: m.group(1)+files[0].name+m.group(2), html)
+              if count != 1:
+                  raise SystemExit(f"Expected one {label} reference in loader, replaced {count}")
+              print(f"Verified {label}: {files[0].name}")
+          Path("index.html").write_text(html, encoding="utf-8")
+          PY
+
+          cat > deployment-provenance.txt <<EOF
+          source_branch=unity6/crazygames-complete
+          source_commit=6948206c8c69de6205b5cc0be07b6d5ae6710b7c
+          import_workflow_run=$(cat /tmp/namma-yatra-v12-run-id)
+          artifact=NammaYatra-V12-WebGL
+          unity_version=6000.6.12f1
+          EOF
+          git add -A
+          git commit -m "Publish verified Namma Yatra V12 WebGL preview"
+          git push origin HEAD:webgl-deploy --force
