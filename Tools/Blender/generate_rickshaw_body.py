@@ -1,5 +1,6 @@
 import bpy
 import math
+import os
 from mathutils import Vector
 
 # Namma Yatra - production Indian auto-rickshaw exterior.
@@ -304,7 +305,7 @@ bpy.ops.object.camera_add(location=(4.8,-6.8,3.7))
 studio=bpy.context.object;studio.name="Studio | rickshaw three-quarter hero camera";studio.data.lens=52
 studio.rotation_euler=(Vector((0,0,1.15))-studio.location).to_track_quat("-Z","Y").to_euler()
 scene.camera=studio
-scene.render.filepath="//NammaYatra_Rickshaw_Studio.png"
+scene.render.filepath=os.path.abspath("NammaYatra_Rickshaw_Studio.png")
 bpy.ops.render.render(write_still=True)
 print("NAMMA_YATRA_RICKSHAW_STUDIO_RENDER_OK")
 
