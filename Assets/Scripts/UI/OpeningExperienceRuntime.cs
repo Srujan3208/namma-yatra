@@ -94,21 +94,18 @@ namespace NammaYatra.UI
                 new Color(.015f, .035f, .045f, .48f), Vector2.zero, Vector2.one);
             shade.transform.SetAsFirstSibling();
 
-            mainPanel = Panel(root.transform, "Main menu panel", new Color(.025f, .055f, .065f, .78f),
-                new Vector2(.04f, .10f), new Vector2(.48f, .90f));
-            Label(mainPanel.transform, "Brand", "NAMMA YATRA", 42, new Vector2(.06f, .76f), new Vector2(.88f, .13f), TextAnchor.MiddleLeft);
-            Label(mainPanel.transform, "Tagline", "THE WESTERN GHATS ROAD JOURNEY", 15,
-                new Vector2(.07f, .69f), new Vector2(.86f, .07f), TextAnchor.MiddleLeft);
-            Label(mainPanel.transform, "Route subtitle", "SOMESHWARA  /  AGUMBE  /  SRINGERI", 17,
-                new Vector2(.07f, .59f), new Vector2(.86f, .07f), TextAnchor.MiddleLeft);
-            ButtonAt(mainPanel.transform, "DRIVE NOW", new Vector2(.07f, .43f), new Vector2(.86f, .12f), StartDriving);
-            ButtonAt(mainPanel.transform, "ROUTE  &  MAP", new Vector2(.07f, .29f), new Vector2(.41f, .10f), () => ShowPanel(routePanel));
-            ButtonAt(mainPanel.transform, "GARAGE", new Vector2(.52f, .29f), new Vector2(.41f, .10f), () => ShowPanel(garagePanel));
-            ButtonAt(mainPanel.transform, "SETTINGS", new Vector2(.07f, .15f), new Vector2(.41f, .10f), () => ShowPanel(settingsPanel));
-            Button continueButton = ButtonAt(mainPanel.transform, "CONTINUE (COMING SOON)", new Vector2(.52f, .15f), new Vector2(.41f, .10f), ContinueDriving);
-            continueButton.interactable = false;
-            Label(mainPanel.transform, "Build status", "EARLY ACCESS PROTOTYPE  •  ROUTE & VEHICLE IN DEVELOPMENT",
-                11, new Vector2(.07f, .04f), new Vector2(.86f, .07f), TextAnchor.MiddleLeft);
+            mainPanel = Panel(root.transform, "Main menu panel", new Color(.012f, .035f, .052f, .70f),
+                new Vector2(.035f, .07f), new Vector2(.965f, .93f));
+            Label(mainPanel.transform, "Brand", "NAMMA YATRA", 48, new Vector2(.06f, .73f), new Vector2(.94f, .88f), TextAnchor.MiddleLeft);
+            Label(mainPanel.transform, "Tagline", "DRIVE THE WESTERN GHATS", 17,
+                new Vector2(.06f, .65f), new Vector2(.94f, .72f), TextAnchor.MiddleLeft);
+            Label(mainPanel.transform, "Route subtitle", "SOMESHWARA  /  AGUMBE  /  SRINGERI", 15,
+                new Vector2(.06f, .57f), new Vector2(.94f, .64f), TextAnchor.MiddleLeft);
+            ButtonAt(mainPanel.transform, "PLAY", new Vector2(.06f, .27f), new Vector2(.34f, .43f), StartDriving);
+            ButtonAt(mainPanel.transform, "SETTINGS", new Vector2(.37f, .27f), new Vector2(.65f, .43f), () => ShowPanel(settingsPanel));
+            ButtonAt(mainPanel.transform, "MAP", new Vector2(.68f, .27f), new Vector2(.94f, .43f), () => ShowPanel(routePanel));
+            Label(mainPanel.transform, "Build status", "EARLY ACCESS  •  V12",
+                12, new Vector2(.06f, .08f), new Vector2(.94f, .15f), TextAnchor.MiddleLeft);
 
             routePanel = Panel(root.transform, "Route selection panel", new Color(.025f, .055f, .065f, .92f),
                 new Vector2(.08f, .08f), new Vector2(.62f, .92f));
@@ -275,7 +272,9 @@ namespace NammaYatra.UI
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform;
-            rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
+            rect.anchorMin = new Vector2(Mathf.Min(min.x, max.x), Mathf.Min(min.y, max.y));
+            rect.anchorMax = new Vector2(Mathf.Max(min.x, max.x), Mathf.Max(min.y, max.y));
+            rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var text = go.GetComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.text = value; text.fontSize = size; text.alignment = alignment;
@@ -289,7 +288,9 @@ namespace NammaYatra.UI
             var go = new GameObject(label + " button", typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform;
-            rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
+            rect.anchorMin = new Vector2(Mathf.Min(min.x, max.x), Mathf.Min(min.y, max.y));
+            rect.anchorMax = new Vector2(Mathf.Max(min.x, max.x), Mathf.Max(min.y, max.y));
+            rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var image = go.GetComponent<Image>();
             image.color = new Color(.72f, .42f, .12f, .96f);
             var button = go.GetComponent<Button>(); button.targetGraphic = image; button.onClick.AddListener(action);
