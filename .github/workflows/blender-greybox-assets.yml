@@ -78,6 +78,17 @@ jobs:
           cp NammaYatra_Sringeri_Temple.mtl Assets/Resources/Generated/Blender/
           ls -lh Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.*
 
+      - name: Generate Phase 1 wheel pivots, cockpit controls and HUD layout kit
+        run: |
+          blender --background --factory-startup --python Tools/Blender/generate_phase1_control_rig.py
+          test -s NammaYatra_Phase1_ControlRig.blend
+          test -s NammaYatra_Phase1_ControlRig.obj
+          test -s NammaYatra_Phase1_ControlRig_Review.png
+          mkdir -p Assets/Generated/Blender
+          cp NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/
+          cp NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/
+          cp NammaYatra_Phase1_ControlRig_Review.png Assets/Generated/Blender/
+
       - name: Upload Blender source and Unity interchange package
         uses: actions/upload-artifact@v4
         with:
@@ -99,12 +110,18 @@ jobs:
             NammaYatra_Sringeri_Temple.obj
             NammaYatra_Sringeri_Temple.mtl
             Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj
-            Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl
+            Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl
             Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj
             Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl
+            NammaYatra_Phase1_ControlRig.blend
+            NammaYatra_Phase1_ControlRig.obj
+            NammaYatra_Phase1_ControlRig_Review.png
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
 
       - name: Commit generated assets to the development branch
         run: |
