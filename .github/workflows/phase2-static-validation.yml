@@ -2,9 +2,9 @@ name: Namma Yatra Phase 2/3 static validation
 
 on:
   push:
-    branches: [phase-3/terrain-roadside-webgl, unity6/crazygames-complete]
+    branches: [phase-3/terrain-roadside-webgl, unity6/crazygames-complete, feature/namma-yatra-v7-gameplay-preview]
   pull_request:
-    branches: [phase-3/terrain-roadside-webgl, unity6/crazygames-complete]
+    branches: [phase-3/terrain-roadside-webgl, unity6/crazygames-complete, feature/namma-yatra-v7-gameplay-preview]
   workflow_dispatch:
 
 concurrency:
