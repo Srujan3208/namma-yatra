@@ -18,6 +18,7 @@ namespace NammaYatra.UI
         private VehicleCameraRig cameraRig;
         private Transform resetPoint;
         private Canvas canvas;
+        private Canvas legacyCanvas;
         private Text speedLabel, gearLabel, distanceLabel, fuelLabel, cameraLabel;
         private Image speedArc, fuelArc, routeProgress;
         private bool paused;
@@ -78,10 +79,10 @@ namespace NammaYatra.UI
             ActionButton(root.transform,"Ⅱ",new Vector2(.948f,.922f),new Vector2(.982f,.981f),TogglePause,31);
 
             // Left-side round utility controls.
-            RoundHold(root.transform,"HORN","◖",new Vector2(.018f,.47f),new Vector2(.075f,.56f),RickshawInput.TouchControl.Horn,42);
-            RoundAction(root.transform,"LIGHTS","☼",new Vector2(.018f,.36f),new Vector2(.075f,.45f),()=>input.ToggleHeadlights(),38);
-            RoundAction(root.transform,"CAMERA","◎",new Vector2(.925f,.47f),new Vector2(.982f,.56f),()=>{if(cameraRig)cameraRig.ToggleMode();},38);
-            cameraLabel=Label(root.transform,"Camera mode label","CHASE",10,new Vector2(.915f,.445f),new Vector2(.992f,.47f),TextAnchor.MiddleCenter,new Color(.96f,.83f,.48f),true);
+            RoundHold(root.transform,"HORN","◖",new Vector2(.025f,.385f),new Vector2(.075f,.455f),RickshawInput.TouchControl.Horn,34);
+            RoundAction(root.transform,"LIGHTS","☼",new Vector2(.025f,.295f),new Vector2(.075f,.365f),()=>input.ToggleHeadlights(),32);
+            RoundAction(root.transform,"CAMERA","◎",new Vector2(.925f,.385f),new Vector2(.975f,.455f),()=>{if(cameraRig)cameraRig.ToggleMode();},32);
+            cameraLabel=Label(root.transform,"Camera mode label","CHASE",9,new Vector2(.915f,.365f),new Vector2(.985f,.385f),TextAnchor.MiddleCenter,new Color(.96f,.83f,.48f),true);
             RoundAction(root.transform,"RESET","↻",new Vector2(.925f,.36f),new Vector2(.982f,.45f),()=>input.ResetVehicle(resetPoint),38);
 
             // Steering wheel: visible ring, hub and spokes; the entire wheel accepts continuous drag.
@@ -122,6 +123,12 @@ namespace NammaYatra.UI
 
         private void Update()
         {
+            if(!legacyCanvas)
+            {
+                GameObject legacy=GameObject.Find("Driving HUD");
+                if(legacy) legacyCanvas=legacy.GetComponent<Canvas>();
+            }
+            if(legacyCanvas && legacyCanvas.enabled) legacyCanvas.enabled=false;
             if(speedLabel&&vehicle) speedLabel.text=Mathf.RoundToInt(vehicle.SpeedKph).ToString();
             if(speedArc&&vehicle) speedArc.fillAmount=Mathf.Clamp01(vehicle.SpeedKph/55f);
             if(gearLabel&&vehicle) gearLabel.text=vehicle.SignedSpeedKph < -.5f ? "R" : "D";
@@ -139,12 +146,12 @@ namespace NammaYatra.UI
         private void SetVisible(bool visible)
         {
             if(canvas) canvas.enabled=visible;
-            if(visible)
+            if(!legacyCanvas)
             {
-                Canvas[] allCanvases=FindObjectsByType<Canvas>(FindObjectsSortMode.None);
-                foreach(Canvas other in allCanvases)
-                    if(other && other!=canvas) other.enabled=false;
+                GameObject legacy=GameObject.Find("Driving HUD");
+                if(legacy) legacyCanvas=legacy.GetComponent<Canvas>();
             }
+            if(legacyCanvas) legacyCanvas.enabled=false;
             if(!visible&&paused) TogglePause();
         }
 
