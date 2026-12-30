@@ -28,7 +28,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender libegl1 libgl1 libglx0
           blender --version
 
       - name: Generate editable Blender greybox scene and Unity OBJ kit
