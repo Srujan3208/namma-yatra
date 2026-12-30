@@ -9,6 +9,9 @@ namespace NammaYatra.Rendering
     [DefaultExecutionOrder(32000)]
     public sealed class NaturalDaylightEnforcer : MonoBehaviour
     {
+        private const float MinimumAmbientIntensity = 1.5f;
+        private const float MinimumSunIntensity = 1.8f;
+        private const float MaximumSunIntensity = 2.0f;
         private Light sun;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -24,7 +27,7 @@ namespace NammaYatra.Rendering
             RenderSettings.ambientSkyColor = new Color(.73f, .82f, .92f);
             RenderSettings.ambientEquatorColor = new Color(.62f, .70f, .62f);
             RenderSettings.ambientGroundColor = new Color(.44f, .47f, .37f);
-            RenderSettings.ambientIntensity = 1.5f;
+            RenderSettings.ambientIntensity = MinimumAmbientIntensity;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(.72f, .79f, .75f);
@@ -55,7 +58,7 @@ namespace NammaYatra.Rendering
                 sun.type = LightType.Directional;
                 sun.color = new Color(1f, .965f, .89f);
                 // Keep rain/cloud ambience, but never allow the world to become night-dark.
-                sun.intensity = Mathf.Clamp(sun.intensity, 1.8f, 2.0f);
+                sun.intensity = Mathf.Clamp(sun.intensity, MinimumSunIntensity, MaximumSunIntensity);
                 sun.shadows = LightShadows.Soft;
                 sun.shadowStrength = .28f;
                 sun.shadowBias = .045f;
@@ -66,7 +69,7 @@ namespace NammaYatra.Rendering
             RenderSettings.ambientSkyColor = new Color(.78f, .86f, .94f);
             RenderSettings.ambientEquatorColor = new Color(.69f, .76f, .68f);
             RenderSettings.ambientGroundColor = new Color(.50f, .53f, .43f);
-            RenderSettings.ambientIntensity = 1.5f;
+            RenderSettings.ambientIntensity = MinimumAmbientIntensity;
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, new Color(.78f, .84f, .82f), .12f);
             RenderSettings.fogStartDistance = 240f;
             RenderSettings.fogEndDistance = 1250f;
