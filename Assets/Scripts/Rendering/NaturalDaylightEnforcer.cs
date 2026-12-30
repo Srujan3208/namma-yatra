@@ -10,7 +10,6 @@ namespace NammaYatra.Rendering
     public sealed class NaturalDaylightEnforcer : MonoBehaviour
     {
         private Light sun;
-        private float nextRefresh;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -25,7 +24,7 @@ namespace NammaYatra.Rendering
             RenderSettings.ambientSkyColor = new Color(.73f, .82f, .92f);
             RenderSettings.ambientEquatorColor = new Color(.62f, .70f, .62f);
             RenderSettings.ambientGroundColor = new Color(.44f, .47f, .37f);
-            RenderSettings.ambientIntensity = 0.82f;
+            RenderSettings.ambientIntensity = 1.5f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(.72f, .79f, .75f);
@@ -49,7 +48,6 @@ namespace NammaYatra.Rendering
                 sun.type = LightType.Directional;
                 go.transform.rotation = Quaternion.Euler(42f, -28f, 0f);
             }
-            nextRefresh = Time.unscaledTime + 2f;
 
             if (sun)
             {
@@ -57,7 +55,7 @@ namespace NammaYatra.Rendering
                 sun.type = LightType.Directional;
                 sun.color = new Color(1f, .965f, .89f);
                 // Keep rain/cloud ambience, but never allow the world to become night-dark.
-                sun.intensity = Mathf.Clamp(sun.intensity, 0.75f, 1.15f);
+                sun.intensity = Mathf.Clamp(sun.intensity, 1.8f, 2.0f);
                 sun.shadows = LightShadows.Soft;
                 sun.shadowStrength = .28f;
                 sun.shadowBias = .045f;
