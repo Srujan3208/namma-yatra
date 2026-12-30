@@ -38,9 +38,11 @@ namespace NammaYatra.Rendering
                 var hdrSky = new Material(panoramic) { name = "NammaYatra CC0 Rainforest HDRI" };
                 hdrSky.SetTexture("_MainTex", hdri);
                 hdrSky.SetColor("_Tint", Color.white);
-                hdrSky.SetFloat("_Exposure", 0.58f);
+                hdrSky.SetFloat("_Exposure", 0.36f);
                 hdrSky.SetFloat("_Rotation", 0f);
                 RenderSettings.skybox = hdrSky;
+                RenderSettings.ambientIntensity = .58f;
+                RenderSettings.reflectionIntensity = .48f;
                 DynamicGI.UpdateEnvironment();
                 Debug.Log("[Namma Yatra Rendering] Loaded Poly Haven Rainforest Trail 1K CC0 HDRI.");
             }

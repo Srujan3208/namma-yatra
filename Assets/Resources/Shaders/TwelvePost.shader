@@ -38,14 +38,17 @@ Shader "Hidden/NammaYatra/TwelvePost"
                 float2 step2 = (_Sun.xy - i.uv) / 24; float2 uv = i.uv; float light = 0, weight = 1;
                 for (int k = 0; k < 24; k++) { uv += step2; light += step(200, Depth(uv)) * weight; weight *= .93; }
                 c += float3(1, .86, .6) * light * .035 * _Sun.z * _Fx.y;
-                float3 ungraded = saturate(c);
-                // 12: filmic curve, cool shadows, warm highlights, vignette.
+                // Always apply a restrained filmic display transform. The previous build
+                // bypassed tone mapping unless FX level 12 was enabled, clipping HDR foliage
+                // and road highlights into a flat pale image on common WebGL displays.
+                c = max(c, 0.0) * 0.72;
                 c = saturate((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14));
                 float lum = dot(c, float3(.2126, .7152, .0722));
-                c = lerp(lum.xxx, c, 1.08);
-                c *= lerp(float3(.92, 1.0, 1.05), float3(1.06, 1.0, .92), lum);
-                float2 q = i.uv - .5; c *= 1 - dot(q, q) * .55;
-                return fixed4(lerp(ungraded, c, _Fx.w), 1);
+                c = lerp(lum.xxx, c, .94);
+                c *= lerp(float3(.97, 1.0, 1.02), float3(1.015, 1.0, .985), saturate(lum));
+                float2 q = i.uv - .5;
+                c *= 1 - dot(q, q) * .18;
+                return fixed4(saturate(c), 1);
             }
             ENDCG
         }

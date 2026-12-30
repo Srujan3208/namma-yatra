@@ -72,8 +72,9 @@ namespace NammaYatra.World
             }
             if (sun)
             {
-                sun.intensity = Mathf.Lerp(.78f, .52f, weatherBlend);
-                sun.color = Color.Lerp(new Color(.94f,.93f,.86f), new Color(.72f,.79f,.88f), weatherBlend);
+                sun.intensity = Mathf.Lerp(.62f, .42f, weatherBlend);
+                RenderSettings.ambientIntensity = Mathf.Lerp(.58f, .46f, weatherBlend);
+                sun.color = Color.Lerp(new Color(.88f,.90f,.86f), new Color(.72f,.79f,.88f), weatherBlend);
             }
             RenderSettings.fogDensity = Mathf.Lerp(.0012f, .0045f, weatherBlend);
             RenderSettings.fogColor = Color.Lerp(new Color(.57f,.65f,.63f), new Color(.43f,.51f,.57f), weatherBlend);

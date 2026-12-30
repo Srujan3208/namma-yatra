@@ -79,12 +79,14 @@ namespace NammaYatra.Prototype
             if (skyShader)
             {
                 var sky = new Material(skyShader);
-                sky.SetFloat("_AtmosphereThickness", 1.25f);
+                sky.SetFloat("_AtmosphereThickness", 1.0f);
                 sky.SetFloat("_SunSize", .035f);
                 sky.SetColor("_SkyTint", new Color(.62f, .70f, .66f));
                 sky.SetColor("_GroundColor", new Color(.28f, .30f, .25f));
                 RenderSettings.skybox = sky;
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+                RenderSettings.ambientIntensity = .58f;
+                RenderSettings.reflectionIntensity = .48f;
             }
             else
             {
@@ -105,9 +107,9 @@ namespace NammaYatra.Prototype
             var sunObject = new GameObject("Prototype daylight");
             var sun = sunObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = .78f;
+            sun.intensity = .62f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .68f;
+            sun.shadowStrength = .62f;
             sun.shadowBias = .045f;
             sun.shadowNormalBias = .35f;
             sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
