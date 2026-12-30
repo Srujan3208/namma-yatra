@@ -49,7 +49,9 @@ jobs:
           test -s NammaYatra_Rickshaw_Body.blend
           test -s NammaYatra_Rickshaw_Body.obj
           test -s NammaYatra_Rickshaw_Body.mtl
+          test -s NammaYatra_Rickshaw_Studio.png
           mkdir -p Assets/Resources/Generated/Blender
+          cp NammaYatra_Rickshaw_Studio.png Assets/Generated/Blender/
           cp NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/
           cp NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/
           cp NammaYatra_Rickshaw_Body.mtl Assets/Resources/Generated/Blender/
@@ -91,6 +93,8 @@ jobs:
             NammaYatra_Rickshaw_Body.blend
             NammaYatra_Rickshaw_Body.obj
             NammaYatra_Rickshaw_Body.mtl
+            NammaYatra_Rickshaw_Studio.png
+            Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png
             Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend
             NammaYatra_Sringeri_Temple.obj
             NammaYatra_Sringeri_Temple.mtl
@@ -106,7 +110,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl
+          git add Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl
           if git diff --cached --quiet; then
             echo "Generated Blender assets are unchanged."
             exit 0
@@ -124,6 +128,7 @@ jobs:
             echo "- Editable georeferenced Blender source: Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend"
             echo "- Unity interchange scene: NammaYatra_RealWorld_Route.obj + .mtl"
             echo "- Detailed black-and-yellow rickshaw master: Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend"
+            echo "- Studio render proof: Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png"
             echo "- Unity runtime rickshaw shell: NammaYatra_Rickshaw_Body.obj + .mtl"
             echo "- Cockpit: steering rim/spokes/column, analogue gauges, pedal set, gear and handbrake controls."
             echo "- Source data: OSM/OSRM route, Copernicus GLO-30 DSM, OSM roadside features."
