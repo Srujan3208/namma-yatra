@@ -1,0 +1,5 @@
+source_branch=unity6/crazygames-complete
+source_commit=d07c77e4aaf5343fd7574c56c6a2a822cb223c22
+build_workflow_run=52791867496
+artifact=NammaYatra-WebGL
+unity_version=6000.6.12f1

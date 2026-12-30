@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071522">
+<meta name="description" content="Namma Yatra — a scenic Indian auto-rickshaw driving journey.">
+<title>Namma Yatra | Drive the Western Ghats</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f6f8fb;background:#071522;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{min-height:100dvh}
+#game-frame{position:fixed;inset:0;background:#071522;overflow:hidden}
+#unity-canvas{width:100%;height:100%;display:block;background:#101d2b;outline:0;touch-action:none}
+#loading{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 38%,#244c60 0,#102b3d 42%,#071522 100%);transition:opacity .4s ease,visibility .4s ease}
+#loading.done{opacity:0;visibility:hidden;pointer-events:none}
+.brand-title{font-size:clamp(22px,5vw,32px);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.brand-sub{color:#b7cbd5;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.loading-track{width:min(300px,70vw);height:8px;border-radius:99px;background:#ffffff24;overflow:hidden;border:1px solid #ffffff35;margin-top:12px}
+#progress{height:100%;width:0;background:linear-gradient(90deg,#31b6c9,#a5e6d5);border-radius:99px;transition:width .18s ease}
+#progress.indeterminate{width:32%;animation:loading-sweep 1.25s ease-in-out infinite}
+@keyframes loading-sweep{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+#loading-status{font-size:13px;color:#d1e0e6;letter-spacing:.04em;font-variant-numeric:tabular-nums;min-height:20px}
+#loading-hint{font-size:11px;color:#90aab7;max-width:320px;line-height:1.5}
+#unity-footer{position:absolute;left:16px;right:16px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none;z-index:4}
+#unity-build-title{font-size:12px;color:#d5e1e8;text-shadow:0 1px 5px #000}
+#fullscreen{pointer-events:auto;border:1px solid #ffffff38;background:#102b3dcc;color:white;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;min-height:44px}
+#game-error{display:none;position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(92%,620px);padding:13px 16px;border:1px solid #ff9a8e;border-radius:12px;background:#5a1b20f2;color:#fff;font-size:13px;line-height:1.5;z-index:6;box-shadow:0 12px 30px #0006;overflow-wrap:anywhere}
+#retry{display:none;position:absolute;z-index:7;left:50%;top:calc(50% + 92px);transform:translateX(-50%);border:0;border-radius:10px;background:#d9f5ed;color:#102b3d;padding:11px 18px;font-weight:750;min-height:44px}
+:fullscreen #unity-canvas{width:100vw;height:100vh}
+@media(max-width:480px){#unity-footer{left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom))}#unity-build-title{font-size:10px}#fullscreen{font-size:12px;padding:9px 11px}}
+@media(prefers-reduced-motion:reduce){#progress,#loading{transition:none}#progress.indeterminate{animation:none;width:45%}}
+</style>
+</head>
+<body>
+<main id="game-frame">
+<canvas id="unity-canvas" tabindex="-1" aria-label="Namma Yatra game"></canvas>
+<section id="loading" aria-live="polite" aria-label="Game loading progress">
+<div class="brand-title">Namma Yatra</div>
+<div class="brand-sub">Drive the Western Ghats</div>
+<div class="loading-track" role="progressbar" aria-label="Game loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div>
+<div id="loading-status">Starting game loader · 0%</div>
+<div id="loading-hint">Connecting to the game server…</div>
+</section>
+<div id="game-error" role="alert"></div>
+<button id="retry" type="button" onclick="location.reload()">Reload game</button>
+<footer id="unity-footer"><span id="unity-build-title">NAMMA YATRA · UNITY WEBGL</span><button id="fullscreen" type="button">Fullscreen ⛶</button></footer>
+</main>
+<script>
+(() => {
+"use strict";
+const canvas=document.getElementById("unity-canvas");
+const loading=document.getElementById("loading");
+const progress=document.getElementById("progress");
+const progressTrack=document.querySelector('[role="progressbar"]');
+const status=document.getElementById("loading-status");
+const hint=document.getElementById("loading-hint");
+const error=document.getElementById("game-error");
+const retry=document.getElementById("retry");
+const fullscreen=document.getElementById("fullscreen");
+const buildUrl="Build/";
+const loaderUrl=buildUrl+"61b72430e699ffd96427409a1734f3c7.loader.js";
+const config={
+ dataUrl:buildUrl+"c8ce0fec0de004fdd47a024001986bfe.data.unityweb",
+ frameworkUrl:buildUrl+"71d3841e394e8a1fb83f711ac92f8db1.framework.js.unityweb",
+ codeUrl:buildUrl+"f4e35bca18878ae6c27fbddec87460c3.wasm.unityweb",
+ streamingAssetsUrl:"StreamingAssets",
+ companyName:"Namma Yatra",
+ productName:"Namma Yatra",
+ productVersion:"1.0",
+ matchWebGLToCanvasSize:true,
+ devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5)
+};
+let unityInstance=null,watchdog=null,failed=false;
+function setProgress(value,message,detail){
+ const pct=Math.max(0,Math.min(100,Math.round(value)));
+ progress.classList.remove("indeterminate");
+ progress.style.width=pct+"%";
+ progressTrack.setAttribute("aria-valuenow",String(pct));
+ status.textContent=message||("Loading your journey · "+pct+"%");
+ if(detail)hint.textContent=detail;
+}
+function setIndeterminate(message,detail){
+ progress.classList.add("indeterminate");
+ progressTrack.removeAttribute("aria-valuenow");
+ status.textContent=message;
+ if(detail)hint.textContent=detail;
+}
+function showError(message){
+ if(failed)return;
+ failed=true;
+ clearTimeout(watchdog);
+ progress.classList.remove("indeterminate");
+ error.textContent=message;
+ error.style.display="block";
+ retry.style.display="block";
+ status.textContent="Game startup failed";
+ hint.textContent="Check your connection and browser compatibility, then reload. The error above identifies the failed stage.";
+}
+function setReady(){
+ clearTimeout(watchdog);
+ setProgress(100,"Journey ready","Enjoy your drive through the Western Ghats.");
+ window.setTimeout(()=>loading.classList.add("done"),350);
+}
+async function enterFullscreen(){
+ try{
+  if(unityInstance&&typeof unityInstance.SetFullscreen==="function"){unityInstance.SetFullscreen(1);return;}
+  const target=document.getElementById("game-frame");
+  if(document.fullscreenElement){await document.exitFullscreen();return;}
+  if(target.requestFullscreen)await target.requestFullscreen();
+  else if(canvas.webkitRequestFullscreen)canvas.webkitRequestFullscreen();
+  else showError("Fullscreen is not supported by this browser. Open the page in Chrome and try again.");
+ }catch(e){showError("Fullscreen could not start: "+(e&&e.message?e.message:String(e)));}
+}
+fullscreen.addEventListener("click",enterFullscreen);
+document.addEventListener("fullscreenchange",()=>{fullscreen.textContent=document.fullscreenElement?"Exit fullscreen":"Fullscreen ⛶";});
+window.addEventListener("offline",()=>showError("Your device went offline while loading Namma Yatra. Reconnect to the internet and reload."));
+window.addEventListener("error",e=>{if(e.message)showError("JavaScript error: "+e.message);});
+window.addEventListener("unhandledrejection",e=>showError("Startup error: "+(e.reason&&e.reason.message?e.reason.message:String(e.reason||"Unknown error"))));
+watchdog=window.setTimeout(()=>showError("Game startup timed out after 90 seconds. The Unity loader or one of its game files did not finish loading. Check your connection and reload."),90000);
+function startUnity(){
+ setProgress(10,"Unity engine downloaded · 10%","Preparing the game world and downloading its data, framework and WebAssembly files…");
+ if(typeof createUnityInstance!=="function"){showError("The Unity loader file downloaded, but createUnityInstance() was not defined. The loader script could not execute.");return;}
+ try{
+  createUnityInstance(canvas,config,value=>{
+   const unityPct=Math.max(0,Math.min(1,Number(value)||0));
+   const pct=10+Math.min(89,Math.round(unityPct*89));
+   const detail=pct<35?"Downloading game data…":pct<70?"Loading game engine and WebAssembly…":pct<95?"Preparing roads, vehicles and scenery…":"Finishing game startup…";
+   setProgress(pct,"Loading your journey · "+pct+"%",detail);
+  }).then(instance=>{unityInstance=instance;setReady();})
+   .catch(err=>showError("Unity could not initialize: "+(err&&err.message?err.message:String(err))));
+ }catch(err){showError("Unity startup threw an error: "+(err&&err.message?err.message:String(err)));}
+}
+function downloadLoader(){
+ if(!navigator.onLine){showError("Your device is offline. Connect to the internet and reload Namma Yatra.");return;}
+ const xhr=new XMLHttpRequest();
+ xhr.open("GET",loaderUrl,true);
+ xhr.responseType="text";
+ xhr.timeout=30000;
+ xhr.onprogress=event=>{
+  if(event.lengthComputable&&event.total>0){
+   const pct=Math.min(9,Math.round((event.loaded/event.total)*9));
+   setProgress(pct,"Downloading Unity engine · "+pct+"%","Downloading the Unity WebGL loader…");
+  }else{
+   setIndeterminate("Downloading Unity engine…","Waiting for the Unity loader from the preview server…");
+  }
+ };
+ xhr.onload=()=>{
+  if(xhr.status<200||xhr.status>=300){showError("Unity loader request failed: HTTP "+xhr.status+" ("+loaderUrl+").");return;}
+  if(!xhr.responseText){showError("Unity loader request returned an empty file ("+loaderUrl+").");return;}
+  const loaderScript=document.createElement("script");
+  loaderScript.text=xhr.responseText;
+  document.head.appendChild(loaderScript);
+  startUnity();
+ };
+ xhr.onerror=()=>showError("Network error while downloading the Unity loader ("+loaderUrl+"). Check the Cloudflare preview connection.");
+ xhr.ontimeout=()=>showError("Unity loader download timed out after 30 seconds ("+loaderUrl+").");
+ xhr.onabort=()=>showError("Unity loader download was interrupted.");
+ setProgress(0,"Connecting to the game server · 0%","Requesting the Unity WebGL loader…");
+ xhr.send();
+}
+downloadLoader();
+})();
+</script>
+</body>
+</html>
