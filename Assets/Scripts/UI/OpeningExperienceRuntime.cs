@@ -25,7 +25,6 @@ namespace NammaYatra.UI
         private GameObject mainPanel, routePanel, garagePanel, settingsPanel, portraitPanel;
         private Text statusText;
         private bool driving;
-        private bool pendingLandscapeStart;
         private float masterVolume = 1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -92,10 +91,10 @@ namespace NammaYatra.UI
 
             // The real-time 3D camera remains visible behind this restrained cinematic overlay.
             var shade = Panel(root.transform, "Cinematic readability shade",
-                new Color(0f, 0f, 0f, 0f), Vector2.zero, Vector2.one);
+                new Color(.015f, .035f, .045f, .48f), Vector2.zero, Vector2.one);
             shade.transform.SetAsFirstSibling();
 
-            mainPanel = Panel(root.transform, "Main menu panel", new Color(.12f, .18f, .18f, .30f),
+            mainPanel = Panel(root.transform, "Main menu panel", new Color(.025f, .055f, .065f, .78f),
                 new Vector2(.04f, .10f), new Vector2(.48f, .90f));
             Label(mainPanel.transform, "Brand", "NAMMA YATRA", 42, new Vector2(.06f, .76f), new Vector2(.88f, .13f), TextAnchor.MiddleLeft);
             Label(mainPanel.transform, "Tagline", "THE WESTERN GHATS ROAD JOURNEY", 15,
@@ -108,10 +107,10 @@ namespace NammaYatra.UI
             ButtonAt(mainPanel.transform, "SETTINGS", new Vector2(.07f, .15f), new Vector2(.41f, .10f), () => ShowPanel(settingsPanel));
             Button continueButton = ButtonAt(mainPanel.transform, "CONTINUE (COMING SOON)", new Vector2(.52f, .15f), new Vector2(.41f, .10f), ContinueDriving);
             continueButton.interactable = false;
-            Label(mainPanel.transform, "Build status", "SOMESHWARA  •  AGUMBE  •  SRINGERI",
+            Label(mainPanel.transform, "Build status", "EARLY ACCESS PROTOTYPE  •  ROUTE & VEHICLE IN DEVELOPMENT",
                 11, new Vector2(.07f, .04f), new Vector2(.86f, .07f), TextAnchor.MiddleLeft);
 
-            routePanel = Panel(root.transform, "Route selection panel", new Color(.12f, .18f, .18f, .34f),
+            routePanel = Panel(root.transform, "Route selection panel", new Color(.025f, .055f, .065f, .92f),
                 new Vector2(.08f, .08f), new Vector2(.62f, .92f));
             Label(routePanel.transform, "Route title", "ROUTE OVERVIEW", 34, new Vector2(.06f, .78f), new Vector2(.88f, .12f), TextAnchor.MiddleLeft);
             Label(routePanel.transform, "Route map description",
@@ -137,7 +136,7 @@ namespace NammaYatra.UI
             ButtonAt(garagePanel.transform, "SELECT THIS VEHICLE", new Vector2(.07f, .10f), new Vector2(.48f, .11f), () => ShowPanel(mainPanel));
             ButtonAt(garagePanel.transform, "BACK", new Vector2(.58f, .10f), new Vector2(.34f, .11f), () => ShowPanel(mainPanel));
 
-            settingsPanel = Panel(root.transform, "Settings panel", new Color(.12f, .18f, .18f, .36f),
+            settingsPanel = Panel(root.transform, "Settings panel", new Color(.025f, .055f, .065f, .94f),
                 new Vector2(.08f, .08f), new Vector2(.62f, .92f));
             Label(settingsPanel.transform, "Settings title", "SETTINGS", 34, new Vector2(.06f, .80f), new Vector2(.88f, .11f), TextAnchor.MiddleLeft);
             Label(settingsPanel.transform, "Graphics label", "GRAPHICS QUALITY", 16, new Vector2(.07f, .65f), new Vector2(.40f, .08f), TextAnchor.MiddleLeft);
@@ -154,12 +153,11 @@ namespace NammaYatra.UI
             ButtonAt(settingsPanel.transform, "RESTORE DEFAULTS", new Vector2(.07f, .10f), new Vector2(.40f, .10f), RestoreSettings);
             ButtonAt(settingsPanel.transform, "BACK", new Vector2(.58f, .10f), new Vector2(.34f, .10f), BackFromSettings);
 
-            portraitPanel = Panel(root.transform, "Rotate device overlay", new Color(.16f, .22f, .23f, .28f),
+            portraitPanel = Panel(root.transform, "Rotate device overlay", new Color(.01f, .025f, .035f, .96f),
                 Vector2.zero, Vector2.one);
-            portraitPanel.GetComponent<Image>().raycastTarget = false;
-            Label(portraitPanel.transform, "Rotate title", "SWITCHING TO LANDSCAPE", 34,
+            Label(portraitPanel.transform, "Rotate title", "ROTATE YOUR DEVICE", 38,
                 new Vector2(.08f, .48f), new Vector2(.84f, .14f), TextAnchor.MiddleCenter);
-            Label(portraitPanel.transform, "Rotate description", "Please allow fullscreen. If rotation is unavailable, turn your phone sideways.",
+            Label(portraitPanel.transform, "Rotate description", "Namma Yatra is designed for landscape driving.",
                 20, new Vector2(.08f, .36f), new Vector2(.84f, .10f), TextAnchor.MiddleCenter);
 
             statusText = Label(root.transform, "Opening status", "SELECT YOUR JOURNEY", 13,
@@ -171,11 +169,6 @@ namespace NammaYatra.UI
             if (menuCanvas && menuCanvas.enabled && !driving)
             {
                 UpdateOrientationGate();
-                if (pendingLandscapeStart && Screen.width >= Screen.height)
-                {
-                    pendingLandscapeStart = false;
-                    CompleteStartDriving();
-                }
                 if (Input.GetKeyDown(KeyCode.Escape) && mainPanel && !mainPanel.activeSelf) ShowPanel(mainPanel);
             }
         }
@@ -184,7 +177,7 @@ namespace NammaYatra.UI
         {
             bool portrait = Screen.height > Screen.width;
             if (portraitPanel) portraitPanel.SetActive(portrait);
-            if (mainPanel) mainPanel.SetActive(mainPanel == ActivePanel);
+            if (mainPanel) mainPanel.SetActive(!portrait && mainPanel == ActivePanel);
             if (portrait && input) input.SetInputLocked(true);
         }
 
@@ -202,22 +195,9 @@ namespace NammaYatra.UI
 
         private void StartDriving()
         {
-            if (Screen.height > Screen.width)
-            {
-                pendingLandscapeStart = true;
-                MobileLandscapeOrientation.RequestLandscapeFromUserGesture();
-                if (statusText) statusText.text = "SWITCHING TO LANDSCAPE";
-                return;
-            }
-            CompleteStartDriving();
-        }
-
-        private void CompleteStartDriving()
-        {
-            pendingLandscapeStart = false;
+            if (Screen.height > Screen.width) return;
             driving = true;
             if (cameraRig) cameraRig.SetMenuPresentation(false);
-            ReferenceDrivingHud.SetDrivingMode(true);
             if (menuCanvas) menuCanvas.enabled = false;
             if (drivingCanvas) drivingCanvas.enabled = true;
             if (input) { input.SetPaused(false); input.SetInputLocked(false); }
@@ -233,7 +213,6 @@ namespace NammaYatra.UI
             driving = false;
             if (input) input.SetInputLocked(true);
             if (drivingCanvas) drivingCanvas.enabled = false;
-            ReferenceDrivingHud.SetDrivingMode(false);
             if (menuCanvas) menuCanvas.enabled = true;
             if (cameraRig) cameraRig.SetMenuPresentation(true);
             ShowPanel(settingsPanel);
@@ -246,7 +225,6 @@ namespace NammaYatra.UI
             if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.GameplayStop();
             if (input) { input.SetPaused(false); input.SetInputLocked(true); }
             if (drivingCanvas) drivingCanvas.enabled = false;
-            ReferenceDrivingHud.SetDrivingMode(false);
             if (menuCanvas) menuCanvas.enabled = true;
             if (cameraRig) cameraRig.SetMenuPresentation(true);
             ShowPanel(mainPanel);
@@ -258,7 +236,6 @@ namespace NammaYatra.UI
             returnToPause = false;
             if (menuCanvas) menuCanvas.enabled = false;
             if (drivingCanvas) drivingCanvas.enabled = true;
-            ReferenceDrivingHud.SetDrivingMode(true);
             if (cameraRig) cameraRig.SetMenuPresentation(false);
             if (input) input.SetPaused(true);
         }
@@ -314,7 +291,7 @@ namespace NammaYatra.UI
             var rect = (RectTransform)go.transform;
             rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var image = go.GetComponent<Image>();
-            image.color = new Color(.90f, .58f, .16f, .92f);
+            image.color = new Color(.72f, .42f, .12f, .96f);
             var button = go.GetComponent<Button>(); button.targetGraphic = image; button.onClick.AddListener(action);
             Label(go.transform, "Button label", label, 17, Vector2.zero, Vector2.one, TextAnchor.MiddleCenter);
             return button;

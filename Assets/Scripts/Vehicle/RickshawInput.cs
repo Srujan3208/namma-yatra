@@ -11,8 +11,8 @@ namespace NammaYatra.Vehicle
         [SerializeField] private RickshawVehicleController vehicle;
         [SerializeField] private bool enableKeyboard = true;
         private bool accelerate, reverse, left, right, brake, handbrake, horn;
-        private float analogSteering;
         private bool paused;
+        private float wheel;
         private bool inputLocked;
         public bool IsConfigured => vehicle != null;
         public bool IsInputLocked => paused || inputLocked;
@@ -53,7 +53,7 @@ namespace NammaYatra.Vehicle
             // Keyboard and touch can be used together. Clamp opposing or duplicate inputs
             // into one predictable vehicle command instead of allowing one device to override the other.
             float throttle = Mathf.Clamp(keyThrottle + touchThrottle, -1f, 1f);
-            float steering = Mathf.Clamp(keySteer + touchSteer + analogSteering, -1f, 1f);
+            float steering = Mathf.Clamp(keySteer + touchSteer + wheel, -1f, 1f);
 
             vehicle.SetDriveInput(throttle, steering, brake || keyBrake,
                 handbrake || keyHandbrake);
@@ -74,12 +74,12 @@ namespace NammaYatra.Vehicle
             }
         }
 
-        public void SetAnalogSteering(float value) => analogSteering = Mathf.Clamp(value, -1f, 1f);
+        public void SetWheel(float value) => wheel = Mathf.Clamp(value, -1f, 1f);
 
         public void ClearTouch()
         {
+            wheel = 0f;
             accelerate = reverse = left = right = brake = handbrake = horn = false;
-            analogSteering = 0f;
             if (vehicle)
             {
                 vehicle.SetDriveInput(0f, 0f, false, false);

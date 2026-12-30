@@ -78,24 +78,5 @@ mergeInto(LibraryManager.library, {
       console.warn("[Namma Yatra] CrazyGames ad request failed:", error);
       window.__nammaCrazyAdState = 3;
     });
-  },
-  CG_RequestLandscape: function () {
-    if (typeof window === "undefined" || typeof document === "undefined") return;
-    var canvas = document.querySelector("#unity-canvas") || document.querySelector("canvas");
-    var requestFullscreen = function () {
-      if (document.fullscreenElement || !canvas || !canvas.requestFullscreen) return Promise.resolve();
-      return canvas.requestFullscreen().catch(function (error) {
-        console.warn("[Namma Yatra] Fullscreen request was denied:", error);
-      });
-    };
-    requestFullscreen().then(function () {
-      if (screen.orientation && screen.orientation.lock) {
-        return screen.orientation.lock("landscape").catch(function (error) {
-          console.warn("[Namma Yatra] Browser did not allow landscape lock; manual rotation remains available:", error);
-        });
-      }
-      console.info("[Namma Yatra] Browser does not expose the Screen Orientation API.");
-    });
-  },
-
+  }
 });

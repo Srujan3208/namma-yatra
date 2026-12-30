@@ -81,35 +81,33 @@ namespace NammaYatra.Prototype
                 var sky = new Material(skyShader);
                 sky.SetFloat("_AtmosphereThickness", 1.25f);
                 sky.SetFloat("_SunSize", .035f);
-                sky.SetColor("_SkyTint", new Color(.86f, .91f, .88f));
-                sky.SetColor("_GroundColor", new Color(.39f, .43f, .34f));
+                sky.SetColor("_SkyTint", new Color(.72f, .82f, .78f));
+                sky.SetColor("_GroundColor", new Color(.28f, .30f, .25f));
                 RenderSettings.skybox = sky;
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
-                RenderSettings.ambientIntensity = 1.28f;
             }
             else
             {
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
                 RenderSettings.ambientSkyColor = new Color(.48f, .57f, .68f);
                 RenderSettings.ambientEquatorColor = new Color(.38f, .40f, .34f);
-                RenderSettings.ambientGroundColor = new Color(.27f, .25f, .19f);
-                RenderSettings.ambientIntensity = 1.22f;
+                RenderSettings.ambientGroundColor = new Color(.18f, .17f, .14f);
             }
             QualitySettings.shadowResolution = ShadowResolution.High;
             QualitySettings.shadowDistance = 110f;
             QualitySettings.shadowCascades = 2;
             RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(.68f, .73f, .69f);
+            RenderSettings.fogColor = new Color(.55f, .62f, .68f);
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 260f;
-            RenderSettings.fogEndDistance = 900f;
+            RenderSettings.fogStartDistance = 180f;
+            RenderSettings.fogEndDistance = 520f;
 
             var sunObject = new GameObject("Prototype daylight");
             var sun = sunObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.65f;
+            sun.intensity = 1.15f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .68f;
+            sun.shadowStrength = .82f;
             sun.shadowBias = .045f;
             sun.shadowNormalBias = .35f;
             sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
@@ -194,9 +192,9 @@ namespace NammaYatra.Prototype
             bodyCollider.size = new Vector3(1.45f, 1.65f, 2.55f);
 
             CreateBox("Lower chassis", root.transform, new Vector3(0f, .45f, -.05f),
-                new Vector3(1.55f, .38f, 2.65f), new Color(.055f, .075f, .085f));
+                new Vector3(1.55f, .38f, 2.65f), new Color(.08f, .22f, .30f));
             CreateBox("Rear cabin wall", root.transform, new Vector3(0f, 1.25f, -1.08f),
-                new Vector3(1.38f, 1.28f, .10f), new Color(.035f, .045f, .052f));
+                new Vector3(1.38f, 1.28f, .10f), new Color(.05f, .32f, .40f));
             CreateBox("Left cabin side", root.transform, new Vector3(-.68f, 1.12f, -.35f),
                 new Vector3(.10f, 1.02f, 1.35f), new Color(.05f, .32f, .40f));
             CreateBox("Right cabin side", root.transform, new Vector3(.68f, 1.12f, -.35f),
@@ -217,23 +215,13 @@ namespace NammaYatra.Prototype
             CreateBox("Right handle grip", handlebar, new Vector3(.49f, 0f, 0f),
                 new Vector3(.18f, .085f, .09f), new Color(.025f, .025f, .025f));
             CreateBox("Roof", root.transform, new Vector3(0f, 2.08f, -.25f),
-                new Vector3(1.62f, .14f, 2.15f), new Color(.025f, .035f, .04f));
+                new Vector3(1.62f, .14f, 2.15f), new Color(.08f, .12f, .14f));
             CreateBox("Front windscreen", root.transform, new Vector3(0f, 1.7f, .73f),
                 new Vector3(1.25f, .78f, .055f), new Color(.20f, .34f, .38f), .35f);
             CreateBox("Driver seat", root.transform, new Vector3(0f, .95f, .15f),
                 new Vector3(.58f, .68f, .55f), new Color(.08f, .08f, .08f));
             CreateBox("Rear passenger bench", root.transform, new Vector3(0f, .9f, -.85f),
                 new Vector3(1.1f, .22f, .55f), new Color(.10f, .10f, .10f));
-            // Kerala/Karnataka-style black and yellow commercial auto livery.
-            Color safetyYellow = new Color(.98f, .67f, .035f);
-            CreateBox("Left yellow cabin waist stripe", root.transform, new Vector3(-.738f, .83f, -.34f),
-                new Vector3(.028f, .17f, 1.30f), safetyYellow);
-            CreateBox("Right yellow cabin waist stripe", root.transform, new Vector3(.738f, .83f, -.34f),
-                new Vector3(.028f, .17f, 1.30f), safetyYellow);
-            CreateBox("Rear yellow cabin waist stripe", root.transform, new Vector3(0f, .83f, -1.145f),
-                new Vector3(1.34f, .17f, .028f), safetyYellow);
-            CreateBox("Front yellow fascia", root.transform, new Vector3(0f, .91f, 1.205f),
-                new Vector3(1.12f, .12f, .045f), safetyYellow);
 
             WheelCollider front = CreateWheelCollider(root.transform, "Front wheel collider",
                 new Vector3(0f, .36f, 1.05f), .31f);
@@ -251,8 +239,6 @@ namespace NammaYatra.Prototype
             // Detailed mechanical/trim assemblies are parented to the animated wheel and chassis transforms.
             try { RickshawVisualDetailBuilder.Build(root.transform, frontVisual, leftVisual, rightVisual); }
             catch (System.Exception ex) { Debug.LogError("[Namma Yatra Bootstrap] Optional vehicle detailing failed; retaining base rickshaw: " + ex); }
-            try { RickshawBlenderVisualLoader.Apply(root.transform); }
-            catch (System.Exception ex) { Debug.LogError("[Namma Yatra Blender] Model integration failed; retaining procedural vehicle: " + ex); }
 
             var lamps = new Light[2];
             for (int i = 0; i < 2; i++)

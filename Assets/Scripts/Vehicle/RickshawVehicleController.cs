@@ -27,9 +27,9 @@ namespace NammaYatra.Vehicle
         [SerializeField, Range(.2f, 1f)] private float highSpeedSteerFactor = .55f;
         [Header("Stability")]
         [SerializeField] private Vector3 centreOfMassOffset = new Vector3(0f, -.48f, -.08f);
-        [SerializeField, Range(0f, 12f)] private float uprightStrength = 5.5f;
-        [SerializeField, Range(0f, 8f)] private float angularDamping = 1.35f;
-        [SerializeField, Range(0f, 8f)] private float lateralDamping = 1.15f;
+        [SerializeField, Range(0f, 12f)] private float uprightStrength = 0f;
+        [SerializeField, Range(0f, 8f)] private float angularDamping = .45f;
+        [SerializeField, Range(0f, 8f)] private float lateralDamping = .45f;
         [SerializeField, Range(0f, 12000f)] private float rearAntiRoll = 4600f;
         [SerializeField, Range(.1f, 2f)] private float forwardGrip = 1.15f;
         [SerializeField, Range(.1f, 2f)] private float sidewaysGrip = 1.35f;
@@ -46,18 +46,10 @@ namespace NammaYatra.Vehicle
         private bool handbrakeInput;
         private bool hornHeld;
         private bool headlightsOn;
-        private float distanceTravelledMetres;
-        private float fuelPercent = 100f;
 
         public float SpeedKph => body ? body.linearVelocity.magnitude * 3.6f : 0f;
         public float SignedSpeedKph => body ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
         public bool HeadlightsOn => headlightsOn;
-        public float DistanceTravelledMetres => distanceTravelledMetres;
-        public float FuelPercent => fuelPercent;
-        public float CurrentThrottleInput => throttleInput;
-        public float CurrentSteeringInput => steeringInput;
-        public bool IsServiceBraking => serviceBrakeInput;
-        public bool IsHandbraking => handbrakeInput;
         public Rigidbody Body => body;
         public bool IsConfigured => body != null && frontWheel != null && rearLeftWheel != null && rearRightWheel != null && frontWheelVisual != null && rearLeftWheelVisual != null && rearRightWheelVisual != null && steeringVisual != null;
 
@@ -67,9 +59,7 @@ namespace NammaYatra.Vehicle
             body.centerOfMass += centreOfMassOffset;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            body.maxAngularVelocity = 2.2f;
-            body.solverIterations = 12;
-            body.solverVelocityIterations = 8;
+            body.maxAngularVelocity = 3.5f;
         }
 
         public void Configure(WheelCollider front, WheelCollider rearLeft, WheelCollider rearRight,
@@ -153,7 +143,6 @@ namespace NammaYatra.Vehicle
 
         private void FixedUpdate()
         {
-            if (body) distanceTravelledMetres += body.linearVelocity.magnitude * Time.fixedDeltaTime;
             if (!frontWheel || !rearLeftWheel || !rearRightWheel) return;
 
             // Real control response: power and steering build smoothly; brakes remain immediate for safety.

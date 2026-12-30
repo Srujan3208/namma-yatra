@@ -297,20 +297,20 @@ namespace NammaYatra.Environment
             var go=new GameObject("OSM mapped forest canopy "+f.osmId);
             go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=go.AddComponent<MeshRenderer>();
-            Material barkMat=MakeMaterial(new Color(.27f,.17f,.10f),.12f);
+            Material barkMat=MakeMaterial(new Color(.20f,.12f,.07f),.12f);
             Shader foliage=Resources.Load<Shader>("Shaders/FoliageTransmission");
             if(!foliage)foliage=Shader.Find("NammaYatra/FoliageTransmission");
             bool hasTransmission=foliage && foliage.isSupported;
-            Material leafMat=hasTransmission?new Material(foliage):MakeMaterial(new Color(.19f,.36f,.12f),.18f);
-            leafMat.SetColor("_Color",new Color(.30f,.52f,.20f,1));
-            if(hasTransmission && leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.60f,.72f,.35f,1));
+            Material leafMat=hasTransmission?new Material(foliage):MakeMaterial(new Color(.12f,.27f,.10f),.18f);
+            leafMat.SetColor("_Color",new Color(.17f,.32f,.13f,1));
+            if(hasTransmission && leafMat.HasProperty("_TransmissionColor"))leafMat.SetColor("_TransmissionColor",new Color(.45f,.62f,.26f,1));
             if(hasTransmission && leafMat.HasProperty("_TransmissionStrength"))leafMat.SetFloat("_TransmissionStrength",.72f);
             renderer.sharedMaterials=new[]{barkMat,leafMat};
             if(trees.Length>12)BuildLightShaft(trees[trees.Length/2]);
         }
 
         /// <summary>
-        /// Adds deterministic, batched broadleaf rainforest vegetation along the mapped route corridor.
+        /// Adds deterministic, batched evergreen-inspired vegetation along the mapped route corridor.
         /// These are biome dressing assets, not claims that individual trees were surveyed or mapped.
         /// Two staggered rows preserve a clear roadside safety envelope and avoid per-tree GameObjects.
         /// </summary>
@@ -350,7 +350,7 @@ namespace NammaYatra.Environment
                         Vector3 at = centre + side * offset + forward * ((float)random.NextDouble() * 12f - 6f);
                         at.y = Terrain.activeTerrain.SampleHeight(at) + Terrain.activeTerrain.transform.position.y + .02f;
 
-                        // Keep tall crowns varied while maintaining a plausible tropical broadleaf silhouette.
+                        // Keep tall crowns varied while maintaining a plausible tropical evergreen silhouette.
                         float scale = .72f + (float)random.NextDouble() * .62f;
                         int first = vertices.Count;
                         AddTreeTrunk(at, vertices, bark);
@@ -376,15 +376,15 @@ namespace NammaYatra.Environment
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            Material barkMat = MakeMaterial(new Color(.27f, .17f, .10f), .12f);
+            Material barkMat = MakeMaterial(new Color(.19f, .115f, .065f), .12f);
             Shader foliage = Resources.Load<Shader>("Shaders/FoliageTransmission");
             if (!foliage) foliage = Shader.Find("NammaYatra/FoliageTransmission");
             Material leafMat = foliage && foliage.isSupported
                 ? new Material(foliage)
-                : MakeMaterial(new Color(.19f, .36f, .12f), .18f);
-            if (leafMat.HasProperty("_Color")) leafMat.SetColor("_Color", new Color(.30f, .52f, .20f, 1f));
-            if (leafMat.HasProperty("_TransmissionColor")) leafMat.SetColor("_TransmissionColor", new Color(.60f, .72f, .35f, 1f));
-            if (leafMat.HasProperty("_TransmissionStrength")) leafMat.SetFloat("_TransmissionStrength", .78f);
+                : MakeMaterial(new Color(.105f, .245f, .085f), .18f);
+            if (leafMat.HasProperty("_Color")) leafMat.SetColor("_Color", new Color(.14f, .29f, .105f, 1f));
+            if (leafMat.HasProperty("_TransmissionColor")) leafMat.SetColor("_TransmissionColor", new Color(.42f, .58f, .24f, 1f));
+            if (leafMat.HasProperty("_TransmissionStrength")) leafMat.SetFloat("_TransmissionStrength", .58f);
             renderer.sharedMaterials = new[] { barkMat, leafMat };
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.receiveShadows = true;
@@ -575,98 +575,35 @@ namespace NammaYatra.Environment
 
         private static void AddTreeTrunk(Vector3 origin,System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles)
         {
-            const int sides=9;const float trunkHeight=4.85f;int start=vertices.Count;
+            const int sides=6;int start=vertices.Count;
             for(int i=0;i<sides;i++)
             {
                 float a=i*Mathf.PI*2f/sides;float x=Mathf.Cos(a),z=Mathf.Sin(a);
-                float lean=Mathf.Sin(a*1.7f)*.035f;
-                vertices.Add(origin+new Vector3(x*.235f,0,z*.235f));
-                vertices.Add(origin+new Vector3(lean+x*.125f,trunkHeight,lean+z*.125f));
+                vertices.Add(origin+new Vector3(x*.17f,0,z*.17f));
+                vertices.Add(origin+new Vector3(x*.105f,3.6f,z*.105f));
             }
             for(int i=0;i<sides;i++)
             {
                 int next=(i+1)%sides,b=start+i*2,t=b+1,bn=start+next*2,tn=bn+1;
-                triangles.Add(b);triangles.Add(bn);triangles.Add(t);
-                triangles.Add(bn);triangles.Add(tn);triangles.Add(t);
-            }
-
-            // Flared buttress roots and three upward limbs give rainforest trees a natural silhouette.
-            for(int i=0;i<5;i++)
-            {
-                float a=i*Mathf.PI*2f/5f;
-                Vector3 root=origin+new Vector3(Mathf.Cos(a)*.72f,.08f,Mathf.Sin(a)*.72f);
-                Vector3 trunkBase=origin+new Vector3(Mathf.Cos(a)*.12f,.58f,Mathf.Sin(a)*.12f);
-                AddBranchGeometry(trunkBase,root,.16f,.035f,vertices,triangles,6);
-            }
-            for(int i=0;i<3;i++)
-            {
-                float a=i*Mathf.PI*2f/3f+.35f;
-                Vector3 from=origin+new Vector3(Mathf.Cos(a)*.07f,3.05f,Mathf.Sin(a)*.07f);
-                Vector3 to=origin+new Vector3(Mathf.Cos(a)*1.65f,4.45f,Mathf.Sin(a)*1.65f);
-                AddBranchGeometry(from,to,.095f,.035f,vertices,triangles,6);
-            }
-        }
-
-        private static void AddBranchGeometry(Vector3 from,Vector3 to,float radiusStart,float radiusEnd,
-            System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles,int sides)
-        {
-            Vector3 axis=(to-from).normalized;
-            Vector3 right=Vector3.Cross(axis,Vector3.up);
-            if(right.sqrMagnitude<.001f)right=Vector3.right;
-            right.Normalize();Vector3 forward=Vector3.Cross(right,axis).normalized;
-            int start=vertices.Count;
-            for(int i=0;i<sides;i++)
-            {
-                float a=i*Mathf.PI*2f/sides;
-                Vector3 radial=right*Mathf.Cos(a)+forward*Mathf.Sin(a);
-                vertices.Add(from+radial*radiusStart);
-                vertices.Add(to+radial*radiusEnd);
-            }
-            for(int i=0;i<sides;i++)
-            {
-                int n=(i+1)%sides,a=start+i*2,b=a+1,c=start+n*2,d=c+1;
-                triangles.Add(a);triangles.Add(b);triangles.Add(c);
-                triangles.Add(c);triangles.Add(b);triangles.Add(d);
+                triangles.Add(b);triangles.Add(t);triangles.Add(bn);
+                triangles.Add(bn);triangles.Add(t);triangles.Add(tn);
             }
         }
 
         private static void AddTreeCanopy(Vector3 origin,System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles)
         {
-            // Layered broadleaf rainforest crown replaces the old triangular conifer placeholder.
-            // Overlapping smooth ellipsoids are combined into the existing batched foliage mesh.
-            int seed=Mathf.Abs(Mathf.RoundToInt(origin.x*17.31f+origin.z*31.77f));
-            var random=new System.Random(seed);
-            float height=8.4f+(float)random.NextDouble()*3.4f;
-            float spread=2.45f+(float)random.NextDouble()*1.05f;
-            AddCanopyEllipsoid(origin+Vector3.up*(height*.53f),new Vector3(spread*.72f,height*.25f,spread*.68f),vertices,triangles,10,7);
-            AddCanopyEllipsoid(origin+Vector3.up*(height*.69f)+new Vector3(spread*.34f,0f,0f),new Vector3(spread*.66f,height*.22f,spread*.62f),vertices,triangles,10,7);
-            AddCanopyEllipsoid(origin+Vector3.up*(height*.70f)+new Vector3(-spread*.31f,.12f,spread*.12f),new Vector3(spread*.68f,height*.24f,spread*.65f),vertices,triangles,10,7);
-            AddCanopyEllipsoid(origin+Vector3.up*(height*.83f)+new Vector3(0f,.15f,-spread*.28f),new Vector3(spread*.55f,height*.22f,spread*.55f),vertices,triangles,10,7);
-            AddCanopyEllipsoid(origin+Vector3.up*(height*.94f),new Vector3(spread*.42f,height*.17f,spread*.40f),vertices,triangles,10,7);
-        }
-
-        private static void AddCanopyEllipsoid(Vector3 centre,Vector3 radius,
-            System.Collections.Generic.List<Vector3> vertices,System.Collections.Generic.List<int> triangles,
-            int segments,int rings)
-        {
-            int start=vertices.Count;
-            for(int ring=0;ring<=rings;ring++)
+            const int sides=8;int start=vertices.Count;
+            float radius=2.25f;
+            for(int i=0;i<sides;i++)
             {
-                float latitude=-Mathf.PI*.5f+Mathf.PI*ring/rings;
-                float y=Mathf.Sin(latitude),ringRadius=Mathf.Cos(latitude);
-                for(int segment=0;segment<=segments;segment++)
-                {
-                    float longitude=Mathf.PI*2f*segment/segments;
-                    Vector3 direction=new Vector3(Mathf.Cos(longitude)*ringRadius,y,Mathf.Sin(longitude)*ringRadius);
-                    vertices.Add(centre+Vector3.Scale(direction,radius));
-                }
+                float a=i*Mathf.PI*2f/sides;
+                vertices.Add(origin+new Vector3(Mathf.Cos(a)*radius,3.2f,Mathf.Sin(a)*radius));
             }
-            for(int ring=0;ring<rings;ring++)
-            for(int segment=0;segment<segments;segment++)
+            int apex=vertices.Count;vertices.Add(origin+Vector3.up*8.2f);
+            for(int i=0;i<sides;i++)
             {
-                int a=start+ring*(segments+1)+segment,b=a+segments+1;
-                triangles.Add(a);triangles.Add(b);triangles.Add(a+1);
-                triangles.Add(a+1);triangles.Add(b);triangles.Add(b+1);
+                int next=(i+1)%sides;
+                triangles.Add(start+i);triangles.Add(start+next);triangles.Add(apex);
             }
         }
 

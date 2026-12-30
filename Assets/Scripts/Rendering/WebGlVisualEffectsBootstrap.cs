@@ -38,7 +38,7 @@ namespace NammaYatra.Rendering
                 var hdrSky = new Material(panoramic) { name = "NammaYatra CC0 Rainforest HDRI" };
                 hdrSky.SetTexture("_MainTex", hdri);
                 hdrSky.SetColor("_Tint", Color.white);
-                hdrSky.SetFloat("_Exposure", 0.85f);
+                hdrSky.SetFloat("_Exposure", 0.9f);
                 hdrSky.SetFloat("_Rotation", 0f);
                 RenderSettings.skybox = hdrSky;
                 DynamicGI.UpdateEnvironment();
@@ -54,7 +54,6 @@ namespace NammaYatra.Rendering
             if (Application.platform == RuntimePlatform.WebGLPlayer)
             {
                 RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Skybox;
-                RenderSettings.ambientIntensity = Mathf.Clamp(RenderSettings.ambientIntensity, 0.65f, 0.85f);
                 Debug.Log("[Namma Yatra Rendering] WebGL uses the loaded HDRI/procedural sky for environment reflections.");
                 yield break;
             }

@@ -9,9 +9,6 @@ namespace NammaYatra.Vehicle
         [SerializeField] private RickshawInput input;
         [SerializeField] private RickshawInput.TouchControl control;
 
-        public RickshawInput.TouchControl Control => control;
-        public bool IsConfigured => input != null;
-
         public void Configure(RickshawInput target, RickshawInput.TouchControl action)
         {
             input = target;

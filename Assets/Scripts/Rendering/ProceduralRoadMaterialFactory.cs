@@ -33,11 +33,19 @@ namespace NammaYatra.Rendering
                 float fine = Mathf.PerlinNoise(u * 217f + offsetX * .3f, v * 217f + offsetY * .3f);
                 float noise = broad * .48f + grain * .36f + fine * .16f;
                 height[x, y] = noise;
-                float tone = Mathf.Clamp01(.46f + (noise - .5f) * .32f);
-                float speckle = (fine - .5f) * .06f;
+                float tone = Mathf.Clamp01(.38f + (noise - .5f) * .30f);
+                float speckle = (fine - .5f) * .075f;
                 basePixels[y * resolution + x] = new Color(tone + speckle, tone + speckle, tone * 1.025f + speckle, 1f);
                 float rough = Mathf.Clamp01(.78f + (grain - .5f) * .14f + (broad - .5f) * .08f);
                 float smoothness = 1f - rough;
+                // Monsoon wetness: low-frequency noise pools water into glossy puddles.
+                float puddle = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.50f, .68f,
+                    Mathf.PerlinNoise(u * 5f + offsetY, v * 5f + offsetX)));
+                smoothness = Mathf.Lerp(smoothness + .25f, .92f, puddle);
+                basePixels[y * resolution + x] *= Mathf.Lerp(.72f, .5f, puddle);
+                basePixels[y * resolution + x].a = 1f;
+                // Water fills the grain, so flatten the surface inside puddles.
+                height[x, y] = Mathf.Lerp(noise, .5f, puddle);
                 roughPixels[y * resolution + x] = new Color(.04f, .04f, .04f, smoothness);
                 float ao = Mathf.Clamp01(.84f + (broad - .5f) * .12f + (fine - .5f) * .05f);
                 aoPixels[y * resolution + x] = new Color(ao, ao, ao, 1f);
@@ -67,7 +75,7 @@ namespace NammaYatra.Rendering
             if (!shader) { Debug.LogError("[Namma Yatra] No supported asphalt shader found."); return null; }
 
             var material = new Material(shader) { name = "Namma Yatra - Procedural asphalt" };
-            if (material.HasProperty("_Color")) material.SetColor("_Color", new Color(.88f, .89f, .90f));
+            if (material.HasProperty("_Color")) material.SetColor("_Color", new Color(.72f, .74f, .76f));
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", new Color(.72f, .74f, .76f));
             if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", albedo);
             if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", albedo);
@@ -80,7 +88,7 @@ namespace NammaYatra.Rendering
             if (material.HasProperty("_MetallicGlossMap"))
             {
                 material.SetTexture("_MetallicGlossMap", roughness);
-                material.SetFloat("_GlossMapScale", .24f);
+                material.SetFloat("_GlossMapScale", 1f);
                 material.SetFloat("_Metallic", .04f);
                 material.EnableKeyword("_METALLICGLOSSMAP");
             }
