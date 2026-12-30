@@ -25,6 +25,14 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
+      - name: Preflight all Blender Python sources
+        run: |
+          python3 -m py_compile Tools/Blender/generate_greybox_kit.py
+          python3 -m py_compile Tools/Blender/generate_rickshaw_body.py
+          python3 -m py_compile Tools/Blender/generate_real_world_route.py
+          python3 -m py_compile Tools/Blender/export_sringeri_temple.py
+          python3 -m py_compile Tools/Blender/generate_phase1_control_rig.py
+
       - name: Install Blender
         run: |
           sudo apt-get update

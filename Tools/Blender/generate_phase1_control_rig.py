@@ -32,14 +32,22 @@ for i,(x,r) in enumerate([(-.25,.052),(0,.064),(.25,.052)]):
  beam("Cockpit | red needle "+str(i),(x,-.25,1.39),(x+r*.48,-.25,1.39+r*.12),.003,red)
 sp=bpy.data.objects.new("RIG | Steering column pivot",None); bpy.context.collection.objects.link(sp); sp.location=(0,-.42,1.44); sp.empty_display_type="CIRCLE"; sp.empty_display_size=.16
 bpy.ops.mesh.primitive_torus_add(major_radius=.265,minor_radius=.032,major_segments=64,minor_segments=16,location=(0,-.42,1.44),rotation=(math.pi/2,0,0)); o=bpy.context.object; o.name="Cockpit | steering rim"; o.data.materials.append(rubber); o.parent=sp; o.location=(0,0,0)
-for i,a in enumerate([0,2*math.pi/3,4*math.pi/3]): beam("Cockpit | steering spoke "+str(i),(0,-.42,1.44),(math.sin(a)*.24,-.42,1.44+math.cos(a)*.24),.018,steel).parent=sp
+def parent_keep_world(obj,parent):
+ world=obj.matrix_world.copy()
+ obj.parent=parent
+ obj.matrix_world=world
+ return obj
+for i,a in enumerate([0,2*math.pi/3,4*math.pi/3]):
+ parent_keep_world(beam("Cockpit | steering spoke "+str(i),(0,-.42,1.44),(math.sin(a)*.24,-.42,1.44+math.cos(a)*.24),.018,steel),sp)
 beam("Cockpit | steering column",(0,-.08,1.15),(0,-.37,1.39),.055,steel)
 # Separate articulated service-brake and accelerator pedal pivots.
 cube("Cockpit | footwell",(0,-.10,.78),(1.05,.70,.09),black,.025)
 for x,n in [(-.24,"Service brake"),(.24,"Accelerator")]:
  p=bpy.data.objects.new("RIG | "+n+" hinge pivot",None); bpy.context.collection.objects.link(p); p.location=(x,-.34,.84); p.empty_display_type="PLAIN_AXES"; p.empty_display_size=.1
  q=cube("Cockpit | "+n+" pedal",(x,-.42,.88),(.17,.055,.25),steel,.02); q.parent=p; q.location=(0,-.08,.04)
- for j in range(4): cube("Cockpit | "+n+" grip "+str(j),(x,-.455,.80+j*.045),(.13,.012,.012),black,.003)
+ for j in range(4):
+  grip=cube("Cockpit | "+n+" grip "+str(j),(x,-.455,.80+j*.045),(.13,.012,.012),black,.003)
+  parent_keep_world(grip,p)
 beam("Cockpit | handbrake lever",(-.12,.18,1.02),(-.12,-.02,1.24),.025,steel); cube("Cockpit | handbrake grip",(-.12,-.02,1.24),(.09,.13,.065),rubber,.025)
 beam("Cockpit | gear shaft",(.13,.24,1.02),(.13,.08,1.28),.022,steel); bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=.07,location=(.13,.08,1.28)); bpy.context.object.name="Cockpit | gear knob"; bpy.context.object.data.materials.append(black); text("D N R",(.13,-.01,1.31),.045)
 for i,(x,m) in enumerate([(-.48,green),(-.34,red),(.34,yellow),(.48,green)]): cube("Cockpit | rocker switch "+str(i),(x,-.215,1.15),(.09,.035,.055),m,.01)
@@ -73,16 +81,39 @@ bpy.context.view_layer.objects.active = next((o for o in scene.objects if o.type
 # FBX preserves the named wheel/control empties and their parent relationships for Unity.
 # Blender 5.0 FBX exporter no longer exposes use_selection. Filter object_types,
 # and temporarily hide non-asset cameras/lights so only rig meshes and empties export.
+# Blender releases have changed FBX operator properties. Inspect the live RNA
+# contract and pass only supported properties; never guess a version-specific kwarg.
 _hidden = []
 for _obj in scene.objects:
     if _obj.type not in {"MESH", "EMPTY"}:
         _hidden.append((_obj, _obj.hide_get()))
         _obj.hide_set(True)
 try:
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.fbx"),apply_unit_scale=True,apply_scale_options="FBX_SCALE_ALL",bake_space_transform=False,object_types={"MESH","EMPTY"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False)
+    fbx_operator = bpy.ops.export_scene.fbx
+    fbx_properties = {prop.identifier for prop in fbx_operator.get_rna_type().properties}
+    fbx_options = {
+        "filepath": os.path.join(OUT, "NammaYatra_Phase1_ControlRig.fbx"),
+        "apply_unit_scale": True,
+        "apply_scale_options": "FBX_SCALE_ALL",
+        "bake_space_transform": False,
+        "object_types": {"MESH", "EMPTY"},
+        "axis_forward": "-Z",
+        "axis_up": "Y",
+        "add_leaf_bones": False,
+        "use_selection": True,
+    }
+    fbx_options = {key: value for key, value in fbx_options.items() if key in fbx_properties}
+    if "filepath" not in fbx_options:
+        raise RuntimeError("Blender FBX exporter does not expose a filepath property")
+    print("FBX exporter supported properties:", sorted(fbx_properties))
+    print("FBX exporter selected options:", sorted(fbx_options))
+    fbx_operator(**fbx_options)
 finally:
     for _obj, _was_hidden in _hidden:
         _obj.hide_set(_was_hidden)
+fbx_path = os.path.join(OUT, "NammaYatra_Phase1_ControlRig.fbx")
+if not os.path.isfile(fbx_path) or os.path.getsize(fbx_path) < 1000:
+    raise RuntimeError("FBX exporter did not produce a valid rig file")
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.wm.obj_export(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.obj"),export_selected_objects=True,export_materials=True,export_uv=True,export_normals=True,forward_axis="NEGATIVE_Z",up_axis="Y")
 for f in ["NammaYatra_Phase1_ControlRig.blend","NammaYatra_Phase1_ControlRig.obj","NammaYatra_Phase1_ControlRig.fbx","NammaYatra_Phase1_ControlRig_Review.png"]:
