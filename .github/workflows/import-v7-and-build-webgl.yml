@@ -1,0 +1,107 @@
+name: Import V7 Unity project and build WebGL
+
+on:
+  workflow_dispatch:
+    inputs:
+      archive_url:
+        description: "HTTPS download URL for namma-yatra-v7.zip (GitHub Release attachment)"
+        required: true
+        type: string
+
+concurrency:
+  group: namma-yatra-v7-import-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-build:
+    name: Import V7 source and build Unity WebGL
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v5
+        with:
+          ref: unity6/crazygames-complete
+          fetch-depth: 0
+
+      - name: Validate and download V7 archive
+        shell: bash
+        env:
+          ARCHIVE_URL: ${{ inputs.archive_url }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          u = urlparse(os.environ["ARCHIVE_URL"])
+          if u.scheme != "https" or not u.netloc:
+              raise SystemExit("archive_url must be a valid HTTPS URL")
+          PY
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 600 "$ARCHIVE_URL" -o "$RUNNER_TEMP/namma-yatra-v7.zip"
+          unzip -t "$RUNNER_TEMP/namma-yatra-v7.zip"
+          mkdir -p "$RUNNER_TEMP/v7"
+          unzip -q "$RUNNER_TEMP/namma-yatra-v7.zip" -d "$RUNNER_TEMP/v7"
+          PROJECT_FILE="$(find "$RUNNER_TEMP/v7" -type f -path '*/ProjectSettings/ProjectVersion.txt' -print -quit)"
+          test -n "$PROJECT_FILE"
+          PROJECT_ROOT="$(dirname "$(dirname "$PROJECT_FILE")")"
+          grep -q 'm_EditorVersion: 6000.6.12f1' "$PROJECT_FILE"
+          echo "V7_PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
+
+      - name: Synchronize complete Unity project into repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$V7_PROJECT_ROOT/Assets"
+          test -d "$V7_PROJECT_ROOT/Packages"
+          test -d "$V7_PROJECT_ROOT/ProjectSettings"
+          rsync -a --delete --exclude='.git' --exclude='.github' "$V7_PROJECT_ROOT/" "$GITHUB_WORKSPACE/"
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Import authoritative Namma Yatra V7 Unity project"
+            git push origin HEAD:unity6/crazygames-complete
+          else
+            echo "V7 project already matches the branch; no source commit needed."
+          fi
+
+      - name: Check Unity license configuration
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [[ -n "$UNITY_LICENSE" || ( -n "$UNITY_EMAIL" && -n "$UNITY_PASSWORD" ) ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error title=Unity license missing::Configure UNITY_LICENSE or UNITY_EMAIL and UNITY_PASSWORD in repository Actions secrets."
+            exit 1
+          fi
+
+      - name: Build Unity 6000.6.12f1 WebGL
+        uses: game-ci/unity-builder@v5.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: .
+          unityVersion: 6000.6.12f1
+          containerRegistryImageVersion: 4
+          targetPlatform: WebGL
+          buildName: NammaYatra
+          buildsPath: builds
+          allowDirtyBuild: true
+
+      - name: Upload WebGL build artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: NammaYatra-V7-WebGL
+          path: builds/WebGL
+          if-no-files-found: error
