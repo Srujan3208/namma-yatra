@@ -10,7 +10,8 @@ namespace NammaYatra.Vehicle
         private static readonly Color Rubber = new Color(.055f,.06f,.062f);
         private static readonly Color Alloy = new Color(.42f,.45f,.47f);
         private static readonly Color DarkMetal = new Color(.12f,.14f,.15f);
-        private static readonly Color Body = new Color(.045f,.29f,.34f);
+        private static readonly Color Body = new Color(.98f,.55f,.015f);
+        private static readonly Color BodyBlack = new Color(.025f,.032f,.036f);
 
         public static void Build(Transform root, Transform frontWheel, Transform rearLeft, Transform rearRight)
         {
@@ -151,7 +152,11 @@ namespace NammaYatra.Vehicle
             }
             AddBox(root,"Front registration plate",new Vector3(0,.63f,1.34f),new Vector3(.42f,.13f,.025f),Color.white);
             AddBox(root,"Rear registration plate",new Vector3(0,.65f,-1.39f),new Vector3(.42f,.13f,.025f),Color.white);
-            AddBox(root,"Dashboard instrument cluster",new Vector3(0,1.42f,.78f),new Vector3(.38f,.12f,.13f),DarkMetal);
+            AddBox(root,"Dashboard instrument cluster",new Vector3(0,1.42f,.78f),new Vector3(.52f,.16f,.16f),DarkMetal);
+            AddBox(root,"Yellow front apron accent",new Vector3(0,.93f,1.26f),new Vector3(.72f,.20f,.045f),Body);
+            AddBox(root,"Black lower front apron",new Vector3(0,.72f,1.25f),new Vector3(.68f,.18f,.055f),BodyBlack);
+            AddBox(root,"Yellow left waist livery",new Vector3(-.735f,1.18f,-.32f),new Vector3(.035f,.16f,.78f),Body);
+            AddBox(root,"Yellow right waist livery",new Vector3(.735f,1.18f,-.32f),new Vector3(.035f,.16f,.78f),Body);
         }
 
         private static void BuildLightingAndMirrors(Transform root)
