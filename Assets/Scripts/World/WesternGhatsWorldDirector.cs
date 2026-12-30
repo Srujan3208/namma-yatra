@@ -80,7 +80,7 @@ namespace NammaYatra.World
             {
                 sun.enabled = true;
                 sun.type = LightType.Directional;
-                sun.intensity = Mathf.Lerp(1.15f, 0.95f, weatherBlend);
+                sun.intensity = Mathf.Max(1.8f, Mathf.Lerp(1.85f, 1.8f, weatherBlend));
                 sun.color = Color.Lerp(new Color(1f,.96f,.86f), new Color(.82f,.88f,.96f), weatherBlend);
                 sun.shadows = LightShadows.Soft;
                 sun.shadowStrength = .28f;
