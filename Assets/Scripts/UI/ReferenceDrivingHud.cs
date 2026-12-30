@@ -17,7 +17,7 @@ namespace NammaYatra.UI
         private RickshawVehicleController vehicle;
         private VehicleCameraRig cameraRig;
         private Transform resetPoint;
-        private Canvas canvas, prototypeCanvas;
+        private Canvas canvas;
         private Text speedLabel, gearLabel, distanceLabel, fuelLabel, cameraLabel;
         private Image speedArc, fuelArc, routeProgress;
         private bool paused;
@@ -52,8 +52,6 @@ namespace NammaYatra.UI
             vehicle = player.GetComponent<RickshawVehicleController>();
             cameraRig = FindFirstObjectByType<VehicleCameraRig>();
             resetPoint = GameObject.Find("Vehicle reset point")?.transform;
-            GameObject oldHud = GameObject.Find("Driving HUD");
-            prototypeCanvas = oldHud ? oldHud.GetComponent<Canvas>() : null;
             Build();
             SetVisible(drivingMode);
         }
@@ -63,7 +61,7 @@ namespace NammaYatra.UI
             var root = new GameObject("Namma Yatra Reference Driving Interface", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas = root.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 80;
             var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920,1080); scaler.matchWidthOrHeight = .5f;
+            scaler.referenceResolution = new Vector2(1920,1080); scaler.matchWidthOrHeight = .5f; scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             // Compact brand and journey progress remain outside the central driving view.
             Pill(root.transform,"Brand capsule",new Vector2(.018f,.91f),new Vector2(.205f,.985f),new Color(.025f,.035f,.038f,.76f));
@@ -87,34 +85,34 @@ namespace NammaYatra.UI
             RoundAction(root.transform,"RESET","↻",new Vector2(.925f,.36f),new Vector2(.982f,.45f),()=>input.ResetVehicle(resetPoint),38);
 
             // Steering wheel: visible ring, hub and spokes; the entire wheel accepts continuous drag.
-            Circle(root.transform,"Steering wheel outer",new Vector2(.025f,.055f),new Vector2(.205f,.355f),new Color(.025f,.03f,.035f,.93f));
-            Circle(root.transform,"Steering wheel rim highlight",new Vector2(.035f,.07f),new Vector2(.195f,.34f),new Color(.36f,.39f,.40f,.92f));
-            Circle(root.transform,"Steering wheel inner cutout",new Vector2(.048f,.09f),new Vector2(.182f,.32f),new Color(.035f,.045f,.05f,.98f));
-            Spoke(root.transform,new Vector2(.105f,.10f),new Vector2(.125f,.285f),new Color(.43f,.46f,.47f,1),0);
-            Spoke(root.transform,new Vector2(.055f,.15f),new Vector2(.12f,.18f),new Color(.43f,.46f,.47f,1),-30);
-            Spoke(root.transform,new Vector2(.11f,.15f),new Vector2(.18f,.18f),new Color(.43f,.46f,.47f,1),30);
-            Circle(root.transform,"Steering wheel centre",new Vector2(.095f,.155f),new Vector2(.145f,.245f),new Color(.16f,.18f,.19f,1));
-            var steer = CreateSurface(root.transform,"Steering wheel touch surface",new Vector2(.025f,.055f),new Vector2(.205f,.355f),new Color(1,1,1,.012f));
+            Circle(root.transform,"Steering wheel outer",new Vector2(.035f,.055f),new Vector2(.165f,.285f),new Color(.018f,.025f,.03f,.98f));
+            Circle(root.transform,"Steering wheel rim highlight",new Vector2(.042f,.065f),new Vector2(.158f,.275f),new Color(.30f,.34f,.35f,1f));
+            Circle(root.transform,"Steering wheel inner cutout",new Vector2(.052f,.085f),new Vector2(.148f,.255f),new Color(.035f,.045f,.05f,1f));
+            Spoke(root.transform,new Vector2(.092f,.095f),new Vector2(.108f,.245f),new Color(.43f,.46f,.47f,1),0);
+            Spoke(root.transform,new Vector2(.055f,.135f),new Vector2(.105f,.16f),new Color(.43f,.46f,.47f,1),-30);
+            Spoke(root.transform,new Vector2(.095f,.135f),new Vector2(.145f,.16f),new Color(.43f,.46f,.47f,1),30);
+            Circle(root.transform,"Steering wheel centre",new Vector2(.083f,.13f),new Vector2(.117f,.18f),new Color(.16f,.18f,.19f,1));
+            var steer = CreateSurface(root.transform,"Steering wheel touch surface",new Vector2(.035f,.055f),new Vector2(.165f,.285f),new Color(1,1,1,.012f));
             steer.AddComponent<SteeringWheelTouchControl>().Configure(input);
 
             // Brake and throttle are tall, high-contrast pedals at the lower right.
-            Pedal(root.transform,"BRAKE",new Vector2(.79f,.055f),new Vector2(.885f,.225f),RickshawInput.TouchControl.Brake,false);
-            Pedal(root.transform,"ACCELERATE",new Vector2(.895f,.055f),new Vector2(.99f,.275f),RickshawInput.TouchControl.Accelerate,true);
-            Pedal(root.transform,"REVERSE",new Vector2(.79f,.235f),new Vector2(.885f,.30f),RickshawInput.TouchControl.Reverse,false);
-            Pedal(root.transform,"HANDBRAKE",new Vector2(.895f,.29f),new Vector2(.99f,.35f),RickshawInput.TouchControl.Handbrake,false);
+            Pedal(root.transform,"BRAKE",new Vector2(.805f,.055f),new Vector2(.895f,.245f),RickshawInput.TouchControl.Brake,false);
+            Pedal(root.transform,"ACCELERATE",new Vector2(.905f,.055f),new Vector2(.995f,.245f),RickshawInput.TouchControl.Accelerate,true);
+            Pedal(root.transform,"REVERSE",new Vector2(.805f,.255f),new Vector2(.895f,.315f),RickshawInput.TouchControl.Reverse,false);
+            Pedal(root.transform,"HANDBRAKE",new Vector2(.905f,.255f),new Vector2(.995f,.315f),RickshawInput.TouchControl.Handbrake,false);
 
             // Bottom-centre instrument binnacle with illuminated speed, fuel and gear.
-            Pill(root.transform,"Instrument cluster housing",new Vector2(.385f,.015f),new Vector2(.615f,.205f),new Color(.018f,.025f,.029f,.88f));
-            speedArc=Arc(root.transform,"Speedometer outer arc",new Vector2(.435f,.035f),new Vector2(.565f,.195f),new Color(.13f,.17f,.18f,1),.78f);
-            Arc(root.transform,"Speedometer gold arc",new Vector2(.435f,.035f),new Vector2(.565f,.195f),new Color(.95f,.68f,.08f,1),.68f);
-            speedLabel=Label(root.transform,"Speed readout","0",47,new Vector2(.455f,.075f),new Vector2(.545f,.155f),TextAnchor.MiddleCenter,Color.white,true);
-            Label(root.transform,"Speed unit","km/h",14,new Vector2(.46f,.045f),new Vector2(.54f,.09f),TextAnchor.MiddleCenter,new Color(.75f,.80f,.81f),true);
-            gearLabel=Label(root.transform,"Gear indicator","D",23,new Vector2(.565f,.07f),new Vector2(.60f,.145f),TextAnchor.MiddleCenter,new Color(.45f,1f,.30f),true);
-            fuelLabel=Label(root.transform,"Fuel status","FUEL",10,new Vector2(.397f,.055f),new Vector2(.435f,.10f),TextAnchor.MiddleCenter,new Color(.82f,.87f,.84f),true);
-            fuelArc=RectImage(root.transform,"Fuel gauge",new Vector2(.397f,.04f),new Vector2(.433f,.052f),new Color(.25f,.85f,.30f,1));
+            Pill(root.transform,"Instrument cluster housing",new Vector2(.405f,.018f),new Vector2(.595f,.165f),new Color(.012f,.02f,.025f,.96f));
+            speedArc=Arc(root.transform,"Speedometer outer arc",new Vector2(.455f,.035f),new Vector2(.545f,.15f),new Color(.13f,.17f,.18f,1),.78f);
+            Arc(root.transform,"Speedometer gold arc",new Vector2(.455f,.035f),new Vector2(.545f,.15f),new Color(.95f,.68f,.08f,1),.68f);
+            speedLabel=Label(root.transform,"Speed readout","0",42,new Vector2(.465f,.065f),new Vector2(.535f,.125f),TextAnchor.MiddleCenter,Color.white,true);
+            Label(root.transform,"Speed unit","km/h",12,new Vector2(.46f,.035f),new Vector2(.54f,.065f),TextAnchor.MiddleCenter,new Color(.75f,.80f,.81f),true);
+            gearLabel=Label(root.transform,"Gear indicator","D",22,new Vector2(.55f,.07f),new Vector2(.585f,.13f),TextAnchor.MiddleCenter,new Color(.45f,1f,.30f),true);
+            fuelLabel=Label(root.transform,"Fuel status","FUEL",10,new Vector2(.415f,.075f),new Vector2(.45f,.105f),TextAnchor.MiddleCenter,new Color(.82f,.87f,.84f),true);
+            fuelArc=RectImage(root.transform,"Fuel gauge",new Vector2(.415f,.045f),new Vector2(.45f,.06f),new Color(.25f,.85f,.30f,1));
             fuelArc.type=Image.Type.Filled;fuelArc.fillMethod=Image.FillMethod.Horizontal;
             fuelArc.fillOrigin=(int)Image.OriginHorizontal.Left;fuelArc.fillAmount=1f;
-            Label(root.transform,"Odometer","WESTERN GHATS  •  DRIVE SAFE",10,new Vector2(.43f,.018f),new Vector2(.57f,.043f),TextAnchor.MiddleCenter,new Color(.70f,.76f,.74f),true);
+            Label(root.transform,"Odometer","WESTERN GHATS  •  DRIVE SAFE",9,new Vector2(.445f,.018f),new Vector2(.555f,.04f),TextAnchor.MiddleCenter,new Color(.70f,.76f,.74f),true);
 
             pauseShade=CreateSurface(root.transform,"Pause shade",Vector2.zero,Vector2.one,new Color(.01f,.018f,.02f,.62f));
             Label(pauseShade.transform,"Paused title","JOURNEY PAUSED",38,new Vector2(.25f,.54f),new Vector2(.75f,.66f),TextAnchor.MiddleCenter,Color.white,true);
@@ -141,7 +139,12 @@ namespace NammaYatra.UI
         private void SetVisible(bool visible)
         {
             if(canvas) canvas.enabled=visible;
-            if(prototypeCanvas) prototypeCanvas.enabled=false;
+            if(visible)
+            {
+                Canvas[] allCanvases=FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+                foreach(Canvas other in allCanvases)
+                    if(other && other!=canvas) other.enabled=false;
+            }
             if(!visible&&paused) TogglePause();
         }
 
