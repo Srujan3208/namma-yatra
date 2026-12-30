@@ -151,7 +151,7 @@ namespace NammaYatra.Gameplay
             rect.pivot = new Vector2(0f,1f); rect.anchoredPosition = new Vector2(22f,-76f);
             rect.sizeDelta = new Vector2(420f,118f);
             hud = textGo.GetComponent<Text>();
-            hud.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            hud.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (!hud.font) hud.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             hud.fontSize = 17; hud.color = Color.white; hud.alignment = TextAnchor.UpperLeft;
         }

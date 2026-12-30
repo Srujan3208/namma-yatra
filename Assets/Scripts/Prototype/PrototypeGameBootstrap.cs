@@ -526,7 +526,8 @@ namespace NammaYatra.Prototype
             int touchControls = FindObjectsByType<DriveTouchButton>(FindObjectsSortMode.None).Length;
             bool controlsReady = !createTouchHud || touchControls == 7;
             int actionButtons = FindObjectsByType<Button>(FindObjectsSortMode.None).Length;
-            bool actionsReady = !createTouchHud || actionButtons == 5;
+            // BuildHud intentionally creates four action buttons: LIGHTS, CAMERA, RESET and PAUSE.
+            bool actionsReady = !createTouchHud || actionButtons == 4;
             Debug.Log("[Namma Yatra QA] Vehicle wheel rig: " + (vehicleReady ? "PASS" : "FAIL"));
             Debug.Log("[Namma Yatra QA] Input adapter: " + (inputReady ? "PASS" : "FAIL"));
             Debug.Log("[Namma Yatra QA] Chase/cockpit camera: " + (cameraReady ? "PASS" : "FAIL"));
