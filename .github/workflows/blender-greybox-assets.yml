@@ -110,7 +110,10 @@ jobs:
             NammaYatra_Sringeri_Temple.obj
             NammaYatra_Sringeri_Temple.mtl
             Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj
-            Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
+            Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj
             Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
@@ -130,7 +133,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl
+          git add Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.blend Assets/Generated/Blender/NammaYatra_Greybox_Kit.obj Assets/Generated/Blender/NammaYatra_Greybox_Kit.mtl Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.obj Assets/Resources/Generated/Blender/NammaYatra_Rickshaw_Body.mtl Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
           if git diff --cached --quiet; then
             echo "Generated Blender assets are unchanged."
             exit 0

@@ -4,7 +4,7 @@ from mathutils import Vector
 OUT=os.getcwd()
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene; scene.unit_settings.system="METRIC"
-scene.render.engine="BLENDER_EEVEE"; scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
+scene.render.engine="BLENDER_EEVEE_NEXT"; scene.render.resolution_x=1600; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"; scene.view_settings.look="AgX - Medium High Contrast"
 def mat(n,c,metal=0,rough=.5):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; b=m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value=(*c,1); b.inputs["Metallic"].default_value=metal; b.inputs["Roughness"].default_value=rough; return m
@@ -62,7 +62,7 @@ scene["unity_axes_note"]="Blender Z-up. Wheel pivots are axle-centred; Unity axi
 bpy.ops.object.light_add(type="AREA",location=(1,-4,5)); key=bpy.context.object; key.data.energy=1800; key.data.shape="DISK"; key.data.size=5
 bpy.ops.object.light_add(type="AREA",location=(-4,1,3)); fill=bpy.context.object; fill.data.energy=900; fill.data.size=4
 bpy.ops.object.camera_add(location=(6,-8,5)); cam=bpy.context.object; cam.data.lens=48; cam.rotation_euler=(Vector((1.5,0,1.05))-cam.location).to_track_quat("-Z","Y").to_euler(); scene.camera=cam
-scene.render.filepath=os.path.abspath(os.path.join(OUT,"NammaYatra_Phase1_ControlRig_Review.png"))
+scene.render.filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig_Review.png")
 bpy.ops.render.render(write_still=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.blend"))
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.wm.obj_export(filepath=os.path.join(OUT,"NammaYatra_Phase1_ControlRig.obj"),export_selected_objects=True,export_materials=True,export_uv=True,export_normals=True,forward_axis="NEGATIVE_Z",up_axis="Y")
