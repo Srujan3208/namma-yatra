@@ -27,9 +27,9 @@ namespace NammaYatra.Vehicle
         [SerializeField, Range(.2f, 1f)] private float highSpeedSteerFactor = .55f;
         [Header("Stability")]
         [SerializeField] private Vector3 centreOfMassOffset = new Vector3(0f, -.48f, -.08f);
-        [SerializeField, Range(0f, 12f)] private float uprightStrength = 0f;
-        [SerializeField, Range(0f, 8f)] private float angularDamping = .45f;
-        [SerializeField, Range(0f, 8f)] private float lateralDamping = .45f;
+        [SerializeField, Range(0f, 12f)] private float uprightStrength = 5.5f;
+        [SerializeField, Range(0f, 8f)] private float angularDamping = 1.35f;
+        [SerializeField, Range(0f, 8f)] private float lateralDamping = 1.15f;
         [SerializeField, Range(0f, 12000f)] private float rearAntiRoll = 4600f;
         [SerializeField, Range(.1f, 2f)] private float forwardGrip = 1.15f;
         [SerializeField, Range(.1f, 2f)] private float sidewaysGrip = 1.35f;
@@ -67,7 +67,9 @@ namespace NammaYatra.Vehicle
             body.centerOfMass += centreOfMassOffset;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            body.maxAngularVelocity = 3.5f;
+            body.maxAngularVelocity = 2.2f;
+            body.solverIterations = 12;
+            body.solverVelocityIterations = 8;
         }
 
         public void Configure(WheelCollider front, WheelCollider rearLeft, WheelCollider rearRight,
