@@ -80,12 +80,12 @@ namespace NammaYatra.World
             {
                 sun.enabled = true;
                 sun.type = LightType.Directional;
-                sun.intensity = Mathf.Max(2.2f, Mathf.Lerp(2.35f, 2.2f, weatherBlend));
+                sun.intensity = Mathf.Lerp(1.15f, 0.95f, weatherBlend);
                 sun.color = Color.Lerp(new Color(1f,.96f,.86f), new Color(.82f,.88f,.96f), weatherBlend);
                 sun.shadows = LightShadows.Soft;
                 sun.shadowStrength = .28f;
             }
-            RenderSettings.fogDensity = Mathf.Lerp(.0012f, .0045f, weatherBlend);
+            RenderSettings.fogDensity = Mathf.Lerp(.0007f, .0022f, weatherBlend);
             RenderSettings.fogColor = Color.Lerp(new Color(.57f,.65f,.63f), new Color(.43f,.51f,.57f), weatherBlend);
             if (leafDrift)
             {
