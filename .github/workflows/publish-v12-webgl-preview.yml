@@ -53,7 +53,7 @@ jobs:
           build = Path("Build")
           html = Path("index.html").read_text(encoding="utf-8")
           specs = {
-              "loader": ("*.loader.js", r'(?m)(const loaderUrl=buildUrl\+")[^"]+(";\\s*)'),
+              "loader": ("*.loader.js", r'(?m)(const loaderUrl=buildUrl\+")[^"]+(";)'),
               "data": ("*.data.unityweb", r'(?m)(dataUrl:buildUrl\+")[^"]+(",)'),
               "framework": ("*.framework.js.unityweb", r'(?m)(frameworkUrl:buildUrl\+")[^"]+(",)'),
               "wasm": ("*.wasm.unityweb", r'(?m)(codeUrl:buildUrl\+")[^"]+(",)'),
