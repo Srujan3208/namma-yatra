@@ -111,6 +111,9 @@ jobs:
             NammaYatra_Sringeri_Temple.mtl
             Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.obj
             Assets/Resources/Generated/Blender/NammaYatra_Sringeri_Temple.mtl Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.obj
+            Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.blend
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.obj
             Assets/Generated/Blender/NammaYatra_RealWorld_Route.mtl
@@ -146,6 +149,8 @@ jobs:
             echo "- Unity interchange scene: NammaYatra_RealWorld_Route.obj + .mtl"
             echo "- Detailed black-and-yellow rickshaw master: Assets/Generated/Blender/NammaYatra_Rickshaw_Body.blend"
             echo "- Studio render proof: Assets/Generated/Blender/NammaYatra_Rickshaw_Studio.png"
+            echo "- Phase 1 editable cockpit and wheel pivot kit: Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend"
+            echo "- Phase 1 control layout review: Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png"
             echo "- Unity runtime rickshaw shell: NammaYatra_Rickshaw_Body.obj + .mtl"
             echo "- Cockpit: steering rim/spokes/column, analogue gauges, pedal set, gear and handbrake controls."
             echo "- Source data: OSM/OSRM route, Copernicus GLO-30 DSM, OSM roadside features."
