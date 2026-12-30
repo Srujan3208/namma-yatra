@@ -22,7 +22,7 @@ namespace NammaYatra.UI
         private VehicleCameraRig cameraRig;
         private Canvas drivingCanvas;
         private Canvas menuCanvas;
-        private GameObject mainPanel, routePanel, garagePanel, settingsPanel, portraitPanel;
+        private GameObject mainPanel, routePanel, garagePanel, settingsPanel, portraitPanel, pausePanel;
         private Text statusText;
         private bool driving;
         private float masterVolume = 1f;
@@ -79,6 +79,7 @@ namespace NammaYatra.UI
             cameraRig.SetMenuPresentation(true);
             if (drivingCanvas) drivingCanvas.enabled = false;
             BuildMenu();
+            BuildPauseOverlay();
             ShowPanel(mainPanel);
             UpdateOrientationGate();
             Debug.Log("[Namma Yatra Opening] Main menu, route, settings and landscape gate initialized.");
@@ -219,6 +220,34 @@ namespace NammaYatra.UI
 
         private void ContinueDriving() => StartDriving();
 
+        private void BuildPauseOverlay()
+        {
+            if (!drivingCanvas || pausePanel) return;
+            pausePanel = Panel(drivingCanvas.transform, "Pause panel", new Color(.012f, .03f, .045f, .94f),
+                new Vector2(.30f, .22f), new Vector2(.70f, .78f));
+            Label(pausePanel.transform, "Pause title", "JOURNEY PAUSED", 34,
+                new Vector2(.08f, .68f), new Vector2(.92f, .88f), TextAnchor.MiddleCenter);
+            ButtonAt(pausePanel.transform, "RESUME", new Vector2(.12f, .40f), new Vector2(.88f, .56f), ResumeFromPause);
+            ButtonAt(pausePanel.transform, "MAIN MENU", new Vector2(.12f, .16f), new Vector2(.88f, .32f), ReturnToMainMenu);
+            pausePanel.SetActive(false);
+        }
+
+        public void TogglePauseFromHud()
+        {
+            if (!driving) return;
+            bool showPause = !pausePanel || !pausePanel.activeSelf;
+            if (pausePanel) pausePanel.SetActive(showPause);
+            if (input) input.SetPaused(showPause);
+            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(!showPause);
+        }
+
+        private void ResumeFromPause()
+        {
+            if (pausePanel) pausePanel.SetActive(false);
+            if (input) input.SetPaused(false);
+            if (CrazyGamesPlatform.Instance) CrazyGamesPlatform.Instance.SetGameplayActive(true);
+        }
+
         public void ShowSettingsFromPause()
         {
             returnToPause = true;
@@ -238,6 +267,7 @@ namespace NammaYatra.UI
             if (input) { input.SetPaused(false); input.SetInputLocked(true); }
             if (drivingCanvas) drivingCanvas.enabled = false;
             if (menuCanvas) menuCanvas.enabled = true;
+            if (pausePanel) pausePanel.SetActive(false);
             if (cameraRig) cameraRig.SetMenuPresentation(true);
             ShowPanel(mainPanel);
         }

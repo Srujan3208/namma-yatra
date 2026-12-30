@@ -46,7 +46,10 @@ namespace NammaYatra.Vehicle
         private bool handbrakeInput;
         private bool hornHeld;
         private bool headlightsOn;
-
+        public enum Gear { Drive = 0, Neutral = 1, Reverse = 2 }
+        [SerializeField] private Gear selectedGear = Gear.Drive;
+        private const float DirectionChangeSpeedKph = 0.65f;
+        public Gear SelectedGear => selectedGear;
         public float SpeedKph => body ? body.linearVelocity.magnitude * 3.6f : 0f;
         public float SignedSpeedKph => body ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
         public bool HeadlightsOn => headlightsOn;
@@ -112,6 +115,15 @@ namespace NammaYatra.Vehicle
             handbrakeInput = handbrake;
         }
 
+        public void SetGear(Gear gear)
+        {
+            selectedGear = gear;
+            throttleInput = 0f;
+            filteredThrottle = 0f;
+            if (rearLeftWheel) rearLeftWheel.motorTorque = 0f;
+            if (rearRightWheel) rearRightWheel.motorTorque = 0f;
+        }
+
         public void SetHorn(bool pressed)
         {
             if (pressed && !hornHeld && hornAudio) hornAudio.Play();
@@ -154,26 +166,23 @@ namespace NammaYatra.Vehicle
             frontWheel.steerAngle = filteredSteering * maxSteerAngle *
                 Mathf.Lerp(1f, highSpeedSteerFactor, speed01);
 
-            bool wantsOpposite = (filteredThrottle > .05f && speed < -1f) ||
-                                 (filteredThrottle < -.05f && speed > 1f);
-            bool forwardLimitReached = filteredThrottle > 0f && speed >= maxForwardSpeedKph;
-            bool reverseLimitReached = filteredThrottle < 0f && speed <= -maxReverseSpeedKph;
-
+            bool driveRequested = selectedGear == Gear.Drive && filteredThrottle > .02f;
+            bool reverseRequested = selectedGear == Gear.Reverse && filteredThrottle < -.02f;
+            bool wantsOpposite = (driveRequested && speed < -DirectionChangeSpeedKph) ||
+                                 (reverseRequested && speed > DirectionChangeSpeedKph);
+            bool forwardLimitReached = driveRequested && speed >= maxForwardSpeedKph;
+            bool reverseLimitReached = reverseRequested && speed <= -maxReverseSpeedKph;
             float motor = 0f;
             if (!wantsOpposite && !forwardLimitReached && !reverseLimitReached)
             {
-                if (filteredThrottle > 0f)
-                    motor = filteredThrottle * driveTorque;
-                else if (filteredThrottle < 0f)
-                    motor = filteredThrottle * reverseTorque;
+                if (driveRequested && speed >= -DirectionChangeSpeedKph) motor = Mathf.Abs(filteredThrottle) * driveTorque;
+                else if (reverseRequested && speed <= DirectionChangeSpeedKph) motor = -Mathf.Abs(filteredThrottle) * reverseTorque;
             }
-
             rearLeftWheel.motorTorque = motor * .5f;
             rearRightWheel.motorTorque = motor * .5f;
-
-            float brake = serviceBrakeInput || wantsOpposite ? serviceBrakeTorque : 0f;
-            if (forwardLimitReached || reverseLimitReached)
-                brake = Mathf.Max(brake, 350f);
+            float brake = serviceBrakeInput ? serviceBrakeTorque : 0f;
+            if (wantsOpposite) brake = Mathf.Max(brake, serviceBrakeTorque * 2.2f);
+            if (forwardLimitReached || reverseLimitReached) brake = Mathf.Max(brake, 350f);
             frontWheel.brakeTorque = brake;
             rearLeftWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);
             rearRightWheel.brakeTorque = Mathf.Max(brake, handbrakeInput ? handbrakeTorque : 0f);

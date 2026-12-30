@@ -14,12 +14,15 @@ namespace NammaYatra.Vehicle
         private bool paused;
         private float wheel;
         private bool inputLocked;
+        private RickshawVehicleController.Gear selectedGear = RickshawVehicleController.Gear.Drive;
+        public RickshawVehicleController.Gear SelectedGear => selectedGear;
         public bool IsConfigured => vehicle != null;
         public bool IsInputLocked => paused || inputLocked;
 
         private void Awake()
         {
             if (!vehicle) vehicle = GetComponent<RickshawVehicleController>();
+            if (vehicle) vehicle.SetGear(selectedGear);
         }
 
         private void Update()
@@ -39,8 +42,10 @@ namespace NammaYatra.Vehicle
 
             if (enableKeyboard)
             {
-                keyThrottle = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f)
-                    - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
+                bool forwardKey = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+                bool reverseKey = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+                keyThrottle = selectedGear == RickshawVehicleController.Gear.Drive && forwardKey ? 1f :
+                    selectedGear == RickshawVehicleController.Gear.Reverse && (forwardKey || reverseKey) ? -1f : 0f;
                 keySteer = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f)
                     - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
                 keyBrake = Input.GetKey(KeyCode.Space);
@@ -48,7 +53,8 @@ namespace NammaYatra.Vehicle
                 keyHorn = Input.GetKey(KeyCode.H);
             }
 
-            float touchThrottle = (accelerate ? 1f : 0f) - (reverse ? 1f : 0f);
+            float touchThrottle = selectedGear == RickshawVehicleController.Gear.Drive && accelerate ? 1f :
+                selectedGear == RickshawVehicleController.Gear.Reverse && (accelerate || reverse) ? -1f : 0f;
             float touchSteer = (right ? 1f : 0f) - (left ? 1f : 0f);
             // Keyboard and touch can be used together. Clamp opposing or duplicate inputs
             // into one predictable vehicle command instead of allowing one device to override the other.
@@ -87,6 +93,12 @@ namespace NammaYatra.Vehicle
             }
         }
 
+        public void SetGear(int gear)
+        {
+            selectedGear = (RickshawVehicleController.Gear)Mathf.Clamp(gear, 0, 2);
+            accelerate = reverse = false;
+            if (vehicle) vehicle.SetGear(selectedGear);
+        }
         public void ToggleHeadlights() { if (vehicle) vehicle.ToggleHeadlights(); }
         public void ResetVehicle(Transform resetPoint) { if (vehicle) vehicle.ResetVehicle(resetPoint); }
         public void SetInputLocked(bool value)

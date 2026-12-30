@@ -18,12 +18,15 @@ namespace NammaYatra.Vehicle
 
         private float PointerAngle(PointerEventData e)
         {
-            Vector2 d = e.position - RectTransformUtility.WorldToScreenPoint(null, rect.position);
-            return Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            // Use the actual overlay RectTransform so CanvasScaler and browser zoom are respected.
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, e.position,
+                e.pressEventCamera, out Vector2 local)) return lastPointer;
+            return Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg;
         }
 
         public void OnPointerDown(PointerEventData e) { held = true; lastPointer = PointerAngle(e); }
         public void OnPointerUp(PointerEventData e) => held = false;
+        private void OnDisable() { held = false; angle = 0f; spin = 0f; if (input) input.SetWheel(0f); }
 
         public void OnDrag(PointerEventData e)
         {

@@ -66,6 +66,8 @@ namespace NammaYatra.UI
             t.transform.SetParent(parent, false);
             t.font = font; t.text = value; t.fontSize = size; t.alignment = TextAnchor.MiddleCenter;
             t.color = Color.white; t.raycastTarget = false;
+            t.rectTransform.sizeDelta = new Vector2(190f, 42f);
+            t.rectTransform.pivot = new Vector2(.5f, .5f);
             t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(x / 1672f, 1f - y / 941f);
             return t;
@@ -116,7 +118,7 @@ namespace NammaYatra.UI
             Button(t, "ref_pause", 1628.5f, 51, 73, 72, down =>
             {
                 var menu = FindFirstObjectByType<OpeningExperienceRuntime>();
-                if (!down && menu) menu.ReturnToMainMenu();
+                if (!down && menu) menu.TogglePauseFromHud();
             });
             Button(t, "ref_brake", 1448, 840, 118, 94, down => input.SetTouch(RickshawInput.TouchControl.Brake, down));
             Button(t, "ref_gas", 1584, 811.5f, 104, 173, Throttle);
@@ -130,7 +132,12 @@ namespace NammaYatra.UI
                 Words(t, names[i], 1635, 531 + i * 45, 28);
                 var hit = Place(t, "knob", 1628, 531 + i * 45, 72, 44);
                 hit.GetComponent<RawImage>().color = Color.clear;
-                hit.gameObject.AddComponent<EventTrigger>().triggers.Add(Click(() => { Throttle(false); gear = index; }));
+                hit.gameObject.AddComponent<EventTrigger>().triggers.Add(Click(() =>
+                {
+                    Throttle(false);
+                    gear = index;
+                    input.SetGear(gear);
+                }));
             }
 
             Place(t, "ref_cluster", 858.5f, 865.5f, 463, 151);
@@ -163,6 +170,7 @@ namespace NammaYatra.UI
                 input = FindFirstObjectByType<RickshawInput>();
                 if (!input || !FindFirstObjectByType<EventSystem>()) { input = null; return; }
                 body = input.GetComponent<Rigidbody>();
+                gear = (int)input.SelectedGear;
                 Build();
             }
             if (oldHud) hud.enabled = oldHud.enabled;

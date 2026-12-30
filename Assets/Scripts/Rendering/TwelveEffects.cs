@@ -6,7 +6,7 @@ namespace NammaYatra.Rendering
     public sealed class TwelveEffects : MonoBehaviour
     {
         /// <summary>How many of the twelve effects are on; F key or the FX button steps through.</summary>
-        public static int Level = 12;
+        public static int Level = 8;
         private static TwelveEffects active;
         private GameObject wetRoad;
         private const int MirrorLayer = 4;
@@ -69,7 +69,7 @@ namespace NammaYatra.Rendering
             if (!hdri || !shader) return;
             var sky = new Material(shader);
             sky.SetTexture("_MainTex", hdri);
-            sky.SetFloat("_Exposure", .9f);
+            sky.SetFloat("_Exposure", .58f);
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
             DynamicGI.UpdateEnvironment();
@@ -80,10 +80,10 @@ namespace NammaYatra.Rendering
         {
             QualitySettings.shadows = ShadowQuality.All;
             QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
-            QualitySettings.shadowDistance = 90f;
+            QualitySettings.shadowDistance = 65f;
             QualitySettings.shadowCascades = 4;
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (l.type == LightType.Directional) { sun = l; l.shadows = LightShadows.Soft; l.shadowStrength = .8f; }
+                if (l.type == LightType.Directional) { sun = l; l.shadows = LightShadows.Soft; l.shadowStrength = .62f; }
         }
 
         private void Rain() // 9
