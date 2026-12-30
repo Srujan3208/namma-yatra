@@ -3,13 +3,13 @@ name: Publish Namma Yatra WebGL to Cloudflare preview source
 
 on:
   push:
-    branches: [unity6/crazygames-complete]
+    branches: [unity6/crazygames-complete, feature/namma-yatra-v7-gameplay-preview]
     paths:
       - .github/workflows/publish-webgl-to-vercel.yml
   workflow_run:
     workflows: ["Namma Yatra WebGL build validation"]
     types: [completed]
-    branches: [unity6/crazygames-complete]
+    branches: [unity6/crazygames-complete, feature/namma-yatra-v7-gameplay-preview]
   workflow_dispatch:
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
           if [[ "$EVENT_NAME" == "workflow_run" ]]; then
             RUN_ID="$EVENT_RUN_ID"
           else
-            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Namma Yatra WebGL build validation" --branch unity6/crazygames-complete --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Namma Yatra WebGL build validation" --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
           fi
           test -n "$RUN_ID" && test "$RUN_ID" != "null"
           echo "Publishing WebGL artifact from workflow run $RUN_ID"
