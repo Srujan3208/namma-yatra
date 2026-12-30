@@ -1,4 +1,4 @@
-name: Publish Namma Yatra V12 WebGL preview
+name: Publish Namma Yatra latest WebGL preview
 
 on:
   push:
@@ -26,12 +26,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Import V12 Unity project and build WebGL" --branch unity6/crazygames-complete --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          test -n "$RUN_ID" && test "$RUN_ID" != "null"
-          echo "Using V12 import run $RUN_ID"
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-V12-WebGL --dir /tmp/namma-yatra-v12
-          test -f /tmp/namma-yatra-v12/NammaYatra/index.html
-          echo "$RUN_ID" > /tmp/namma-yatra-v12-run-id
+          RUN_ID="52763429910"
+          echo "Using successful WebGL validation run $RUN_ID"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-WebGL --dir /tmp/namma-yatra-webgl
+          if [[ -f /tmp/namma-yatra-webgl/index.html ]]; then
+            BUILD_ROOT=/tmp/namma-yatra-webgl
+          elif [[ -f /tmp/namma-yatra-webgl/NammaYatra/index.html ]]; then
+            BUILD_ROOT=/tmp/namma-yatra-webgl/NammaYatra
+          else
+            echo "Unity WebGL index.html missing from artifact" >&2
+            find /tmp/namma-yatra-webgl -maxdepth 3 -type f | head -80
+            exit 1
+          fi
+          echo "$BUILD_ROOT" > /tmp/namma-yatra-build-root
+          echo "$RUN_ID" > /tmp/namma-yatra-build-run-id
 
       - name: Preserve preview loader and publish verified V12 build
         shell: bash
@@ -39,13 +47,16 @@ jobs:
           set -euo pipefail
           git fetch origin webgl-deploy
           git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
+          git show FETCH_HEAD:vercel.json > /tmp/namma-yatra-vercel.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --orphan webgl-deploy
           git rm -rf . >/dev/null 2>&1 || true
           git clean -fdx
-          cp -a /tmp/namma-yatra-v12/NammaYatra/. .
+          BUILD_ROOT="$(cat /tmp/namma-yatra-build-root)"
+          cp -a "$BUILD_ROOT"/. .
           cp /tmp/namma-yatra-index.html ./index.html
+          cp /tmp/namma-yatra-vercel.json ./vercel.json
 
           python3 - <<'PY'
           from pathlib import Path
@@ -71,9 +82,9 @@ jobs:
 
           cat > deployment-provenance.txt <<EOF
           source_branch=unity6/crazygames-complete
-          source_commit=6948206c8c69de6205b5cc0be07b6d5ae6710b7c
-          import_workflow_run=$(cat /tmp/namma-yatra-v12-run-id)
-          artifact=NammaYatra-V12-WebGL
+          source_commit=efc93fc269f9a9d687809360ad829aa54c2e51cd
+          build_workflow_run=$(cat /tmp/namma-yatra-build-run-id)
+          artifact=NammaYatra-WebGL
           unity_version=6000.6.12f1
           EOF
           git add -A
