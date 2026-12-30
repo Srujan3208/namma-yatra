@@ -354,7 +354,16 @@ bpy.ops.object.camera_add(location=(12000,-15000,11000)); cam=bpy.context.object
 target=Vector(((east-west)*.5,(north-south)*.5,400)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=42; scene.camera=cam
 
 # Provenance, scale, units, and save/export.
-scene.unit_settings.system="METRIC"; scene.render.engine="BLENDER_EEVEE"
+scene.unit_settings.system="METRIC"
+engine_ids = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+if "BLENDER_EEVEE_NEXT" in engine_ids:
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+elif "BLENDER_EEVEE" in engine_ids:
+    scene.render.engine = "BLENDER_EEVEE"
+else:
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 16
 scene["route_name"]="Someshwara – Agumbe – Sringeri"; scene["route_distance_km"]=36.276
 scene["route_source"]="OpenStreetMap contributors via OSRM; WGS84 EPSG:4326"
 scene["terrain_source"]="Copernicus DEM GLO-30 DSM; EPSG:32643; 30m nominal"
