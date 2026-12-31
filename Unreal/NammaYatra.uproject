@@ -1,0 +1,11 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Games",
+  "Description": "Realistic Indian auto-rickshaw driving simulator: Someshwara, Agumbe and Sringeri.",
+  "Modules": [{ "Name": "NammaYatra", "Type": "Runtime", "LoadingPhase": "Default" }],
+  "Plugins": [
+    { "Name": "ChaosVehiclesPlugin", "Enabled": true },
+    { "Name": "EnhancedInput", "Enabled": true }
+  ]
+}
