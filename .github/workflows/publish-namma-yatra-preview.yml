@@ -1,84 +1,17 @@
-name: Publish Namma Yatra WebGL to Cloudflare preview source
+name: Legacy Namma Yatra V7 publisher (disabled)
+
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/publish-namma-yatra-preview.yml
-  workflow_run:
-    workflows: ["Namma Yatra WebGL build validation"]
-    types: [completed]
-    branches: [unity6/crazygames-complete]
+  workflow_dispatch:
+
 permissions:
-  contents: write
-  actions: read
+  contents: read
+
 jobs:
-  publish-static-build:
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+  disabled:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Download verified V7 Unity WebGL artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          RUN_ID="52726857279"
-          echo "Publishing V7 WebGL artifact from workflow run $RUN_ID"
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name NammaYatra-V7-WebGL --dir /tmp/namma-yatra-artifact
-          test -f /tmp/namma-yatra-artifact/NammaYatra/index.html
-          test -d /tmp/namma-yatra-artifact/NammaYatra/Build
-      - name: Preserve branded responsive loader
-        run: |
-          git fetch origin webgl-deploy
-          git show FETCH_HEAD:index.html > /tmp/namma-yatra-index.html
-      - name: Publish build files with synchronized Unity asset hashes
+      - name: Explain disabled legacy publisher
         shell: bash
         run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch --orphan webgl-deploy
-          git rm -rf . >/dev/null 2>&1 || true
-          git clean -fdx
-          cp -a /tmp/namma-yatra-artifact/NammaYatra/. .
-          cp /tmp/namma-yatra-index.html ./index.html
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          build = Path("Build")
-          patterns = {
-              "loader": ("*.loader.js", r'(?m)(const\s+loaderUrl\s*=\s*buildUrl\s*\+\s*")[^"]+(";)'),
-              "data": ("*.data.unityweb", r'(?m)(dataUrl:\s*buildUrl\s*\+\s*")[^"]+(",)'),
-              "framework": ("*.framework.js.unityweb", r'(?m)(frameworkUrl:\s*buildUrl\s*\+\s*")[^"]+(",)'),
-              "wasm": ("*.wasm.unityweb", r'(?m)(codeUrl:\s*buildUrl\s*\+\s*")[^"]+(",)'),
-          }
-          html = Path("index.html").read_text(encoding="utf-8")
-          for label, (glob, pattern) in patterns.items():
-              files = sorted(build.glob(glob))
-              if len(files) != 1:
-                  raise SystemExit(f"Expected exactly one {label} asset matching {glob}; found {len(files)}")
-              filename = files[0].name
-              html, count = re.subn(pattern, lambda m: m.group(1) + filename + m.group(2), html)
-              if count != 1:
-                  raise SystemExit(f"Expected exactly one {label} reference; replaced {count}")
-              print(f"Synchronized {label}: {filename}")
-          Path("index.html").write_text(html, encoding="utf-8")
-          PY
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          required = re.findall(r'(?:loaderUrl\s*=\s*buildUrl\s*\+|dataUrl:\s*buildUrl\s*\+|frameworkUrl:\s*buildUrl\s*\+|codeUrl:\s*buildUrl\s*\+)\s*"([^"]+)"', html)
-          if len(required) != 4:
-              raise SystemExit(f"Expected four Unity asset references, found {len(required)}")
-          for filename in required:
-              if not (Path("Build") / filename).is_file():
-                  raise SystemExit(f"Missing Unity asset: {filename}")
-          print("Verified all four referenced Unity assets exist.")
-          PY
-          git add -A
-          git commit -m "Publish latest verified Namma Yatra WebGL build"
-          git push origin HEAD:webgl-deploy --force
+          echo "::error title=Legacy publisher disabled::This V7 publisher is intentionally disabled because it overwrites newer V12 WebGL builds on webgl-deploy. Use the V12 publisher triggered by successful WebGL build validation."
+          exit 1
