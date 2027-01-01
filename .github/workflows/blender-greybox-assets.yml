@@ -1,102 +1,17 @@
-name: Namma Yatra Blender production asset generation
+name: Legacy Namma Yatra Blender generator (disabled)
+
 on:
-  push:
-    branches: [unity6/crazygames-complete]
-    paths: ['Tools/Blender/**', '.github/workflows/blender-greybox-assets.yml']
   workflow_dispatch:
+
 permissions:
-  contents: write
-concurrency:
-  group: namma-yatra-blender-greybox-${{ github.ref }}
-  cancel-in-progress: false
+  contents: read
+
 jobs:
-  generate-greybox-assets:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+  disabled:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-      - name: Python syntax preflight
+      - name: Explain the legacy pipeline mismatch
+        shell: bash
         run: |
-          python3 -m py_compile Tools/Blender/generate_greybox_kit.py Tools/Blender/generate_rickshaw_body.py Tools/Blender/generate_real_world_route.py Tools/Blender/export_sringeri_temple.py Tools/Blender/generate_phase1_control_rig.py Tools/Blender/preflight_fbx_export.py
-      - name: Install pinned Blender 4.5.17 LTS
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y curl xz-utils libegl1 libgl1 libxkbcommon0 libsm6 libxi6 libxrender1 libxfixes3 libxext6 libx11-6 libxxf86vm1 libxkbcommon0
-          # Use the official Blender mirror: GitHub-hosted runners received HTTP 403
-          # from download.blender.org. This is the official Linux x86_64 LTS archive.
-          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 \
-            https://mirror.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz \
-            -o /tmp/blender-4.5.17-linux-x64.tar.xz
-          echo "b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d  /tmp/blender-4.5.17-linux-x64.tar.xz" | sha256sum -c -
-          tar -xJf /tmp/blender-4.5.17-linux-x64.tar.xz -C /opt
-          echo "/opt/blender-4.5.17-linux-x64" >> "$GITHUB_PATH"
-          /opt/blender-4.5.17-linux-x64/blender --version
-      - name: Real Blender FBX exporter preflight
-        run: |
-          /opt/blender-4.5.17-linux-x64/blender --background --factory-startup --python Tools/Blender/preflight_fbx_export.py
-      - name: Generate editable Blender greybox scene and Unity OBJ kit
-        run: |
-          /opt/blender-4.5.17-linux-x64/blender --background --factory-startup --python Tools/Blender/generate_greybox_kit.py
-          test -s NammaYatra_Greybox_Kit.blend && test -s NammaYatra_Greybox_Kit.obj && test -s NammaYatra_Greybox_Kit.mtl
-          mkdir -p Assets/Generated/Blender
-          cp NammaYatra_Greybox_Kit.{blend,obj,mtl} Assets/Generated/Blender/
-      - name: Generate detailed black-and-yellow rickshaw body
-        run: |
-          /opt/blender-4.5.17-linux-x64/blender --background --factory-startup --python Tools/Blender/generate_rickshaw_body.py
-          test -s NammaYatra_Rickshaw_Body.blend && test -s NammaYatra_Rickshaw_Body.obj && test -s NammaYatra_Rickshaw_Body.mtl && test -s NammaYatra_Rickshaw_Studio.png
-          mkdir -p Assets/Resources/Generated/Blender
-          cp NammaYatra_Rickshaw_Studio.png NammaYatra_Rickshaw_Body.blend Assets/Generated/Blender/
-          cp NammaYatra_Rickshaw_Body.{obj,mtl} Assets/Resources/Generated/Blender/
-      - name: Build Someshwara–Agumbe–Sringeri Blender route scene
-        run: |
-          /opt/blender-4.5.17-linux-x64/blender --background --factory-startup --python Tools/Blender/generate_real_world_route.py
-          test -s NammaYatra_RealWorld_Route.blend && test -s NammaYatra_RealWorld_Route.obj && test -s NammaYatra_RealWorld_Route.mtl
-          cp NammaYatra_RealWorld_Route.{blend,obj,mtl} Assets/Generated/Blender/
-      - name: Export standalone Sringeri temple model
-        run: |
-          /opt/blender-4.5.17-linux-x64/blender --background --factory-startup --python Tools/Blender/export_sringeri_temple.py
-          test -s NammaYatra_Sringeri_Temple.obj && test -s NammaYatra_Sringeri_Temple.mtl
-          cp NammaYatra_Sringeri_Temple.{obj,mtl} Assets/Resources/Generated/Blender/
-      - name: Generate Phase 1 wheel pivots, cockpit controls and HUD layout
-        run: /opt/blender-4.5.17-linux-x64/blender --background --factory-startup --python Tools/Blender/generate_phase1_control_rig.py
-      - name: Preserve rig source and preview even if interchange export fails
-        if: always()
-        run: |
-          mkdir -p Assets/Generated/Blender
-          for file in NammaYatra_Phase1_ControlRig.blend NammaYatra_Phase1_ControlRig_Review.png NammaYatra_Phase1_ControlRig.obj NammaYatra_Phase1_ControlRig.fbx; do
-            if test -s "$file"; then cp "$file" Assets/Generated/Blender/; fi
-          done
-      - name: Upload all available Blender sources and previews
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: NammaYatra-Blender-Production-Assets
-          if-no-files-found: warn
-          path: |
-            Assets/Generated/Blender/
-            Assets/Resources/Generated/Blender/
-      - name: Commit generated assets that exist
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A Assets/Generated/Blender Assets/Resources/Generated/Blender
-          if git diff --cached --quiet; then echo "No generated assets available to commit."; exit 0; fi
-          git commit -m "Save Namma Yatra Blender production assets"
-          git fetch origin "$GITHUB_REF_NAME"
-          git rebase "origin/$GITHUB_REF_NAME"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-      - name: Require complete Phase 1 rig interchange
-        if: always()
-        run: |
-          test -s Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.blend
-          test -s Assets/Generated/Blender/NammaYatra_Phase1_ControlRig_Review.png
-          test -s Assets/Generated/Blender/NammaYatra_Phase1_ControlRig.fbx
-      - name: Summarise available outputs
-        if: always()
-        run: |
-          { echo "## Namma Yatra Blender asset pipeline"; find Assets/Generated/Blender Assets/Resources/Generated/Blender -maxdepth 1 -type f -printf '- %p (%s bytes)\\n' 2>/dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Legacy Blender pipeline disabled::This workflow referenced missing Tools/Blender scripts. The current branch keeps its Blender authoring scripts under Blender/ and the imported runtime models under Assets/Resources/Models/. This legacy workflow is disabled until a tested migration to the current Blender pipeline is made."
+          exit 1
